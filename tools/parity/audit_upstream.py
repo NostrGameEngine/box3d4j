@@ -30,9 +30,9 @@ def inventory(include, java):
     return missing
 
 
-def check_fixture(source, output):
-    probe = PARITY / "box3d_extensions_probe.c"
-    expected = PARITY / "box3d_extensions_804557e.txt"
+def check_fixture(source, output, stem):
+    probe = PARITY / f"{stem}_probe.c"
+    expected = PARITY / f"{stem}_804557e.txt"
     subprocess.run([
         "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DNDEBUG",
         "-I", source / "include", "-I", source / "src", probe,
@@ -44,7 +44,7 @@ def check_fixture(source, output):
         diff = difflib.unified_diff(reference.splitlines(True), actual.splitlines(True),
                                     fromfile=expected.name, tofile=REVIEW)
         raise SystemExit("".join(diff))
-    print(f"Native fixture matches all {len(actual.splitlines())} rows.")
+    print(f"{stem} matches all {len(actual.splitlines())} rows.")
 
 
 def main():
@@ -68,7 +68,8 @@ def main():
             if revision == PIN and missing:
                 raise SystemExit("Missing functions from the pinned baseline")
             if revision == REVIEW and args.check_fixture:
-                check_fixture(source, Path(tmp) / "probe")
+                for stem in ("box3d_extensions", "box3d_world_revolute_joint"):
+                    check_fixture(source, Path(tmp) / "probe", stem)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ public class b3RevoluteJointDef {
     public boolean enableSpring;
     public float hertz;
     public float dampingRatio;
+    public float maxSpringTorque = Float.MAX_VALUE;
     public boolean enableLimit;
     public float lowerAngle;
     public float upperAngle;

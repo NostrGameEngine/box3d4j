@@ -85,6 +85,8 @@ public final class B3 {
     public static final int b3_sphericalJoint = 6;
     public static final int b3_weldJoint = 7;
     public static final int b3_wheelJoint = 8;
+    public static final int b3_moverJoint = 9;
+    public static final int b3_pogoJoint = 10;
     public static final int B3_SHAPE_POWER = 22;
     public static final int B3_CHILD_POWER = 64 - 2 * B3_SHAPE_POWER;
     public static final int B3_MAX_SHAPES = 1 << B3_SHAPE_POWER;
@@ -2336,6 +2338,18 @@ public final class B3 {
         return def;
     }
 
+    public static b3MoverJointDef b3DefaultMoverJointDef() {
+        b3MoverJointDef def = new b3MoverJointDef();
+        def.base = b3DefaultJointDef();
+        return def;
+    }
+
+    public static b3PogoJointDef b3DefaultPogoJointDef() {
+        b3PogoJointDef def = new b3PogoJointDef();
+        def.base = b3DefaultJointDef();
+        return def;
+    }
+
     public static b3MotorJointDef b3DefaultMotorJointDef() {
         b3MotorJointDef def = new b3MotorJointDef();
         def.base = b3DefaultJointDef();
@@ -3020,6 +3034,90 @@ public final class B3 {
         return B3WorldPort.createFilterJoint(worldId, def);
     }
 
+    public static b3JointId b3CreateMoverJoint(b3WorldId worldId, b3MoverJointDef def) {
+        return B3WorldPort.createMoverJoint(worldId, def);
+    }
+
+    public static void b3MoverJoint_SetLinearVelocity(b3JointId id, b3Vec3 value) {
+        B3WorldPort.setMoverLinearVelocity(id, value);
+    }
+
+    public static b3Vec3 b3MoverJoint_GetLinearVelocity(b3JointId id) {
+        return B3WorldPort.getMoverLinearVelocity(id);
+    }
+
+    public static void b3MoverJoint_SetMaxVelocityForce(b3JointId id, float value) {
+        B3WorldPort.setMoverMaxVelocityForce(id, value);
+    }
+
+    public static float b3MoverJoint_GetMaxVelocityForce(b3JointId id) {
+        return B3WorldPort.getMoverMaxVelocityForce(id);
+    }
+
+    public static b3JointId b3CreatePogoJoint(b3WorldId worldId, b3PogoJointDef def) {
+        return B3WorldPort.createPogoJoint(worldId, def);
+    }
+
+    public static void b3PogoJoint_SetNormal(b3JointId id, b3Vec3 value) {
+        B3WorldPort.setPogoNormal(id, value);
+    }
+
+    public static b3Vec3 b3PogoJoint_GetNormal(b3JointId id) {
+        return B3WorldPort.getPogoNormal(id);
+    }
+
+    public static void b3PogoJoint_SetRestLength(b3JointId id, float value) {
+        B3WorldPort.setPogoRestLength(id, value);
+    }
+
+    public static float b3PogoJoint_GetRestLength(b3JointId id) {
+        return B3WorldPort.getPogoRestLength(id);
+    }
+
+    public static void b3PogoJoint_SetSpringHertz(b3JointId id, float value) {
+        B3WorldPort.setPogoSpringHertz(id, value);
+    }
+
+    public static float b3PogoJoint_GetSpringHertz(b3JointId id) {
+        return B3WorldPort.getPogoSpringHertz(id);
+    }
+
+    public static void b3PogoJoint_SetSpringDampingRatio(b3JointId id, float value) {
+        B3WorldPort.setPogoSpringDampingRatio(id, value);
+    }
+
+    public static float b3PogoJoint_GetSpringDampingRatio(b3JointId id) {
+        return B3WorldPort.getPogoSpringDampingRatio(id);
+    }
+
+    public static void b3PogoJoint_SetMaxTensionForce(b3JointId id, float value) {
+        B3WorldPort.setPogoMaxTensionForce(id, value);
+    }
+
+    public static float b3PogoJoint_GetMaxTensionForce(b3JointId id) {
+        return B3WorldPort.getPogoMaxTensionForce(id);
+    }
+
+    public static void b3PogoJoint_SetMaxCompressionForce(b3JointId id, float value) {
+        B3WorldPort.setPogoMaxCompressionForce(id, value);
+    }
+
+    public static float b3PogoJoint_GetMaxCompressionForce(b3JointId id) {
+        return B3WorldPort.getPogoMaxCompressionForce(id);
+    }
+
+    public static float b3PogoJoint_GetCurrentSpeed(b3JointId id) {
+        return B3WorldPort.getPogoCurrentSpeed(id);
+    }
+
+    public static float b3PogoJoint_GetImpulse(b3JointId id) {
+        return B3WorldPort.getPogoImpulse(id);
+    }
+
+    public static float b3PogoJoint_GetCurrentLength(b3JointId id) {
+        return B3WorldPort.getPogoCurrentLength(id);
+    }
+
     public static b3JointId b3CreateMotorJoint(b3WorldId worldId, b3MotorJointDef def) {
         return B3WorldPort.createMotorJoint(worldId, def);
     }
@@ -3558,6 +3656,14 @@ public final class B3 {
 
     public static float b3RevoluteJoint_GetMotorTorque(b3JointId id) {
         return B3WorldPort.getRevoluteMotorTorque(id);
+    }
+
+    public static void b3RevoluteJoint_SetMaxSpringTorque(b3JointId id, float torque) {
+        B3WorldPort.setRevoluteMaxSpringTorque(id, torque);
+    }
+
+    public static float b3RevoluteJoint_GetMaxSpringTorque(b3JointId id) {
+        return B3WorldPort.getRevoluteMaxSpringTorque(id);
     }
 
     public static void b3RevoluteJoint_SetMaxMotorTorque(b3JointId id, float v) {

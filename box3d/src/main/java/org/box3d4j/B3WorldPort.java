@@ -833,6 +833,12 @@ final class B3WorldPort {
         if (world.recording != null) {
             throw new IllegalStateException("world is already recording");
         }
+        for (JointSlot joint : world.joints) {
+            if (joint != null && joint.alive && (joint.extension != null
+                    || joint.type == b3_revoluteJoint && joint.revoluteMaxSpringTorque != Float.MAX_VALUE)) {
+                throw new IllegalStateException("Recording 6.9 cannot store this joint configuration");
+            }
+        }
         B3RecordingPort.prepareCapture(recording);
         byte[] snapshot = writeSupportedSnapshot(world, recording);
         world.recording = recording;
@@ -2531,6 +2537,171 @@ final class B3WorldPort {
         return id;
     }
 
+    private static b3JointId createExtendedJoint(b3WorldId worldId, b3JointDef base, int type,
+            B3JointSolver extension) {
+        WorldSlot world = requireWorld(worldId);
+        if (world.recording != null) {
+            throw new IllegalStateException("Recording 6.9 cannot store this joint type");
+        }
+        validateJointDef(base);
+        BodySlot bodyA = requireBody(base.bodyIdA);
+        BodySlot bodyB = requireBody(base.bodyIdB);
+        if (bodyA.worldIndex != world.index || bodyB.worldIndex != world.index) {
+            throw new IllegalArgumentException("joint bodies must belong to the world");
+        }
+        int index = b3AllocId(world.jointIdPool);
+        JointSlot old = index < world.joints.size() ? world.joints.get(index) : null;
+        int generation = old == null ? 1 : (old.generation + 1) & 0xffff;
+        JointSlot joint = new JointSlot(index, generation, world.index, bodyA.index, bodyB.index,
+                type, base);
+        joint.extension = extension;
+        if (index == world.joints.size()) {
+            world.joints.add(joint);
+        } else {
+            world.joints.set(index, joint);
+        }
+        bodyA.jointIndices.add(0, index);
+        bodyB.jointIndices.add(0, index);
+        linkJoint(world, joint);
+        if (bodyA.enabled && bodyB.enabled && ((bodyA.type != b3_staticBody && bodyA.awake)
+                || (bodyB.type != b3_staticBody && bodyB.awake))) {
+            if (bodyA.type != b3_staticBody) {
+                wakeConnected(world, bodyA);
+            }
+            if (bodyB.type != b3_staticBody) {
+                wakeConnected(world, bodyB);
+            }
+        }
+        if (!joint.collideConnected) {
+            destroyContactsBetweenBodies(world, bodyA.index, bodyB.index);
+        }
+        b3JointId id = new b3JointId(index + 1, world.index, generation);
+        return id;
+    }
+
+    static synchronized b3JointId createMoverJoint(b3WorldId worldId, b3MoverJointDef def) {
+        if (def == null) {
+            throw new IllegalArgumentException("missing mover joint definition");
+        }
+        return createExtendedJoint(worldId, def.base, B3.b3_moverJoint, new B3MoverJoint(def));
+    }
+
+    private static B3MoverJoint requireMoverJoint(b3JointId id) {
+        JointSlot joint = requireJoint(id);
+        if (joint.type != B3.b3_moverJoint) {
+            throw new IllegalArgumentException("expected a mover joint");
+        }
+        return (B3MoverJoint) joint.extension;
+    }
+
+    static synchronized void setMoverLinearVelocity(b3JointId id, b3Vec3 value) {
+        B3JointSolver.checkVector(value);
+        requireMoverJoint(id).linearVelocity = value.copy();
+    }
+
+    static synchronized b3Vec3 getMoverLinearVelocity(b3JointId id) {
+        return requireMoverJoint(id).linearVelocity.copy();
+    }
+
+    static synchronized void setMoverMaxVelocityForce(b3JointId id, float value) {
+        checkJointParameter(value);
+        requireMoverJoint(id).maxForce = value;
+    }
+
+    static synchronized float getMoverMaxVelocityForce(b3JointId id) {
+        return requireMoverJoint(id).maxForce;
+    }
+
+    static synchronized b3JointId createPogoJoint(b3WorldId worldId, b3PogoJointDef def) {
+        if (def == null) {
+            throw new IllegalArgumentException("missing pogo joint definition");
+        }
+        return createExtendedJoint(worldId, def.base, B3.b3_pogoJoint, new B3PogoJoint(def));
+    }
+
+    private static B3PogoJoint requirePogoJoint(b3JointId id) {
+        JointSlot joint = requireJoint(id);
+        if (joint.type != B3.b3_pogoJoint) {
+            throw new IllegalArgumentException("expected a pogo joint");
+        }
+        return (B3PogoJoint) joint.extension;
+    }
+
+    static synchronized void setPogoNormal(b3JointId id, b3Vec3 value) {
+        B3JointSolver.checkNormal(value);
+        requirePogoJoint(id).normal = value.copy();
+    }
+
+    static synchronized b3Vec3 getPogoNormal(b3JointId id) {
+        return requirePogoJoint(id).normal.copy();
+    }
+
+    static synchronized void setPogoRestLength(b3JointId id, float value) {
+        checkJointParameter(value);
+        requirePogoJoint(id).restLength = value;
+    }
+
+    static synchronized float getPogoRestLength(b3JointId id) {
+        return requirePogoJoint(id).restLength;
+    }
+
+    static synchronized void setPogoSpringHertz(b3JointId id, float value) {
+        checkJointParameter(value);
+        requirePogoJoint(id).hertz = value;
+    }
+
+    static synchronized float getPogoSpringHertz(b3JointId id) {
+        return requirePogoJoint(id).hertz;
+    }
+
+    static synchronized void setPogoSpringDampingRatio(b3JointId id, float value) {
+        checkJointParameter(value);
+        requirePogoJoint(id).dampingRatio = value;
+    }
+
+    static synchronized float getPogoSpringDampingRatio(b3JointId id) {
+        return requirePogoJoint(id).dampingRatio;
+    }
+
+    static synchronized void setPogoMaxTensionForce(b3JointId id, float value) {
+        checkJointParameter(value);
+        requirePogoJoint(id).maxTensionForce = value;
+    }
+
+    static synchronized float getPogoMaxTensionForce(b3JointId id) {
+        return requirePogoJoint(id).maxTensionForce;
+    }
+
+    static synchronized void setPogoMaxCompressionForce(b3JointId id, float value) {
+        checkJointParameter(value);
+        requirePogoJoint(id).maxCompressionForce = value;
+    }
+
+    static synchronized float getPogoMaxCompressionForce(b3JointId id) {
+        return requirePogoJoint(id).maxCompressionForce;
+    }
+
+    static synchronized float getPogoCurrentSpeed(b3JointId id) {
+        return requirePogoJoint(id).velocity;
+    }
+
+    static synchronized float getPogoImpulse(b3JointId id) {
+        return requirePogoJoint(id).impulse;
+    }
+
+    static synchronized float getPogoCurrentLength(b3JointId id) {
+        requirePogoJoint(id);
+        JointSlot joint = requireJoint(id);
+        WorldSlot world = WORLDS.get(joint.worldIndex);
+        BodySlot a = world.bodies.get(joint.bodyA);
+        BodySlot b = world.bodies.get(joint.bodyB);
+        b3Vec3 axis = b3RotateVector(b3MulQuat(b.rotation, joint.localFrameB.q), b3Vec3_axisY);
+        b3Vec3 pA = b3RotateVector(a.rotation, joint.localFrameA.p);
+        b3Vec3 pB = b3Add(B3.b3SubPos(b.position, a.position),
+                b3RotateVector(b.rotation, joint.localFrameB.p));
+        return b3Dot(b3Sub(pB, pA), axis);
+    }
+
     static synchronized b3JointId createMotorJoint(b3WorldId worldId, b3MotorJointDef def) {
         if (def == null || def.linearVelocity == null || def.angularVelocity == null) {
             throw new IllegalArgumentException("invalid motor joint definition");
@@ -2705,10 +2876,11 @@ final class B3WorldPort {
     }
 
     static synchronized b3JointId createRevoluteJoint(b3WorldId worldId, b3RevoluteJointDef def) {
-        if (def == null) {
+        if (def == null || !Float.isFinite(def.maxSpringTorque)) {
             throw new IllegalArgumentException("invalid revolute joint definition");
         }
         WorldSlot w = requireWorld(worldId);
+        checkSpringRecording(w, def.maxSpringTorque);
         validateJointDef(def.base);
         BodySlot a = requireBody(def.base.bodyIdA);
         BodySlot b = requireBody(def.base.bodyIdB);
@@ -2986,6 +3158,9 @@ final class B3WorldPort {
     }
 
     private static b3Vec3 getJointConstraintForce(WorldSlot world, JointSlot joint) {
+        if (joint.extension != null) {
+            return joint.extension.force(world.lastInvH);
+        }
         if (joint.type == b3_filterJoint || joint.type == b3_parallelJoint) {
             return new b3Vec3();
         }
@@ -3036,6 +3211,9 @@ final class B3WorldPort {
     }
 
     private static b3Vec3 getJointConstraintTorque(WorldSlot world, JointSlot joint) {
+        if (joint.extension != null) {
+            return joint.extension.torque(world.lastInvH);
+        }
         if (joint.type == b3_motorJoint) {
             return b3MulSV(world.lastInvH,
                     b3Add(joint.angularVelocityImpulse, joint.angularSpringImpulse));
@@ -3070,18 +3248,14 @@ final class B3WorldPort {
             return b3MulSV(world.lastInvH, impulse);
         }
         if (joint.type == b3_revoluteJoint) {
-            BodySlot bodyA = world.bodies.get(joint.bodyA);
-            b3Vec3 axis = b3RotateVector(bodyA.rotation,
-                    b3RotateVector(joint.localFrameA.q, b3Vec3_axisZ));
-            b3Quat relative = b3InvMulQuat(joint.revoluteFrameA.q, joint.revoluteFrameB.q);
-            b3Vec3 x = parallelAxis(joint.revoluteFrameA.q, relative, b3Vec3_axisX);
-            b3Vec3 y = parallelAxis(joint.revoluteFrameA.q, relative, b3Vec3_axisY);
+            b3Vec3 x = joint.revolutePerpX;
+            b3Vec3 y = joint.revolutePerpY;
             float axial = joint.revoluteSpringImpulse + joint.revoluteMotorImpulse
                     + joint.revoluteLowerImpulse - joint.revoluteUpperImpulse;
             b3Vec3 angular = b3Add(b3MulSV(joint.revolutePerpImpulse.x, x),
                     b3MulSV(joint.revolutePerpImpulse.y, y));
             angular = b3MulAdd(angular, axial, joint.revoluteAxis);
-            return b3MulSV(world.lastInvH, b3MulAdd(angular, axial, axis));
+            return b3MulSV(world.lastInvH, angular);
         }
         if (joint.type == b3_parallelJoint) {
             b3Quat relative = b3InvMulQuat(joint.parallelQuatA, joint.parallelQuatB);
@@ -3095,7 +3269,8 @@ final class B3WorldPort {
 
     static synchronized float getJointLinearSeparation(b3JointId id) {
         JointSlot j = requireJoint(id);
-        if (j.type == b3_filterJoint || j.type == b3_motorJoint || j.type == b3_parallelJoint) {
+        if (j.extension != null || j.type == b3_filterJoint || j.type == b3_motorJoint
+                || j.type == b3_parallelJoint) {
             return 0.0f;
         }
         if (j.type == b3_sphericalJoint || j.type == b3_revoluteJoint) {
@@ -3629,7 +3804,7 @@ final class B3WorldPort {
         return j;
     }
 
-    private static void checkJointParameter(float v) {
+    static void checkJointParameter(float v) {
         if (!validNonNegative(v)) {
             throw new IllegalArgumentException("invalid joint parameter");
         }
@@ -4094,6 +4269,23 @@ final class B3WorldPort {
     static synchronized float getRevoluteMotorTorque(b3JointId id) {
         JointSlot j = requireRevoluteJoint(id);
         return WORLDS.get(j.worldIndex).lastInvH * j.revoluteMotorImpulse;
+    }
+
+    private static void checkSpringRecording(WorldSlot world, float torque) {
+        if (world.recording != null && torque != Float.MAX_VALUE) {
+            throw new IllegalStateException("Recording 6.9 cannot store a revolute spring torque limit");
+        }
+    }
+
+    static synchronized void setRevoluteMaxSpringTorque(b3JointId id, float torque) {
+        checkJointParameter(torque);
+        JointSlot joint = requireRevoluteJoint(id);
+        checkSpringRecording(WORLDS.get(joint.worldIndex), torque);
+        joint.revoluteMaxSpringTorque = torque;
+    }
+
+    static synchronized float getRevoluteMaxSpringTorque(b3JointId id) {
+        return requireRevoluteJoint(id).revoluteMaxSpringTorque;
     }
 
     static synchronized void setRevoluteMaxMotorTorque(b3JointId id, float v) {
@@ -9447,6 +9639,8 @@ final class B3WorldPort {
             case b3_filterJoint:
                 draw.DrawSegmentFcn.invoke(pA, pB, b3_colorGold, draw.context);
                 break;
+            case B3.b3_moverJoint:
+            case B3.b3_pogoJoint:
             case b3_motorJoint:
                 draw.DrawSegmentFcn.invoke(pA, pB, b3_colorPlum, draw.context);
                 draw.DrawPointFcn.invoke(pA, 8, b3_colorYellowGreen, draw.context);
@@ -12514,7 +12708,7 @@ final class B3WorldPort {
     private static void collectJointEvents(WorldSlot world,
             java.util.List<PreparedJoint> constraints) {
         for (PreparedJoint prepared : constraints) {
-            JointSlot joint = preparedJointSlot(prepared);
+            JointSlot joint = prepared.joint;
             if (joint.eventReported || joint.forceThreshold == Float.MAX_VALUE
                     && joint.torqueThreshold == Float.MAX_VALUE) {
                 continue;
@@ -12529,31 +12723,6 @@ final class B3WorldPort {
                 joint.eventReported = true;
             }
         }
-    }
-
-    private static JointSlot preparedJointSlot(PreparedJoint p) {
-        if (p.distance != null) {
-            return p.distance.joint;
-        }
-        if (p.motor != null) {
-            return p.motor.joint;
-        }
-        if (p.parallel != null) {
-            return p.parallel.joint;
-        }
-        if (p.weld != null) {
-            return p.weld.joint;
-        }
-        if (p.spherical != null) {
-            return p.spherical.joint;
-        }
-        if (p.revolute != null) {
-            return p.revolute.joint;
-        }
-        if (p.prismatic != null) {
-            return p.prismatic.joint;
-        }
-        return p.wheel.joint;
     }
 
     private static Softness makeSoft(float hertz, float dampingRatio, float h) {
@@ -12595,7 +12764,11 @@ final class B3WorldPort {
             SolverState sb = states[b.index];
             PreparedJoint prepared = new PreparedJoint();
             prepared.type = joint.type;
-            if (joint.type == b3_distanceJoint) {
+            prepared.joint = joint;
+            if (joint.extension != null) {
+                joint.extension.prepare(a, b, sa, sb, joint.localFrameA, joint.localFrameB,
+                        world.enableWarmStarting, h);
+            } else if (joint.type == b3_distanceJoint) {
                 prepared.distance = prepareDistanceJoint(world, joint, a, b, sa, sb, h);
             } else if (joint.type == b3_motorJoint) {
                 prepared.motor = prepareMotorJoint(world, joint, a, b, sa, sb, h);
@@ -12688,7 +12861,9 @@ final class B3WorldPort {
     private static void warmStartJoints(java.util.List<PreparedJoint> constraints, int start, int end) {
         for (int i = start; i < end; ++i) {
             PreparedJoint p = constraints.get(i);
-            if (p.type == b3_distanceJoint) {
+            if (p.joint.extension != null) {
+                p.joint.extension.warmStart();
+            } else if (p.type == b3_distanceJoint) {
                 warmStartDistanceJoint(p.distance);
             } else if (p.type == b3_motorJoint) {
                 warmStartMotorJoint(p.motor);
@@ -12729,7 +12904,9 @@ final class B3WorldPort {
             float invH, boolean useBias) {
         for (int i = start; i < end; ++i) {
             PreparedJoint p = constraints.get(i);
-            if (p.type == b3_distanceJoint) {
+            if (p.joint.extension != null) {
+                p.joint.extension.solve(h, useBias);
+            } else if (p.type == b3_distanceJoint) {
                 solveDistanceJoint(p.distance, h, invH, useBias);
             } else if (p.type == b3_motorJoint) {
                 solveMotorJoint(p.motor, h);
@@ -12785,7 +12962,7 @@ final class B3WorldPort {
         }
         PreparedJoint[] jointById = new PreparedJoint[world.joints.size()];
         for (PreparedJoint joint : joints) {
-            jointById[preparedJointSlot(joint).index] = joint;
+            jointById[joint.joint.index] = joint;
         }
         ContactConstraint[] contactById = new ContactConstraint[world.contacts.size()];
         for (ContactConstraint contact : contacts) {
@@ -14190,6 +14367,18 @@ final class B3WorldPort {
         }
     }
 
+    private static float applySpringLimit(JointSlot joint, float delta, float h) {
+        float limit = h * joint.revoluteMaxSpringTorque;
+        float old = joint.revoluteSpringImpulse;
+        float next = old + delta;
+        if (next < -limit || next > limit) {
+            next = b3ClampFloat(next, -limit, limit);
+            delta = next - old;
+        }
+        joint.revoluteSpringImpulse = next;
+        return delta;
+    }
+
     private static RevoluteConstraint prepareRevoluteJoint(WorldSlot world, JointSlot j, BodySlot a,
             BodySlot b, SolverState sa, SolverState sb, float h) {
         RevoluteConstraint c = new RevoluteConstraint();
@@ -14317,7 +14506,7 @@ final class B3WorldPort {
 
                 float deltaImpulse = -massScale * constraint.axialMass * (axialCdot + bias)
                         - impulseScale * j.revoluteSpringImpulse;
-                j.revoluteSpringImpulse += deltaImpulse;
+                deltaImpulse = applySpringLimit(j, deltaImpulse, h);
 
                 axialCdot += k * deltaImpulse;
                 axialImpulse += deltaImpulse;
@@ -14508,7 +14697,7 @@ final class B3WorldPort {
             float cdot = b3Dot(b3Sub(wB, wA), c.axis);
             float delta = -c.springSoftness.massScale * c.axialMass * (cdot + bias)
                     - c.springSoftness.impulseScale * j.revoluteSpringImpulse;
-            j.revoluteSpringImpulse += delta;
+            delta = applySpringLimit(j, delta, h);
             wA = b3MulSub(wA, delta, ia);
             wB = b3MulAdd(wB, delta, ib);
         }
@@ -18262,6 +18451,7 @@ final class B3WorldPort {
     }
 
     private static final class JointSlot {
+        B3JointSolver extension;
         byte[] snapshotFreeImage;
         final int index;
         final int worldIndex;
@@ -18402,6 +18592,7 @@ final class B3WorldPort {
         float revoluteHertz;
         float revoluteDamping;
         float revoluteMaxMotorTorque;
+        float revoluteMaxSpringTorque;
         float revoluteMotorSpeed;
         float revoluteTarget;
         float revoluteLowerAngle;
@@ -18571,6 +18762,7 @@ final class B3WorldPort {
             revoluteLowerAngle = b3ClampFloat(lo, -.99f * B3_PI, .99f * B3_PI);
             revoluteUpperAngle = b3ClampFloat(hi, -.99f * B3_PI, .99f * B3_PI);
             revoluteMaxMotorTorque = def.maxMotorTorque;
+            revoluteMaxSpringTorque = Math.max(0.0f, def.maxSpringTorque);
             revoluteMotorSpeed = def.motorSpeed;
             revoluteEnableSpring = def.enableSpring;
             revoluteEnableLimit = def.enableLimit;
@@ -19759,6 +19951,7 @@ final class B3WorldPort {
     }
 
     private static final class PreparedJoint {
+        JointSlot joint;
         int type;
         DistanceConstraint distance;
         MotorConstraint motor;

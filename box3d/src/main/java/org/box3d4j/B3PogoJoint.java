@@ -1,0 +1,108 @@
+package org.box3d4j;
+
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3ClampFloat;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3Dot;
+import static org.box3d4j.B3.b3MulQuat;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3RotateVector;
+import static org.box3d4j.B3.b3SpringDamper;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3SubPos;
+import static org.box3d4j.B3.b3Vec3_axisY;
+
+import org.box3d4j.B3WorldPort.BodySlot;
+
+/**
+ * The spring corrects height along frame B's Y axis and applies force along the contact normal.
+ */
+final class B3PogoJoint extends B3JointSolver {
+    b3Vec3 normal;
+    float restLength;
+    float hertz;
+    float dampingRatio;
+    float maxTensionForce;
+    float maxCompressionForce;
+    float impulse;
+    float velocity;
+    private b3Vec3 anchorA;
+    private b3Vec3 anchorB;
+    private b3Vec3 axis;
+    private b3Vec3 deltaCenter;
+    private float linearMass;
+
+    B3PogoJoint(b3PogoJointDef def) {
+        checkNormal(def.normal);
+        B3WorldPort.checkJointParameter(def.restLength);
+        B3WorldPort.checkJointParameter(def.hertz);
+        B3WorldPort.checkJointParameter(def.dampingRatio);
+        B3WorldPort.checkJointParameter(def.maxTensionForce);
+        B3WorldPort.checkJointParameter(def.maxCompressionForce);
+        if (!Float.isFinite(def.impulse) || !Float.isFinite(def.velocity)) {
+            throw new IllegalArgumentException("Invalid initial pogo state");
+        }
+        normal = def.normal.copy();
+        restLength = def.restLength;
+        hertz = def.hertz;
+        dampingRatio = def.dampingRatio;
+        maxTensionForce = def.maxTensionForce;
+        maxCompressionForce = def.maxCompressionForce;
+        impulse = def.impulse;
+        velocity = def.velocity;
+    }
+
+    @Override
+    void prepareAxes(BodySlot bodyA, BodySlot bodyB, b3Transform localA, b3Transform localB,
+            boolean warm, float h) {
+        anchorA = b3RotateVector(bodyA.rotation, b3Sub(localA.p, bodyA.localCenter));
+        anchorB = b3RotateVector(bodyB.rotation, b3Sub(localB.p, bodyB.localCenter));
+        axis = b3RotateVector(b3MulQuat(bodyB.rotation, localB.q), b3Vec3_axisY);
+        deltaCenter = b3SubPos(bodyB.worldCenter, bodyA.worldCenter);
+        linearMass = effectiveMass(anchorA, anchorB, normal);
+        if (!warm) {
+            velocity = 0;
+            impulse = 0;
+        }
+    }
+
+    @Override
+    void warmStart() {
+        if (hertz == 0) {
+            impulse = 0;
+            return;
+        }
+        applyAtAnchors(b3MulSV(impulse, normal), b3RotateVector(a.deltaRotation, anchorA),
+                b3RotateVector(b.deltaRotation, anchorB));
+    }
+
+    @Override
+    void solve(float h, boolean useBias) {
+        if (hertz == 0) {
+            impulse = 0;
+            velocity = 0;
+            return;
+        }
+        b3Vec3 rA = b3RotateVector(a.deltaRotation, anchorA);
+        b3Vec3 rB = b3RotateVector(b.deltaRotation, anchorB);
+        float bias = 0;
+        if (useBias) {
+            b3Vec3 d = b3Add(b3Add(b3Sub(b.deltaPosition, a.deltaPosition), b3Sub(rB, rA)), deltaCenter);
+            float error = b3Dot(axis, d) - restLength;
+            velocity = b3SpringDamper(hertz, dampingRatio, error, velocity, h);
+            bias = -velocity;
+        }
+        b3Vec3 vA = b3Add(a.linearVelocity, b3Cross(a.angularVelocity, rA));
+        b3Vec3 vB = b3Add(b.linearVelocity, b3Cross(b.angularVelocity, rB));
+        float cdot = b3Dot(normal, b3Sub(vB, vA));
+        float old = impulse;
+        impulse = b3ClampFloat(old - linearMass * (cdot + bias), -h * maxTensionForce,
+                h * maxCompressionForce);
+        applyAtAnchors(b3MulSV(impulse - old, normal), rA, rB);
+    }
+
+    @Override
+    b3Vec3 force(float invH) {
+        return b3MulSV(invH * impulse, normal);
+    }
+}
