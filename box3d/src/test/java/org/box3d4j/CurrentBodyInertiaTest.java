@@ -1,14 +1,40 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_ApplyMassFromShapes;
+import static org.box3d4j.B3.b3Body_ApplyTorque;
+import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetMassData;
+import static org.box3d4j.B3.b3Body_GetMaxExtent;
+import static org.box3d4j.B3.b3Body_GetMaxExtentOrigin;
+import static org.box3d4j.B3.b3Body_GetMinExtent;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetRotation;
+import static org.box3d4j.B3.b3Body_SetMassData;
+import static org.box3d4j.B3.b3CreateBakedCompoundShape;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeOffsetBoxHull;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.zip.GZIPInputStream;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class CurrentBodyInertiaTest {
     @Test
@@ -23,7 +49,8 @@ final class CurrentBodyInertiaTest {
             float tolerance = bytes.getFloat();
             b3Matrix3 expectedInertia = matrix(bytes);
             boolean enabled = bytes.getInt() != 0;
-            assertEquals(enabled, B3BodyInertia.requiresGyroscopicTorque(expectedInertia, tolerance), "formula " + sample);
+            assertEquals(enabled, B3BodyInertia.requiresGyroscopicTorque(expectedInertia, tolerance),
+                    "formula " + sample);
             b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
             try {
                 b3BodyDef body = b3DefaultBodyDef();
@@ -94,23 +121,35 @@ final class CurrentBodyInertiaTest {
                 assertEquals(64, frames);
                 int generation = -1;
                 for (int frame = 0; frame < frames; frame++) {
-                    for (b3BodyId body : bodies) b3Body_ApplyTorque(body, new b3Vec3(.125f, -.25f, .375f), false);
+                    for (b3BodyId body : bodies) {
+                        b3Body_ApplyTorque(body, new b3Vec3(.125f, -.25f, .375f), false);
+                    }
                     b3World_Step(world, 1f / 60, 4);
                     if (B3WorldPort.solverBackendId().equals("simd")) {
                         assertTrue(B3WorldPort.usedPersistentBodyStoreForTest(world));
                         int current = B3WorldPort.solverBodyStoreGenerationForTest(world);
-                        if (generation < 0) generation = current;
-                        else assertEquals(generation, current);
+                        if (generation < 0) {
+                            generation = current;
+                        } else {
+                            assertEquals(generation, current);
+                        }
                     }
                     for (int body = 0; body < count; body++) {
                         b3Pos p = b3Body_GetPosition(bodies[body]);
                         b3Quat q = b3Body_GetRotation(bodies[body]);
-                        b3Vec3 v = b3Body_GetLinearVelocity(bodies[body]), w = b3Body_GetAngularVelocity(bodies[body]);
-                        float[] state = {p.x, p.y, p.z, q.v.x, q.v.y, q.v.z, q.s, v.x, v.y, v.z, w.x, w.y, w.z};
+                        b3Vec3 v = b3Body_GetLinearVelocity(bodies[body]);
+                        b3Vec3 w = b3Body_GetAngularVelocity(bodies[body]);
+                        float[] state = { p.x, p.y, p.z, q.v.x, q.v.y, q.v.z, q.s, v.x, v.y, v.z, w.x, w.y,
+                                w.z };
                         for (int field = 0; field < state.length; field++) {
-                            int expected = bytes.getInt(), actual = Float.floatToRawIntBits(state[field]);
-                            if (expected != actual) fail("sample=" + sample + " frame=" + frame + " body=" + body + " field=" + field
-                                + " expected=" + Integer.toHexString(expected) + " actual=" + Integer.toHexString(actual));
+                            int expected = bytes.getInt();
+                            int actual = Float.floatToRawIntBits(state[field]);
+                            if (expected != actual) {
+                                fail("sample=" + sample + " frame=" + frame + " body=" + body + " field="
+                                        + field
+                                        + " expected=" + Integer.toHexString(expected) + " actual="
+                                        + Integer.toHexString(actual));
+                            }
                         }
                     }
                 }
@@ -139,15 +178,21 @@ final class CurrentBodyInertiaTest {
                     int kind = bytes.getInt();
                     b3ShapeDef shape = b3DefaultShapeDef();
                     shape.density = bytes.getFloat();
-                    if (kind == 1) b3CreateSphereShape(id, shape, new b3Sphere(vector(bytes), bytes.getFloat()));
-                    else if (kind == 2) b3CreateCapsuleShape(id, shape, new b3Capsule(vector(bytes), vector(bytes), bytes.getFloat()));
-                    else if (kind == 3) {
-                        b3Vec3 h = vector(bytes), center = vector(bytes);
+                    if (kind == 1) {
+                        b3CreateSphereShape(id, shape, new b3Sphere(vector(bytes), bytes.getFloat()));
+                    } else if (kind == 2) {
+                        b3CreateCapsuleShape(id, shape,
+                                new b3Capsule(vector(bytes), vector(bytes), bytes.getFloat()));
+                    } else if (kind == 3) {
+                        b3Vec3 h = vector(bytes);
+                        b3Vec3 center = vector(bytes);
                         b3CreateHullShape(id, shape, b3MakeOffsetBoxHull(h.x, h.y, h.z, center).base);
                     } else if (kind == 4) {
                         b3Vec3 scale = vector(bytes);
                         b3CreateMeshShape(id, shape, B3MeshFormat.read(blob(bytes)), scale);
-                    } else b3CreateBakedCompoundShape(id, shape, B3CompoundFormat.read(blob(bytes)));
+                    } else {
+                        b3CreateBakedCompoundShape(id, shape, B3CompoundFormat.read(blob(bytes)));
+                    }
                 }
                 assertExtents(bytes, id, sample, "shapes");
                 b3MassData mass = new b3MassData();
@@ -195,6 +240,11 @@ final class CurrentBodyInertiaTest {
         return result;
     }
 
-    private static b3Vec3 vector(ByteBuffer bytes) { return new b3Vec3(bytes.getFloat(), bytes.getFloat(), bytes.getFloat()); }
-    private static b3Matrix3 matrix(ByteBuffer bytes) { return new b3Matrix3(vector(bytes), vector(bytes), vector(bytes)); }
+    private static b3Vec3 vector(ByteBuffer bytes) {
+        return new b3Vec3(bytes.getFloat(), bytes.getFloat(), bytes.getFloat());
+    }
+
+    private static b3Matrix3 matrix(ByteBuffer bytes) {
+        return new b3Matrix3(vector(bytes), vector(bytes), vector(bytes));
+    }
 }

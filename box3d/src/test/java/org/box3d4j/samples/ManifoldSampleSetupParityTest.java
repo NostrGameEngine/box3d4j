@@ -1,10 +1,7 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.b3LocalManifold;
-import org.box3d4j.b3LocalManifoldPoint;
-import org.box3d4j.b3SATCache;
-import org.box3d4j.b3SimplexCache;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3MakeFeatureId;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -13,11 +10,15 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.box3d4j.b3LocalManifold;
+import org.box3d4j.b3LocalManifoldPoint;
+import org.box3d4j.b3SATCache;
+import org.box3d4j.b3SimplexCache;
+import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.b3MakeFeatureId;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-/** Exact setup, manifold, feature-id, and cache parity for the nine upstream samples. */
+/**
+ * Exact setup, manifold, feature-id, and cache parity for the nine upstream samples.
+ */
 final class ManifoldSampleSetupParityTest {
     @Test
     void sampleSetupsAndCacheTrajectoriesMatchUpstreamBitForBit() throws Exception {
@@ -37,7 +38,7 @@ final class ManifoldSampleSetupParityTest {
     }
 
     private static void addDefault(List<String> lines, String label,
-                                   ManifoldSampleSupport.Kind kind) {
+            ManifoldSampleSupport.Kind kind) {
         ManifoldSampleSupport.State state = new ManifoldSampleSupport.State(kind);
         try {
             lines.add(format(label, state));
@@ -47,8 +48,8 @@ final class ManifoldSampleSetupParityTest {
     }
 
     private static void addCached(List<String> lines, String label,
-                                  ManifoldSampleSupport.Kind kind,
-                                  boolean manualFeatures) {
+            ManifoldSampleSupport.Kind kind,
+            boolean manualFeatures) {
         ManifoldSampleSupport.State state = new ManifoldSampleSupport.State(kind);
         try {
             lines.add(format(label, state));
@@ -72,27 +73,27 @@ final class ManifoldSampleSetupParityTest {
         b3SimplexCache simplex = state.simplexCache;
         b3SATCache sat = state.satCache;
         StringBuilder line = new StringBuilder(String.format(Locale.ROOT,
-            "%s %d %08x %08x %08x %08x %08x %08x %d %08x %d %d %d %d %d %08x %d %d %d %d %d %08x",
-            label, manifold.pointCount,
-            bits(manifold.normal.x), bits(manifold.normal.y), bits(manifold.normal.z),
-            bits(manifold.triangleNormal.x), bits(manifold.triangleNormal.y),
-            bits(manifold.triangleNormal.z), manifold.feature,
-            bits(manifold.squaredDistance), manifold.triangleIndex, manifold.i1,
-            manifold.i2, manifold.i3, manifold.triangleFlags,
-            bits(sat.separation), sat.type, sat.indexA, sat.indexB, sat.hit,
-            simplex.count, bits(simplex.metric)));
+                "%s %d %08x %08x %08x %08x %08x %08x %d %08x %d %d %d %d %d %08x %d %d %d %d %d %08x",
+                label, manifold.pointCount,
+                bits(manifold.normal.x), bits(manifold.normal.y), bits(manifold.normal.z),
+                bits(manifold.triangleNormal.x), bits(manifold.triangleNormal.y),
+                bits(manifold.triangleNormal.z), manifold.feature,
+                bits(manifold.squaredDistance), manifold.triangleIndex, manifold.i1,
+                manifold.i2, manifold.i3, manifold.triangleFlags,
+                bits(sat.separation), sat.type, sat.indexA, sat.indexB, sat.hit,
+                simplex.count, bits(simplex.metric)));
         for (int i = 0; i < 4; ++i) {
             line.append(String.format(Locale.ROOT, " %d %d",
-                simplex.indexA[i], simplex.indexB[i]));
+                    simplex.indexA[i], simplex.indexB[i]));
         }
         for (int i = 0; i < manifold.pointCount; ++i) {
             b3LocalManifoldPoint point = manifold.points[i];
             line.append(String.format(Locale.ROOT,
-                " %08x %08x %08x %08x %d %d %d %d %08x %d",
-                bits(point.point.x), bits(point.point.y), bits(point.point.z),
-                bits(point.separation), point.pair.owner1, point.pair.index1,
-                point.pair.owner2, point.pair.index2,
-                b3MakeFeatureId(point.pair), point.triangleIndex));
+                    " %08x %08x %08x %08x %d %d %d %d %08x %d",
+                    bits(point.point.x), bits(point.point.y), bits(point.point.z),
+                    bits(point.separation), point.pair.owner1, point.pair.index1,
+                    point.pair.owner2, point.pair.index2,
+                    b3MakeFeatureId(point.pair), point.triangleIndex));
         }
         return line.toString();
     }
@@ -115,8 +116,8 @@ final class ManifoldSampleSetupParityTest {
         command.add("-I" + root.resolve("vendor/box3d/include"));
         command.add("-I" + root.resolve("vendor/box3d/src"));
         try (java.util.stream.Stream<Path> stream = Files.list(root.resolve("vendor/box3d/src"))) {
-            stream.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted().map(Path::toString).forEach(command::add);
+            stream.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted().map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_manifold_sample_probe.c").toString());
         command.add("-pthread");
@@ -125,15 +126,15 @@ final class ManifoldSampleSetupParityTest {
         command.add(executable.toString());
 
         Process compile = new ProcessBuilder(command).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         String compileOutput = new String(compile.getInputStream().readAllBytes(),
-            StandardCharsets.UTF_8);
+                StandardCharsets.UTF_8);
         assertEquals(0, compile.waitFor(), compileOutput);
 
         Process run = new ProcessBuilder(executable.toString()).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         String output = new String(run.getInputStream().readAllBytes(),
-            StandardCharsets.UTF_8).trim();
+                StandardCharsets.UTF_8).trim();
         assertEquals(0, run.waitFor(), output);
         return output;
     }

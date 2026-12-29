@@ -1,10 +1,25 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
-
-import static org.box3d4j.B3.*;
+import static org.box3d4j.B3.b3Body_Disable;
+import static org.box3d4j.B3.b3Body_SetAwake;
+import static org.box3d4j.B3.b3Body_SetTransform;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateDistanceJoint;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultDistanceJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyJoint;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
 
 final class IslandTest {
     @Test
@@ -25,7 +40,9 @@ final class IslandTest {
             assertEquals(2, B3WorldPort.getBodyIslandJointCountForTest(c));
 
             b3DestroyJoint(bc, true);
-            for (int i = 0; i < 30; ++i) b3World_Step(world, 1.0f / 60.0f, 1);
+            for (int i = 0; i < 30; ++i) {
+                b3World_Step(world, 1.0f / 60.0f, 1);
+            }
             assertEquals(1, B3WorldPort.getIslandCountForTest(world));
             b3World_Step(world, 1.0f / 60.0f, 1);
             assertEquals(2, B3WorldPort.getIslandCountForTest(world));
@@ -33,7 +50,9 @@ final class IslandTest {
             assertEquals(1, B3WorldPort.getBodyIslandSizeForTest(c));
 
             b3DestroyJoint(ab, true);
-            for (int i = 0; i < 30; ++i) b3World_Step(world, 1.0f / 60.0f, 1);
+            for (int i = 0; i < 30; ++i) {
+                b3World_Step(world, 1.0f / 60.0f, 1);
+            }
             assertEquals(2, B3WorldPort.getIslandCountForTest(world));
             b3World_Step(world, 1.0f / 60.0f, 1);
             assertEquals(3, B3WorldPort.getIslandCountForTest(world));
@@ -58,7 +77,9 @@ final class IslandTest {
             assertEquals(2, B3WorldPort.getBodyIslandSizeForTest(a));
 
             b3Body_SetTransform(b, new b3Pos(10.0f, 0.0f, 0.0f), b3Quat_identity);
-            for (int i = 0; i < 30; ++i) b3World_Step(world, 1.0f / 60.0f, 1);
+            for (int i = 0; i < 30; ++i) {
+                b3World_Step(world, 1.0f / 60.0f, 1);
+            }
             assertEquals(1, B3WorldPort.getIslandCountForTest(world));
             b3World_Step(world, 1.0f / 60.0f, 1);
             assertEquals(2, B3WorldPort.getIslandCountForTest(world));

@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Shape collision filtering data. */
+/**
+ * Shape collision filtering data.
+ */
 public class b3Filter {
     public long categoryBits;
     public long maskBits;

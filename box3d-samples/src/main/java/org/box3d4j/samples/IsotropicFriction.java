@@ -1,10 +1,31 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3ComputeCosSin;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3CosSin;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Shapes / Isotropic Friction from {@code sample_shapes.cpp}. */
+/**
+ * Direct setup port of Shapes / Isotropic Friction from {@code sample_shapes.cpp}.
+ */
 public final class IsotropicFriction {
     private static final int BOX_COUNT = 32;
 
@@ -17,7 +38,9 @@ public final class IsotropicFriction {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 100.0f);
 
@@ -35,14 +58,18 @@ public final class IsotropicFriction {
             bodyDef.linearVelocity = new b3Vec3(25.0f * cs.cosine, 0.0f, 25.0f * cs.sine);
             b3BodyId body = b3CreateBody(world, bodyDef);
             b3CreateHullShape(body, shapeDef, box);
-            if (index == 0) focus = body;
+            if (index == 0) {
+                focus = body;
+            }
         }
         return new SampleScene("isotropic-friction", world, focus);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

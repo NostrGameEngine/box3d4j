@@ -1,11 +1,39 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetTransform;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Shape_AreContactEventsEnabled;
+import static org.box3d4j.B3.b3Shape_AreHitEventsEnabled;
+import static org.box3d4j.B3.b3Shape_ArePreSolveEventsEnabled;
+import static org.box3d4j.B3.b3Shape_AreSensorEventsEnabled;
+import static org.box3d4j.B3.b3Shape_EnableContactEvents;
+import static org.box3d4j.B3.b3Shape_EnableHitEvents;
+import static org.box3d4j.B3.b3Shape_EnablePreSolveEvents;
+import static org.box3d4j.B3.b3Shape_EnableSensorEvents;
+import static org.box3d4j.B3.b3Shape_GetName;
+import static org.box3d4j.B3.b3Shape_SetName;
+import static org.box3d4j.B3.b3World_EnableContinuous;
+import static org.box3d4j.B3.b3World_GetBodyEvents;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_staticBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct ports of the current additions to upstream shape and world tests. */
+/**
+ * Direct ports of the current additions to upstream shape and world tests.
+ */
 final class ShapeWorldCurrentUpstreamTest {
     @Test
     void shapeNameTest() {
@@ -48,7 +76,7 @@ final class ShapeWorldCurrentUpstreamTest {
             shapeDef.enableHitEvents = true;
             shapeDef.enablePreSolveEvents = true;
             b3ShapeId shape = b3CreateSphereShape(body, shapeDef,
-                new b3Sphere(new b3Vec3(), 0.5f));
+                    new b3Sphere(new b3Vec3(), 0.5f));
             assertFlags(shape, true, true, true, true);
             b3Shape_EnableSensorEvents(shape, false);
             assertFlags(shape, false, true, true, true);
@@ -90,7 +118,9 @@ final class ShapeWorldCurrentUpstreamTest {
                 b3BodyEvents events = b3World_GetBodyEvents(world);
                 for (int i = 0; i < events.moveCount; ++i) {
                     b3BodyMoveEvent event = events.moveEvents[i];
-                    if (!same(event.bodyId, ball)) continue;
+                    if (!same(event.bodyId, ball)) {
+                        continue;
+                    }
                     haveMove = true;
                     assertEquals(transform.p.x, event.transform.p.x);
                     assertEquals(transform.p.y, event.transform.p.y);
@@ -110,7 +140,7 @@ final class ShapeWorldCurrentUpstreamTest {
     }
 
     private static void assertFlags(b3ShapeId shape, boolean sensor, boolean contact,
-                                    boolean hit, boolean preSolve) {
+            boolean hit, boolean preSolve) {
         assertEquals(sensor, b3Shape_AreSensorEventsEnabled(shape));
         assertEquals(contact, b3Shape_AreContactEventsEnabled(shape));
         assertEquals(hit, b3Shape_AreHitEventsEnabled(shape));

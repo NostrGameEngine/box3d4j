@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** One Minkowski-difference support vertex. */
+/**
+ * One Minkowski-difference support vertex.
+ */
 public class b3SimplexVertex {
     public b3Vec3 wA;
     public b3Vec3 wB;

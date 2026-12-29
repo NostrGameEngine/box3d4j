@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Opaque shape handle. */
+/**
+ * Opaque shape handle.
+ */
 public class b3ShapeId {
     public int index1;
     public int world0;

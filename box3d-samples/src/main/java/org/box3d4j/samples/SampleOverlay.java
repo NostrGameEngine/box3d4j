@@ -8,10 +8,13 @@ import org.box3d4j.b3Triangle;
 import org.box3d4j.b3Vec3;
 import org.box3d4j.b3WorldTransform;
 
-/** Renderer-neutral sample-owned debug overlay. */
+/**
+ * Renderer-neutral sample-owned debug overlay.
+ */
 @FunctionalInterface
 public interface SampleOverlay {
-    SampleOverlay EMPTY = sink -> { };
+    SampleOverlay EMPTY = sink -> {
+    };
 
     void draw(Sink sink);
 
@@ -28,7 +31,8 @@ public interface SampleOverlay {
 
         void point(b3Pos position, float size, int color);
 
-        default void text(b3Pos position, String text, int color) { }
+        default void text(b3Pos position, String text, int color) {
+        }
 
         default void text(b3Pos position, String text, int color, float worldSize) {
             text(position, text, color);
@@ -36,7 +40,7 @@ public interface SampleOverlay {
 
         default void plane(b3Vec3 normal, b3Pos point, int color) {
             line(point, new b3Pos(point.x + normal.x, point.y + normal.y,
-                point.z + normal.z), color);
+                    point.z + normal.z), color);
         }
     }
 }

@@ -1,18 +1,68 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_HASH_INIT;
+import static org.box3d4j.B3.B3_MAX_WORKERS;
+import static org.box3d4j.B3.b3Body_GetTransform;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHeightFieldShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateRock;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWave;
+import static org.box3d4j.B3.b3CreateWaveMesh;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultQueryFilter;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyHeightField;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3Hash;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3OffsetPos;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3World_CastRayClosest;
+import static org.box3d4j.B3.b3World_CastShape;
+import static org.box3d4j.B3.b3World_GetAwakeBodyCount;
+import static org.box3d4j.B3.b3World_OverlapAABB;
+import static org.box3d4j.B3.b3World_SetGravity;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.List;
-
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3AABB;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3HeightFieldData;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3QueryFilter;
+import org.box3d4j.b3RayResult;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3ShapeId;
+import org.box3d4j.b3ShapeProxy;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
 /**
  * Shared Wave Pile, Query Spawn and Mesh Drop scenarios from native determinism.c/stability.c.
  */
 public final class DeterminismScenes {
-    public enum Scenario { WAVE_PILE, QUERY_SPAWN, MESH_DROP }
+    public enum Scenario {
+        WAVE_PILE, QUERY_SPAWN, MESH_DROP
+    }
 
     private DeterminismScenes() {
     }
@@ -23,7 +73,9 @@ public final class DeterminismScenes {
 
     public static SampleResult run(Scenario scenario, int steps) {
         try (SampleScene scene = createScene(scenario, null)) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -38,24 +90,32 @@ public final class DeterminismScenes {
         Fixture fixture = fixture(scenario, null, workers, 1);
         try (SampleScene scene = fixture.scene) {
             State state = fixture.state;
-            while (state.hash == 0 && state.steps < limit) scene.step();
+            while (state.hash == 0 && state.steps < limit) {
+                scene.step();
+            }
             return new Result(state.hash != 0, state.steps, state.sleepStep, state.hash,
-                state.queryHits, state.queryHash, scene.result());
+                    state.queryHits, state.queryHash, scene.result());
         }
     }
 
     private static Fixture fixture(Scenario scenario, WorldDebugHooks hooks, int workers, int cadence) {
         b3WorldDef def = b3DefaultWorldDef();
-        if (workers > 0) def.workerCount = workers;
-        if (hooks != null) hooks.applyTo(def);
+        if (workers > 0) {
+            def.workerCount = workers;
+        }
+        if (hooks != null) {
+            hooks.applyTo(def);
+        }
         b3WorldId world = b3CreateWorld(def);
         State state = new State(world, scenario);
         try {
             state.create();
             SampleScene scene = new SampleScene(scenario.name().toLowerCase(java.util.Locale.ROOT)
-                .replace('_', '-'), world, state.focus, null, dt -> {
-                    if (state.hash == 0 && state.frames++ % cadence == 0) state.update();
-                }, List.of(), true, state::close);
+                    .replace('_', '-'), world, state.focus, null, (float dt) -> {
+                        if (state.hash == 0 && state.frames++ % cadence == 0) {
+                            state.update();
+                        }
+                    }, List.of(), true, state::close);
             return new Fixture(scene, state);
         } catch (RuntimeException | Error failure) {
             state.close();
@@ -73,13 +133,19 @@ public final class DeterminismScenes {
         SampleRandom random;
         b3HeightFieldData field;
         b3MeshData mesh;
-        int count, steps, sleepStep, hash, queryHits, queryHash, frames;
+        int count;
+        int steps;
+        int sleepStep;
+        int hash;
+        int queryHits;
+        int queryHash;
+        int frames;
 
         State(b3WorldId world, Scenario scenario) {
             this.world = world;
             this.scenario = scenario;
             bodies = new b3BodyId[scenario == Scenario.WAVE_PILE ? 100
-                : scenario == Scenario.QUERY_SPAWN ? 50 : 400];
+                    : scenario == Scenario.QUERY_SPAWN ? 50 : 400];
         }
 
         void create() {
@@ -125,7 +191,7 @@ public final class DeterminismScenes {
                 b3HullData box = b3MakeBoxHull(0.45f, 0.3f, 0.55f).base;
                 b3Sphere sphere = new b3Sphere(b3Vec3_zero, 0.5f);
                 b3Capsule capsule = new b3Capsule(new b3Vec3(0, -0.3f, 0),
-                    new b3Vec3(0, 0.3f, 0), 0.35f);
+                        new b3Vec3(0, 0.3f, 0), 0.35f);
                 b3BodyDef body = b3DefaultBodyDef();
                 body.type = b3_dynamicBody;
                 b3ShapeDef shape = b3DefaultShapeDef();
@@ -135,14 +201,18 @@ public final class DeterminismScenes {
                         for (int j = 0; j < 5; ++j) {
                             b3Vec3 jitter = random.uniform(-0.3f, 0.3f);
                             body.position = new b3Pos(1.7f * (i - 2.0f) + jitter.x,
-                                2.5f + 1.6f * layer + 0.3f * jitter.y,
-                                1.7f * (j - 2.0f) + jitter.z);
+                                    2.5f + 1.6f * layer + 0.3f * jitter.y,
+                                    1.7f * (j - 2.0f) + jitter.z);
                             body.rotation = random.quaternion();
                             int type = count % 4;
                             b3BodyId id = addBody(body);
-                            if (type == 0) b3CreateSphereShape(id, shape, sphere);
-                            else if (type == 1) b3CreateCapsuleShape(id, shape, capsule);
-                            else b3CreateHullShape(id, shape, type == 2 ? box : rock);
+                            if (type == 0) {
+                                b3CreateSphereShape(id, shape, sphere);
+                            } else if (type == 1) {
+                                b3CreateCapsuleShape(id, shape, capsule);
+                            } else {
+                                b3CreateHullShape(id, shape, type == 2 ? box : rock);
+                            }
                         }
                     }
                 }
@@ -163,14 +233,15 @@ public final class DeterminismScenes {
         }
 
         void update() {
-            if (scenario == Scenario.QUERY_SPAWN && count < bodies.length) spawn();
-            else if (hash == 0 && b3World_GetAwakeBodyCount(world) == 0) {
+            if (scenario == Scenario.QUERY_SPAWN && count < bodies.length) {
+                spawn();
+            } else if (hash == 0 && b3World_GetAwakeBodyCount(world) == 0) {
                 hash = B3_HASH_INIT;
                 for (b3BodyId body : bodies) {
                     b3WorldTransform xf = b3Body_GetTransform(body);
                     bytes.clear();
                     bytes.putFloat(xf.p.x).putFloat(xf.p.y).putFloat(xf.p.z)
-                        .putFloat(xf.q.v.x).putFloat(xf.q.v.y).putFloat(xf.q.v.z).putFloat(xf.q.s);
+                            .putFloat(xf.q.v.x).putFloat(xf.q.v.y).putFloat(xf.q.v.z).putFloat(xf.q.s);
                     hash = b3Hash(hash, bytes.array(), 28);
                 }
                 sleepStep = steps;
@@ -200,23 +271,24 @@ public final class DeterminismScenes {
             float extent = random.range(1.0f, 4.0f);
             int[] overlap = { 0 };
             b3World_OverlapAABB(world, new b3AABB(
-                new b3Vec3(center.x - extent, center.y - extent, center.z - extent),
-                new b3Vec3(center.x + extent, center.y + extent, center.z + extent)), filter,
-                (id, context) -> {
-                    ++overlap[0];
-                    ++queryHits;
-                    bytes.clear();
-                    bytes.putInt(id.index1);
-                    queryHash = b3Hash(queryHash, bytes.array(), 4);
-                    return true;
-                }, null);
+                    new b3Vec3(center.x - extent, center.y - extent, center.z - extent),
+                    new b3Vec3(center.x + extent, center.y + extent, center.z + extent)), filter,
+                    (b3ShapeId id, Object context) -> {
+                        ++overlap[0];
+                        ++queryHits;
+                        bytes.clear();
+                        bytes.putInt(id.index1);
+                        queryHash = b3Hash(queryHash, bytes.array(), 4);
+                        return true;
+                    }, null);
             float[] fraction = { 1.0f };
             b3ShapeProxy proxy = new b3ShapeProxy(new b3Vec3[] { b3Vec3_zero }, 1, 0.5f);
             b3World_CastShape(world, rayOrigin, proxy, translation, filter,
-                (id, point, normal, f, material, triangle, child, context) -> {
-                    fraction[0] = f;
-                    return f;
-                }, null);
+                    (b3ShapeId id, b3Pos point, b3Vec3 normal, float f, long material, int triangle,
+                            int child, Object context) -> {
+                        fraction[0] = f;
+                        return f;
+                    }, null);
             if (fraction[0] < 1.0f) {
                 ++queryHits;
                 hashQueryFloat(fraction[0]);
@@ -234,10 +306,14 @@ public final class DeterminismScenes {
             b3BodyId id = addBody(body);
             b3ShapeDef shape = b3DefaultShapeDef();
             shape.baseMaterial.rollingResistance = 0.2f;
-            if (type == 0) b3CreateSphereShape(id, shape, new b3Sphere(b3Vec3_zero, size));
-            else if (type == 1) b3CreateCapsuleShape(id, shape, new b3Capsule(
-                new b3Vec3(0, -size, 0), new b3Vec3(0, size, 0), 0.7f * size));
-            else b3CreateHullShape(id, shape, b3MakeBoxHull(size, 0.7f * size, 0.5f * size).base);
+            if (type == 0) {
+                b3CreateSphereShape(id, shape, new b3Sphere(b3Vec3_zero, size));
+            } else if (type == 1) {
+                b3CreateCapsuleShape(id, shape, new b3Capsule(
+                        new b3Vec3(0, -size, 0), new b3Vec3(0, size, 0), 0.7f * size));
+            } else {
+                b3CreateHullShape(id, shape, b3MakeBoxHull(size, 0.7f * size, 0.5f * size).base);
+            }
         }
 
         void hashQueryFloat(float value) {
@@ -247,18 +323,26 @@ public final class DeterminismScenes {
         }
 
         void close() {
-            if (field != null) b3DestroyHeightField(field);
-            if (mesh != null) b3DestroyMesh(mesh);
+            if (field != null) {
+                b3DestroyHeightField(field);
+            }
+            if (mesh != null) {
+                b3DestroyMesh(mesh);
+            }
         }
     }
 
     public static final class Result {
         public final boolean done;
-        public final int steps, sleepStep, hash, queryHitCount, queryHash;
+        public final int steps;
+        public final int sleepStep;
+        public final int hash;
+        public final int queryHitCount;
+        public final int queryHash;
         public final SampleResult sample;
 
         Result(boolean done, int steps, int sleepStep, int hash, int queryHitCount,
-               int queryHash, SampleResult sample) {
+                int queryHash, SampleResult sample) {
             this.done = done;
             this.steps = steps;
             this.sleepStep = sleepStep;

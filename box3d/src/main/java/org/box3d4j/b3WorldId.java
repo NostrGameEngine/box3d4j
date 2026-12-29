@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Opaque world handle. Integer fields model upstream unsigned 16-bit values. */
+/**
+ * Opaque world handle. Integer fields model upstream unsigned 16-bit values.
+ */
 public class b3WorldId {
     public int index1;
     public int generation;

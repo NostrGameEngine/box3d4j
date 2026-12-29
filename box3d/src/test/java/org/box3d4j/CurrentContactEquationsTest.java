@@ -1,14 +1,30 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_GetContactData;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3World_GetContactEvents;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.zip.GZIPInputStream;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class CurrentContactEquationsTest {
     @Test
@@ -39,7 +55,8 @@ final class CurrentContactEquationsTest {
             definition.workerCount = workers;
             definition.restitutionIterations = bytes.getInt();
             definition.enableRestitutionPropagation = bytes.getInt() != 0;
-            int count = bytes.getInt(), kind = bytes.getInt();
+            int count = bytes.getInt();
+            int kind = bytes.getInt();
             float restitution = bytes.getFloat();
             int substeps = bytes.getInt();
             boolean hitEvents = bytes.getInt() != 0;
@@ -64,18 +81,24 @@ final class CurrentContactEquationsTest {
                     body.angularVelocity = new b3Vec3(.125f * (i % 3), .25f * (sample % 3), .0625f * i);
                     body.rotation = b3MakeQuatFromAxisAngle(b3Vec3_axisZ, .0625f * (i % 5));
                     bodies[i] = b3CreateBody(world, body);
-                    if (kind == 0) b3CreateSphereShape(bodies[i], shape, new b3Sphere(b3Vec3_zero, .5f));
-                    else if (kind == 1) b3CreateCapsuleShape(bodies[i], shape,
-                        new b3Capsule(new b3Vec3(0, -.25f, 0), new b3Vec3(0, .25f, 0), .25f));
-                    else b3CreateHullShape(bodies[i], shape, b3MakeBoxHull(.375f, .5f, .625f).base);
+                    if (kind == 0) {
+                        b3CreateSphereShape(bodies[i], shape, new b3Sphere(b3Vec3_zero, .5f));
+                    } else if (kind == 1) {
+                        b3CreateCapsuleShape(bodies[i], shape,
+                                new b3Capsule(new b3Vec3(0, -.25f, 0), new b3Vec3(0, .25f, 0), .25f));
+                    } else {
+                        b3CreateHullShape(bodies[i], shape, b3MakeBoxHull(.375f, .5f, .625f).base);
+                    }
                 }
                 for (int frame = 0; frame < 64; frame++) {
                     b3World_Step(world, 1f / 60, substeps);
                     String context = "sample=" + sample + " frame=" + frame;
                     for (int i = 0; i < count; i++) {
                         int[] state = B3WorldPort.getBodyStateBitsForTest(world, i + 1);
-                        for (int field = 0; field < state.length; field++)
-                            assertEquals(bytes.getInt(), state[field], context + " body=" + i + " field=" + field);
+                        for (int field = 0; field < state.length; field++) {
+                            assertEquals(bytes.getInt(), state[field],
+                                    context + " body=" + i + " field=" + field);
+                        }
                     }
                     assertEquals(bytes.getInt(), b3World_GetContactEvents(world).hitCount, context + " hits");
                     b3ContactData[] contacts = new b3ContactData[16];
@@ -90,9 +113,12 @@ final class CurrentContactEquationsTest {
                             assertVector(bytes, manifold.rollingImpulse, context + " rolling");
                             assertEquals(bytes.getInt(), manifold.pointCount, context + " points");
                             for (int p = 0; p < manifold.pointCount; p++) {
-                                assertFloat(bytes, manifold.points[p].normalImpulse, context + " impulse=" + p);
-                                assertFloat(bytes, manifold.points[p].totalNormalImpulse, context + " total=" + p);
-                                assertFloat(bytes, manifold.points[p].normalVelocity, context + " velocity=" + p);
+                                assertFloat(bytes, manifold.points[p].normalImpulse,
+                                        context + " impulse=" + p);
+                                assertFloat(bytes, manifold.points[p].totalNormalImpulse,
+                                        context + " total=" + p);
+                                assertFloat(bytes, manifold.points[p].normalVelocity,
+                                        context + " velocity=" + p);
                             }
                         }
                     }

@@ -10,13 +10,19 @@ import java.lang.invoke.VarHandle;
 final class B3TreeNodeFlags {
     private static final VarHandle FLAGS;
     static {
-        try { FLAGS = MethodHandles.lookup().findVarHandle(b3TreeNode.class, "flagIndex", int.class); }
-        catch (ReflectiveOperationException error) { throw new ExceptionInInitializerError(error); }
+        try {
+            FLAGS = MethodHandles.lookup().findVarHandle(b3TreeNode.class, "flagIndex", int.class);
+        } catch (ReflectiveOperationException error) {
+            throw new ExceptionInInitializerError(error);
+        }
     }
 
-    private B3TreeNodeFlags() { }
+    private B3TreeNodeFlags() {
+    }
 
-    static int get(b3TreeNode node) { return (int) FLAGS.getVolatile(node); }
+    static int get(b3TreeNode node) {
+        return (int) FLAGS.getVolatile(node);
+    }
 
     static int getAndOr(b3TreeNode node, int flags) {
         return (int) FLAGS.getAndBitwiseOr(node, flags);

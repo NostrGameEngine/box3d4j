@@ -1,16 +1,49 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateSphericalJoint;
+import static org.box3d4j.B3.b3CreateWaveMesh;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSphericalJointDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3Length;
+import static org.box3d4j.B3.b3Lerp;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3Normalize;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Shape_ApplyWind;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_staticBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3ShapeId;
+import org.box3d4j.b3SphericalJointDef;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct release-size port of Benchmark / Chains. */
+/**
+ * Direct release-size port of Benchmark / Chains.
+ */
 public final class BenchmarkChains {
     private static final int GRID_COUNT = 25;
 
-    private BenchmarkChains() { }
+    private BenchmarkChains() {
+    }
 
     public static SampleScene createScene() {
         return createScene(null);
@@ -18,17 +51,21 @@ public final class BenchmarkChains {
 
     public static SampleScene createScene(WorldDebugHooks hooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (hooks != null) hooks.applyTo(worldDef);
+        if (hooks != null) {
+            hooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(world);
         state.create();
         return new SampleScene("benchmark-chains", world, state.focus,
-            timeStep -> state.applyWind(), null, List.of(), true, state::close);
+                (float timeStep) -> state.applyWind(), null, List.of(), true, state::close);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -55,14 +92,14 @@ public final class BenchmarkChains {
             float linkRadius = 0.125f;
             float linkExtent = 0.25f;
             b3Capsule capsule = new b3Capsule(
-                new b3Vec3(0.0f, -linkExtent, 0.0f),
-                new b3Vec3(0.0f, linkExtent, 0.0f), linkRadius);
+                    new b3Vec3(0.0f, -linkExtent, 0.0f),
+                    new b3Vec3(0.0f, linkExtent, 0.0f), linkRadius);
             bodyDef.enableSleep = false;
             b3SphericalJointDef jointDef = b3DefaultSphericalJointDef();
             jointDef.base.localFrameA = new b3Transform(
-                new b3Vec3(0.0f, -linkExtent, 0.0f), b3Quat_identity);
+                    new b3Vec3(0.0f, -linkExtent, 0.0f), b3Quat_identity);
             jointDef.base.localFrameB = new b3Transform(
-                new b3Vec3(0.0f, linkExtent, 0.0f), b3Quat_identity);
+                    new b3Vec3(0.0f, linkExtent, 0.0f), b3Quat_identity);
             jointDef.enableSpring = true;
             jointDef.hertz = 1.0f;
             jointDef.dampingRatio = 0.7f;
@@ -76,11 +113,13 @@ public final class BenchmarkChains {
                 for (int column = 0; column < GRID_COUNT; ++column) {
                     for (int i = 0; i < 4; ++i) {
                         bodyDef.position = new b3Pos(x,
-                            (1.0f - 2.0f * i) * linkExtent + 3.0f, z);
+                                (1.0f - 2.0f * i) * linkExtent + 3.0f, z);
                         bodyDef.type = i == 0 ? b3_staticBody : b3_dynamicBody;
                         b3BodyId body = b3CreateBody(world, bodyDef);
                         b3ShapeId shape = b3CreateCapsuleShape(body, shapeDef, capsule);
-                        if (i == 3) lastLinks[shapeIndex++] = shape;
+                        if (i == 3) {
+                            lastLinks[shapeIndex++] = shape;
+                        }
                         if (i > 0) {
                             jointDef.base.bodyIdB = body;
                             b3CreateSphericalJoint(world, jointDef);
@@ -99,10 +138,11 @@ public final class BenchmarkChains {
             float speed = b3Length(baseWind);
             b3Vec3 direction = b3Normalize(baseWind);
             b3Vec3 wind = b3MulSV(speed, b3Add(direction, noise));
-            for (b3ShapeId shape : lastLinks)
+            for (b3ShapeId shape : lastLinks) {
                 b3Shape_ApplyWind(shape, wind, 1.0f, 1.0f, 20.0f, false);
+            }
             b3Vec3 next = random.vector(new b3Vec3(-0.3f, -0.3f, -0.3f),
-                new b3Vec3(0.3f, 0.3f, 0.3f));
+                    new b3Vec3(0.3f, 0.3f, 0.3f));
             noise = b3Lerp(noise, next, 0.05f);
         }
 

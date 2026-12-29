@@ -1,23 +1,29 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
 import static org.box3d4j.B3.b3World_GetCounters;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+import org.box3d4j.samples.BenchmarkCandyCups;
+import org.box3d4j.samples.BenchmarkFallingBoxes;
+import org.box3d4j.samples.BenchmarkJointGrid;
+import org.box3d4j.samples.BenchmarkLargePyramid;
+import org.box3d4j.samples.BenchmarkManyPyramids;
+import org.box3d4j.samples.BenchmarkWidePyramid;
+import org.box3d4j.samples.SampleScene;
+import org.junit.jupiter.api.Test;
+
 final class BenchmarkStackingSampleBehaviorTest {
-    @Test void releaseSizeBenchmarkFixturesExposeThePinnedTopology() {
+    @Test
+    void releaseSizeBenchmarkFixturesExposeThePinnedTopology() {
         List<SampleScene> scenes = List.of(
-            BenchmarkLargePyramid.createScene(), BenchmarkWidePyramid.createScene(),
-            BenchmarkManyPyramids.createScene(), BenchmarkJointGrid.createScene(),
-            BenchmarkFallingBoxes.createScene(), BenchmarkCandyCups.createScene());
+                BenchmarkLargePyramid.createScene(), BenchmarkWidePyramid.createScene(),
+                BenchmarkManyPyramids.createScene(), BenchmarkJointGrid.createScene(),
+                BenchmarkFallingBoxes.createScene(), BenchmarkCandyCups.createScene());
         int[][] expected = {
-            {5051,5051,0}, {1241,1241,0}, {10781,10781,0},
-            {10000,10000,19800}, {3201,3201,0}, {4097,4097,0}
+                { 5051, 5051, 0 }, { 1241, 1241, 0 }, { 10781, 10781, 0 },
+                { 10000, 10000, 19800 }, { 3201, 3201, 0 }, { 4097, 4097, 0 }
         };
         for (int i = 0; i < scenes.size(); ++i) {
             try (SampleScene scene = scenes.get(i)) {

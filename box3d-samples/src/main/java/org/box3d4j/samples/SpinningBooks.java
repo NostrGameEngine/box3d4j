@@ -1,10 +1,26 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Bodies / Spinning Book from {@code sample_bodies.cpp}. */
+/**
+ * Direct setup port of Bodies / Spinning Book from {@code sample_bodies.cpp}.
+ */
 public final class SpinningBooks {
     private SpinningBooks() {
     }
@@ -15,7 +31,9 @@ public final class SpinningBooks {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 10.0f);
 
@@ -44,7 +62,9 @@ public final class SpinningBooks {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

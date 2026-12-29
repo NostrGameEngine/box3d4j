@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Center-of-mass pose sweep used by continuous collision detection. */
+/**
+ * Center-of-mass pose sweep used by continuous collision detection.
+ */
 public class b3Sweep {
     public b3Vec3 localCenter = new b3Vec3();
     public b3Vec3 c1 = new b3Vec3();

@@ -1,8 +1,45 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.b3Body_ApplyForceToCenter;
+import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetRotation;
+import static org.box3d4j.B3.b3Body_IsAwake;
+import static org.box3d4j.B3.b3Body_SetAngularVelocity;
+import static org.box3d4j.B3.b3Body_SetAwake;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3Body_SetTransform;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateRevoluteJoint;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3DotQuat;
+import static org.box3d4j.B3.b3GetTwistAngle;
+import static org.box3d4j.B3.b3InvMulQuat;
+import static org.box3d4j.B3.b3Joint_GetLocalFrameA;
+import static org.box3d4j.B3.b3Joint_GetLocalFrameB;
+import static org.box3d4j.B3.b3Length;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3MulQuat;
+import static org.box3d4j.B3.b3NegateQuat;
+import static org.box3d4j.B3.b3RevoluteJoint_GetAngle;
+import static org.box3d4j.B3.b3Vec3_axisX;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import org.junit.jupiter.api.Test;
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 final class BodyOutParameterTest {
     @Test
@@ -19,19 +56,28 @@ final class BodyOutParameterTest {
 
             b3Pos position = new b3Pos(-1, -1, -1);
             b3Quat rotation = new b3Quat(1, 2, 3, 4);
-            b3Vec3 linear = new b3Vec3(-1, -1, -1), angular = new b3Vec3(-1, -1, -1);
-            b3Body_GetPosition(body, position); b3Body_GetRotation(body, rotation);
-            b3Body_GetLinearVelocity(body, linear); b3Body_GetAngularVelocity(body, angular);
+            b3Vec3 linear = new b3Vec3(-1, -1, -1);
+            b3Vec3 angular = new b3Vec3(-1, -1, -1);
+            b3Body_GetPosition(body, position);
+            b3Body_GetRotation(body, rotation);
+            b3Body_GetLinearVelocity(body, linear);
+            b3Body_GetAngularVelocity(body, angular);
             assertEquals(b3Body_GetPosition(body).x, position.x);
             assertEquals(b3Body_GetPosition(body).y, position.y);
             assertEquals(b3Body_GetPosition(body).z, position.z);
             assertEquals(b3Body_GetRotation(body).s, rotation.s);
-            assertEquals(4, linear.x); assertEquals(5, linear.y); assertEquals(6, linear.z);
-            assertEquals(7, angular.x); assertEquals(8, angular.y); assertEquals(9, angular.z);
+            assertEquals(4, linear.x);
+            assertEquals(5, linear.y);
+            assertEquals(6, linear.z);
+            assertEquals(7, angular.x);
+            assertEquals(8, angular.y);
+            assertEquals(9, angular.z);
 
             b3Body_SetAwake(body, false);
-            b3Body_GetLinearVelocity(body, linear); b3Body_GetAngularVelocity(body, angular);
-            assertEquals(0, b3Length(linear)); assertEquals(0, b3Length(angular));
+            b3Body_GetLinearVelocity(body, linear);
+            b3Body_GetAngularVelocity(body, angular);
+            assertEquals(0, b3Length(linear));
+            assertEquals(0, b3Length(angular));
             assertThrows(IllegalArgumentException.class, () -> b3Body_GetPosition(body, null));
             assertThrows(IllegalArgumentException.class, () -> b3Body_GetLinearVelocity(body, null));
             b3DestroyBody(body);
@@ -43,7 +89,8 @@ final class BodyOutParameterTest {
     @Test
     void centerForceAccumulationMatchesOneEquivalentForceAndKeepsWakeSemantics() {
         b3WorldDef definition = b3DefaultWorldDef();
-        definition.gravity.set(0, 0, 0); definition.enableSleep = false;
+        definition.gravity.set(0, 0, 0);
+        definition.enableSleep = false;
         b3WorldId world = b3CreateWorld(definition);
         try {
             b3BodyDef bodyDefinition = b3DefaultBodyDef();
@@ -79,20 +126,25 @@ final class BodyOutParameterTest {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
             b3BodyId bodyA = b3CreateBody(world, b3DefaultBodyDef());
-            b3BodyDef bodyDefinition = b3DefaultBodyDef(); bodyDefinition.type = b3_dynamicBody;
+            b3BodyDef bodyDefinition = b3DefaultBodyDef();
+            bodyDefinition.type = b3_dynamicBody;
             b3BodyId bodyB = b3CreateBody(world, bodyDefinition);
             b3RevoluteJointDef definition = b3DefaultRevoluteJointDef();
-            definition.base.bodyIdA = bodyA; definition.base.bodyIdB = bodyB;
+            definition.base.bodyIdA = bodyA;
+            definition.base.bodyIdB = bodyB;
             definition.base.localFrameA.q = b3MakeQuatFromAxisAngle(b3Vec3_axisX, .3f);
             definition.base.localFrameB.q = b3MakeQuatFromAxisAngle(b3Vec3_axisY, -.4f);
             b3JointId joint = b3CreateRevoluteJoint(world, definition);
-            for (float angle : new float[]{-2.0f, -.7f, 0, .8f, 2.4f}) {
+            for (float angle : new float[] { -2.0f, -.7f, 0, .8f, 2.4f }) {
                 b3Body_SetTransform(bodyA, new b3Pos(), b3MakeQuatFromAxisAngle(b3Vec3_axisY, .2f * angle));
                 b3Body_SetTransform(bodyB, new b3Pos(), b3MakeQuatFromAxisAngle(b3Vec3_axisZ, angle));
                 b3Quat frameA = b3MulQuat(b3Body_GetRotation(bodyA), b3Joint_GetLocalFrameA(joint).q);
                 b3Quat frameB = b3MulQuat(b3Body_GetRotation(bodyB), b3Joint_GetLocalFrameB(joint).q);
-                if (b3DotQuat(frameA, frameB) < 0) frameB = b3NegateQuat(frameB);
-                assertEquals(b3GetTwistAngle(b3InvMulQuat(frameA, frameB)), b3RevoluteJoint_GetAngle(joint), 1e-6f);
+                if (b3DotQuat(frameA, frameB) < 0) {
+                    frameB = b3NegateQuat(frameB);
+                }
+                assertEquals(b3GetTwistAngle(b3InvMulQuat(frameA, frameB)), b3RevoluteJoint_GetAngle(joint),
+                        1e-6f);
             }
         } finally {
             b3DestroyWorld(world);
@@ -104,29 +156,35 @@ final class BodyOutParameterTest {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
             b3BodyId bodyA = b3CreateBody(world, b3DefaultBodyDef());
-            b3BodyDef bodyDefinition = b3DefaultBodyDef(); bodyDefinition.type = b3_dynamicBody;
+            b3BodyDef bodyDefinition = b3DefaultBodyDef();
+            bodyDefinition.type = b3_dynamicBody;
             b3BodyId bodyB = b3CreateBody(world, bodyDefinition);
             b3RevoluteJointDef definition = b3DefaultRevoluteJointDef();
-            definition.base.bodyIdA = bodyA; definition.base.bodyIdB = bodyB;
+            definition.base.bodyIdA = bodyA;
+            definition.base.bodyIdB = bodyB;
             b3JointId joint = b3CreateRevoluteJoint(world, definition);
             // Float-rounding boundary fixtures near the two pi hemispheres.
             b3Quat[][] cases = {
-                {new b3Quat(.904511094f, -.314169228f, .045957834f, -.284684539f),
-                        new b3Quat(-.195825919f, -.212434277f, -.805270612f, -.517748177f)},
-                {new b3Quat(.630088389f, .486757308f, .573784232f, .191905156f),
-                        new b3Quat(.595473051f, -.753897071f, -.100847945f, .258613169f)}
+                    { new b3Quat(.904511094f, -.314169228f, .045957834f, -.284684539f),
+                            new b3Quat(-.195825919f, -.212434277f, -.805270612f, -.517748177f) },
+                    { new b3Quat(.630088389f, .486757308f, .573784232f, .191905156f),
+                            new b3Quat(.595473051f, -.753897071f, -.100847945f, .258613169f) }
             };
-            for (b3Quat[] pair : cases) for (int hemisphere = 0; hemisphere < 2; hemisphere++) {
-                b3Quat bodyBRotation = hemisphere == 0 ? pair[1]
-                        : new b3Quat(-pair[1].v.x, -pair[1].v.y, -pair[1].v.z, -pair[1].s);
-                b3Body_SetTransform(bodyA, new b3Pos(), pair[0]);
-                b3Body_SetTransform(bodyB, new b3Pos(), bodyBRotation);
-                b3Quat frameA = b3MulQuat(b3Body_GetRotation(bodyA), b3Joint_GetLocalFrameA(joint).q);
-                b3Quat frameB = b3MulQuat(b3Body_GetRotation(bodyB), b3Joint_GetLocalFrameB(joint).q);
-                if (b3DotQuat(frameA, frameB) < 0) frameB = b3NegateQuat(frameB);
-                float expected = b3GetTwistAngle(b3InvMulQuat(frameA, frameB));
-                assertEquals(expected, b3RevoluteJoint_GetAngle(joint), 1e-6f);
-                assertEquals(Math.copySign((float) Math.PI, expected), expected, .001f);
+            for (b3Quat[] pair : cases) {
+                for (int hemisphere = 0; hemisphere < 2; hemisphere++) {
+                    b3Quat bodyBRotation = hemisphere == 0 ? pair[1]
+                            : new b3Quat(-pair[1].v.x, -pair[1].v.y, -pair[1].v.z, -pair[1].s);
+                    b3Body_SetTransform(bodyA, new b3Pos(), pair[0]);
+                    b3Body_SetTransform(bodyB, new b3Pos(), bodyBRotation);
+                    b3Quat frameA = b3MulQuat(b3Body_GetRotation(bodyA), b3Joint_GetLocalFrameA(joint).q);
+                    b3Quat frameB = b3MulQuat(b3Body_GetRotation(bodyB), b3Joint_GetLocalFrameB(joint).q);
+                    if (b3DotQuat(frameA, frameB) < 0) {
+                        frameB = b3NegateQuat(frameB);
+                    }
+                    float expected = b3GetTwistAngle(b3InvMulQuat(frameA, frameB));
+                    assertEquals(expected, b3RevoluteJoint_GetAngle(joint), 1e-6f);
+                    assertEquals(Math.copySign((float) Math.PI, expected), expected, .001f);
+                }
             }
         } finally {
             b3DestroyWorld(world);

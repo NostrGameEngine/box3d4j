@@ -37,12 +37,15 @@ final class B3Hash64Port {
     }
 
     static long hashNonZero(byte[] bytes, int count) {
-        if (count <= 0) return 1;
+        if (count <= 0) {
+            return 1;
+        }
         if (bytes == null || count > bytes.length) {
             throw new IllegalArgumentException("hash input is shorter than count");
         }
         long seed = mix(S2, S1);
-        long a = 0, b = 0;
+        long a = 0;
+        long b = 0;
         int remaining = count;
         int p = 0;
         if (count <= 16) {
@@ -61,7 +64,12 @@ final class B3Hash64Port {
             }
         } else {
             if (count > 112) {
-                long see1 = seed, see2 = seed, see3 = seed, see4 = seed, see5 = seed, see6 = seed;
+                long see1 = seed;
+                long see2 = seed;
+                long see3 = seed;
+                long see4 = seed;
+                long see5 = seed;
+                long see6 = seed;
                 do {
                     seed = mix(read64(bytes, p) ^ S0, read64(bytes, p + 8) ^ seed);
                     see1 = mix(read64(bytes, p + 16) ^ S1, read64(bytes, p + 24) ^ see1);
@@ -119,7 +127,7 @@ final class B3Hash64Port {
 
     private static long read32(byte[] bytes, int p) {
         return (bytes[p] & 0xffL) | ((bytes[p + 1] & 0xffL) << 8)
-            | ((bytes[p + 2] & 0xffL) << 16) | ((bytes[p + 3] & 0xffL) << 24);
+                | ((bytes[p + 2] & 0xffL) << 16) | ((bytes[p + 3] & 0xffL) << 24);
     }
 
     private static long read64(byte[] bytes, int p) {

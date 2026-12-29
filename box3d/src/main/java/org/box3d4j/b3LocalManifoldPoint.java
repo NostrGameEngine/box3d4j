@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Contact point expressed in shape A's local frame. */
+/**
+ * Contact point expressed in shape A's local frame.
+ */
 public class b3LocalManifoldPoint {
     public b3Vec3 point = new b3Vec3();
     public float separation;

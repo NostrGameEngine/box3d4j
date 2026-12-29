@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Four-vertex simplex used by 3D GJK. */
+/**
+ * Four-vertex simplex used by 3D GJK.
+ */
 public class b3Simplex {
     public b3SimplexVertex[] vertices;
     public int count;

@@ -1,10 +1,57 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3Body_ApplyLinearImpulse;
+import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetInverseMass;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetType;
+import static org.box3d4j.B3.b3Body_GetWorldCenterOfMass;
+import static org.box3d4j.B3.b3Body_GetWorldInverseRotationalInertia;
+import static org.box3d4j.B3.b3ClipVector;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3Dot;
+import static org.box3d4j.B3.b3GetLengthAndNormalize;
+import static org.box3d4j.B3.b3Length;
+import static org.box3d4j.B3.b3LengthSquared;
+import static org.box3d4j.B3.b3MaxFloat;
+import static org.box3d4j.B3.b3MulAdd;
+import static org.box3d4j.B3.b3MulMV;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3Neg;
+import static org.box3d4j.B3.b3OffsetPos;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Shape_GetBody;
+import static org.box3d4j.B3.b3Shape_GetUserData;
+import static org.box3d4j.B3.b3SolvePlanes;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3SubPos;
+import static org.box3d4j.B3.b3TransformWorldPoint;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3World_CastMover;
+import static org.box3d4j.B3.b3World_CastRayClosest;
+import static org.box3d4j.B3.b3World_CollideMover;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3CollisionPlane;
+import org.box3d4j.b3Matrix3;
+import org.box3d4j.b3PlaneResult;
+import org.box3d4j.b3PlaneSolverResult;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3QueryFilter;
+import org.box3d4j.b3RayResult;
+import org.box3d4j.b3ShapeId;
+import org.box3d4j.b3Vec2;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-/** Renderer-neutral one-to-one port of the shared upstream {@code CharacterMover}. */
+/**
+ * Renderer-neutral one-to-one port of the shared upstream {@code CharacterMover}.
+ */
 public final class CharacterMover {
     private static final int PLANE_CAPACITY = 8;
     private static final float MAX_SPEED = 6.0f;
@@ -31,7 +78,7 @@ public final class CharacterMover {
         this.world = world;
         transform = new b3WorldTransform(position.copy(), b3Quat_identity.copy());
         capsule = new b3Capsule(new b3Vec3(0.0f, -0.5f, 0.0f),
-            new b3Vec3(0.0f, 0.5f, 0.0f), 0.3f);
+                new b3Vec3(0.0f, 0.5f, 0.0f), 0.3f);
         for (int i = 0; i < PLANE_CAPACITY; ++i) {
             planes[i] = new b3CollisionPlane();
             planeExtras[i] = new PlaneExtra();
@@ -39,13 +86,13 @@ public final class CharacterMover {
     }
 
     public void solveMove(float timeStep, b3Vec3 forward, b3Vec3 right,
-                          b3Vec2 throttle, boolean clipVelocity) {
+            b3Vec2 throttle, boolean clipVelocity) {
         solveMove(timeStep, forward, right, throttle, clipVelocity, null);
     }
 
     public void solveMove(float timeStep, b3Vec3 forward, b3Vec3 right,
-                          b3Vec2 throttle, boolean clipVelocity,
-                          b3ShapeId[] ignoredShapes) {
+            b3Vec2 throttle, boolean clipVelocity,
+            b3ShapeId[] ignoredShapes) {
         ignoreShapes = ignoredShapes == null ? new b3ShapeId[0] : ignoredShapes;
         float speed = b3Length(velocity);
         if (speed < MIN_SPEED) {
@@ -60,7 +107,7 @@ public final class CharacterMover {
 
         float maxSpeed = sprint ? 1.5f * MAX_SPEED : MAX_SPEED;
         b3Vec3 desiredVelocity = b3Add(b3MulSV(maxSpeed * throttle.x, forward),
-            b3MulSV(maxSpeed * throttle.y, right));
+                b3MulSV(maxSpeed * throttle.y, right));
         float[] desiredSpeed = new float[1];
         b3Vec3 desiredDirection = b3GetLengthAndNormalize(desiredSpeed, desiredVelocity);
         if (desiredSpeed[0] > maxSpeed) {
@@ -68,12 +115,16 @@ public final class CharacterMover {
             desiredSpeed[0] = maxSpeed;
         }
 
-        if (onGround) velocity.y = 0.0f;
+        if (onGround) {
+            velocity.y = 0.0f;
+        }
         float currentSpeed = b3Dot(velocity, desiredDirection);
         float addSpeed = desiredSpeed[0] - currentSpeed;
         if (addSpeed > 0.0f) {
             float accelerationSpeed = ACCELERATE * maxSpeed * timeStep;
-            if (accelerationSpeed > addSpeed) accelerationSpeed = addSpeed;
+            if (accelerationSpeed > addSpeed) {
+                accelerationSpeed = addSpeed;
+            }
             velocity = b3MulAdd(velocity, accelerationSpeed, desiredDirection);
         }
         velocity.y -= GRAVITY * timeStep;
@@ -87,7 +138,7 @@ public final class CharacterMover {
         pogoFilter.maskBits = 0xFFFF_FFFDL;
         pogoFilter.name = "pogo";
         b3RayResult rayResult = b3World_CastRayClosest(world, rayOrigin, rayTranslation,
-            pogoFilter);
+                pogoFilter);
         if (!rayResult.hit) {
             onGround = false;
             pogoVelocity = 0.0f;
@@ -99,13 +150,13 @@ public final class CharacterMover {
             float omega = 2.0f * B3_PI * hertz;
             float omegaH = omega * timeStep;
             pogoVelocity = (pogoVelocity - omega * omegaH
-                * (pogoCurrentLength - pogoRestLength))
-                / (1.0f + 2.0f * zeta * omegaH + omegaH * omegaH);
+                    * (pogoCurrentLength - pogoRestLength))
+                    / (1.0f + 2.0f * zeta * omegaH + omegaH * omegaH);
         }
 
         b3Pos startPosition = transform.p.copy();
         b3Vec3 displacement = b3Add(b3MulSV(timeStep, velocity),
-            b3MulSV(timeStep * pogoVelocity, b3Vec3_axisY));
+                b3MulSV(timeStep * pogoVelocity, b3Vec3_axisY));
         b3Pos target = b3OffsetPos(transform.p, displacement);
 
         b3QueryFilter moverFilter = filter(1L, 0xFFFF_FFFFL, 1L, "mover_collide");
@@ -115,16 +166,18 @@ public final class CharacterMover {
         for (int iteration = 0; iteration < 5; ++iteration) {
             planeCount = 0;
             b3World_CollideMover(world, transform.p, capsule, moverFilter,
-                this::collectPlanes, null);
+                    this::collectPlanes, null);
             b3Vec3 targetDelta = b3SubPos(target, transform.p);
             b3PlaneSolverResult result = b3SolvePlanes(targetDelta, planes, planeCount);
             totalIterations += result.iterationCount;
             b3Vec3 delta = result.delta;
             float fraction = b3World_CastMover(world, transform.p, capsule, delta,
-                castFilter, (shapeId, context) -> !isIgnored(shapeId), null);
+                    castFilter, (b3ShapeId shapeId, Object context) -> !isIgnored(shapeId), null);
             delta = b3MulSV(fraction, delta);
             transform.p = b3OffsetPos(transform.p, delta);
-            if (b3LengthSquared(delta) < tolerance * tolerance) break;
+            if (b3LengthSquared(delta) < tolerance * tolerance) {
+                break;
+            }
         }
 
         applyBodyImpulses();
@@ -136,8 +189,10 @@ public final class CharacterMover {
     }
 
     private boolean collectPlanes(b3ShapeId shapeId, b3PlaneResult[] results,
-                                  int count, Object context) {
-        if (isIgnored(shapeId)) return true;
+            int count, Object context) {
+        if (isIgnored(shapeId)) {
+            return true;
+        }
         float maxPush = Float.MAX_VALUE;
         boolean clipVelocity = true;
         Object userData = b3Shape_GetUserData(shapeId);
@@ -148,7 +203,7 @@ public final class CharacterMover {
         }
         for (int i = 0; i < count && planeCount < PLANE_CAPACITY; ++i) {
             planes[planeCount] = new b3CollisionPlane(results[i].plane, maxPush,
-                clipVelocity);
+                    clipVelocity);
             planeExtras[planeCount].point = b3OffsetPos(transform.p, results[i].point);
             planeExtras[planeCount].shapeId = shapeId;
             planeCount++;
@@ -159,8 +214,10 @@ public final class CharacterMover {
     private boolean isIgnored(b3ShapeId shapeId) {
         for (b3ShapeId ignored : ignoreShapes) {
             if (ignored != null && ignored.index1 == shapeId.index1
-                && ignored.world0 == shapeId.world0
-                && ignored.generation == shapeId.generation) return true;
+                    && ignored.world0 == shapeId.world0
+                    && ignored.generation == shapeId.generation) {
+                return true;
+            }
         }
         return false;
     }
@@ -168,7 +225,9 @@ public final class CharacterMover {
     private void applyBodyImpulses() {
         for (int i = 0; i < planeCount; ++i) {
             b3BodyId body = b3Shape_GetBody(planeExtras[i].shapeId);
-            if (b3Body_GetType(body) != b3_dynamicBody) continue;
+            if (b3Body_GetType(body) != b3_dynamicBody) {
+                continue;
+            }
             b3Pos point = planeExtras[i].point;
             b3Vec3 normal = b3Neg(planes[i].plane.normal);
             float inverseMass = b3Body_GetInverseMass(body);
@@ -178,7 +237,7 @@ public final class CharacterMover {
             float kNormal = inverseMass + b3Dot(rn, b3MulMV(inverseInertia, rn));
             float normalMass = kNormal > 0.0f ? 1.0f / kNormal : 0.0f;
             b3Vec3 bodyVelocity = b3Add(b3Body_GetLinearVelocity(body),
-                b3Cross(b3Body_GetAngularVelocity(body), r));
+                    b3Cross(b3Body_GetAngularVelocity(body), r));
             float normalVelocity = b3Dot(b3Sub(bodyVelocity, velocity), normal);
             float impulse = b3MaxFloat(-normalMass * normalVelocity, 0.0f);
             b3Body_ApplyLinearImpulse(body, b3MulSV(impulse, normal), point, true);
@@ -204,7 +263,7 @@ public final class CharacterMover {
 
     public b3Capsule capsule() {
         return new b3Capsule(capsule.center1.copy(), capsule.center2.copy(),
-            capsule.radius);
+                capsule.radius);
     }
 
     public b3Vec3 velocity() {

@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** A spatial query recorded during the most recently replayed frame. */
+/**
+ * A spatial query recorded during the most recently replayed frame.
+ */
 public class b3RecQueryInfo {
     public int type;
     public b3QueryFilter filter = new b3QueryFilter();

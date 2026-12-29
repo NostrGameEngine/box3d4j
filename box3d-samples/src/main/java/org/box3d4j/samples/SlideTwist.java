@@ -1,10 +1,31 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_DEG_TO_RAD;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3RotateVector;
+import static org.box3d4j.B3.b3Vec3_axisX;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3Quat;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Shapes / Slide Twist from {@code sample_shapes.cpp}. */
+/**
+ * Direct setup port of Shapes / Slide Twist from {@code sample_shapes.cpp}.
+ */
 public final class SlideTwist {
     private SlideTwist() {
     }
@@ -15,7 +36,9 @@ public final class SlideTwist {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 50.0f);
 
@@ -42,7 +65,9 @@ public final class SlideTwist {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

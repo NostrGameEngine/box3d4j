@@ -1,14 +1,29 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_ApplyTorque;
+import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetRotation;
+import static org.box3d4j.B3.b3Body_SetMassData;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.zip.GZIPInputStream;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class GyroscopicSolverTest {
     @Test
@@ -64,25 +79,36 @@ final class GyroscopicSolverTest {
             int storeGeneration = -1;
             b3Vec3 torque = new b3Vec3(.125f, -.25f, .375f);
             for (int frame = 0; frame < frames; frame++) {
-                for (b3BodyId body : bodies) b3Body_ApplyTorque(body, torque, false);
+                for (b3BodyId body : bodies) {
+                    b3Body_ApplyTorque(body, torque, false);
+                }
                 b3World_Step(world, 1f / 60, 4);
                 if (B3WorldPort.solverBackendId().equals("simd")) {
                     assertTrue(B3WorldPort.usedPersistentBodyStoreForTest(world));
                     int generation = B3WorldPort.solverBodyStoreGenerationForTest(world);
-                    if (storeGeneration < 0) storeGeneration = generation;
-                    else assertEquals(storeGeneration, generation, "persistent storage grew during a fixed-size simulation");
+                    if (storeGeneration < 0) {
+                        storeGeneration = generation;
+                    } else {
+                        assertEquals(storeGeneration, generation,
+                                "persistent storage grew during a fixed-size simulation");
+                    }
                 }
                 for (int body = 0; body < bodyCount; body++) {
                     b3Pos position = b3Body_GetPosition(bodies[body]);
                     b3Quat rotation = b3Body_GetRotation(bodies[body]);
                     b3Vec3 linear = b3Body_GetLinearVelocity(bodies[body]);
                     b3Vec3 angular = b3Body_GetAngularVelocity(bodies[body]);
-                    float[] state = {position.x, position.y, position.z, rotation.v.x, rotation.v.y, rotation.v.z, rotation.s,
-                        linear.x, linear.y, linear.z, angular.x, angular.y, angular.z};
+                    float[] state = { position.x, position.y, position.z, rotation.v.x, rotation.v.y,
+                            rotation.v.z, rotation.s,
+                            linear.x, linear.y, linear.z, angular.x, angular.y, angular.z };
                     for (int field = 0; field < state.length; field++) {
-                        int expected = fixture.getInt(), actual = Float.floatToRawIntBits(state[field]);
-                        if (expected != actual) fail("frame=" + frame + " body=" + body + " field=" + field
-                            + " expected=" + Integer.toHexString(expected) + " actual=" + Integer.toHexString(actual));
+                        int expected = fixture.getInt();
+                        int actual = Float.floatToRawIntBits(state[field]);
+                        if (expected != actual) {
+                            fail("frame=" + frame + " body=" + body + " field=" + field
+                                    + " expected=" + Integer.toHexString(expected) + " actual="
+                                    + Integer.toHexString(actual));
+                        }
                     }
                 }
             }

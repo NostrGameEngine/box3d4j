@@ -1,9 +1,16 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3AllocId;
+import static org.box3d4j.B3.b3CreateIdPool;
+import static org.box3d4j.B3.b3DestroyIdPool;
+import static org.box3d4j.B3.b3FreeId;
+import static org.box3d4j.B3.b3GetByteCount;
+import static org.box3d4j.B3.b3GetIdBytes;
+import static org.box3d4j.B3.b3GetIdCapacity;
+import static org.box3d4j.B3.b3GetIdCount;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class IdPoolTest {
     @Test

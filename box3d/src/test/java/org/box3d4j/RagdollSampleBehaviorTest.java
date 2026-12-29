@@ -1,20 +1,28 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.box3d4j.samples.RagdollBox;
+import org.box3d4j.samples.RagdollIncline;
+import org.box3d4j.samples.RagdollMesh;
+import org.box3d4j.samples.RagdollPile;
+import org.box3d4j.samples.SampleControl;
+import org.box3d4j.samples.SampleResult;
+import org.box3d4j.samples.SampleScene;
+import org.junit.jupiter.api.Test;
 
 final class RagdollSampleBehaviorTest {
-    @Test void activeRagdollScenesExposeUpstreamBodiesShapesJointsAndControls() {
+    @Test
+    void activeRagdollScenesExposeUpstreamBodiesShapesJointsAndControls() {
         List<SampleScene> scenes = List.of(RagdollBox.createScene(),
-            RagdollMesh.createScene(), RagdollPile.createScene(),
-            RagdollIncline.createScene());
-        int[][] expected = {{13,15,14,4}, {25,19,26,4},
-            {97,113,112,0}, {14,16,14,0}};
+                RagdollMesh.createScene(), RagdollPile.createScene(),
+                RagdollIncline.createScene());
+        int[][] expected = { { 13, 15, 14, 4 }, { 25, 19, 26, 4 },
+                { 97, 113, 112, 0 }, { 14, 16, 14, 0 } };
         try {
             for (int i = 0; i < scenes.size(); ++i) {
                 try (SampleScene scene = scenes.get(i)) {
@@ -31,7 +39,8 @@ final class RagdollSampleBehaviorTest {
         }
     }
 
-    @Test void controlsUpdateEveryJointAndRespawnThePinnedFixture() {
+    @Test
+    void controlsUpdateEveryJointAndRespawnThePinnedFixture() {
         try (SampleScene scene = RagdollBox.createScene()) {
             control(scene, "joint-friction").adjust(1);
             control(scene, "hertz").adjust(5);
@@ -47,15 +56,18 @@ final class RagdollSampleBehaviorTest {
         try (SampleScene scene = RagdollMesh.createScene()) {
             control(scene, "respawn").activate();
             assertEquals(37, b3World_GetCounters(scene.worldId()).bodyCount,
-                "upstream respawn retains the first kinematic anchor set");
+                    "upstream respawn retains the first kinematic anchor set");
             assertEquals(19, b3World_GetCounters(scene.worldId()).shapeCount);
             assertEquals(26, b3World_GetCounters(scene.worldId()).jointCount);
         }
     }
 
-    @Test void inclineRunsPastTheTwoSecondMotorTransitionWithFiniteState() {
+    @Test
+    void inclineRunsPastTheTwoSecondMotorTransitionWithFiniteState() {
         try (SampleScene scene = RagdollIncline.createScene()) {
-            for (int i = 0; i < 123; ++i) scene.step();
+            for (int i = 0; i < 123; ++i) {
+                scene.step();
+            }
             SampleResult result = scene.result();
             assertEquals(14, result.bodyCount);
             assertEquals(16, result.shapeCount);
@@ -68,6 +80,6 @@ final class RagdollSampleBehaviorTest {
 
     private static SampleControl control(SampleScene scene, String id) {
         return scene.controls().stream().filter(value -> id.equals(value.id))
-            .findFirst().orElseThrow();
+                .findFirst().orElseThrow();
     }
 }

@@ -7,9 +7,13 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
-/** Renderer-neutral interactive control exposed by a live sample. */
+/**
+ * Renderer-neutral interactive control exposed by a live sample.
+ */
 public final class SampleControl {
-    public enum Kind { ACTION, TOGGLE, CHOICE, FLOAT }
+    public enum Kind {
+        ACTION, TOGGLE, CHOICE, FLOAT
+    }
 
     public final String id;
     public final String label;
@@ -28,10 +32,10 @@ public final class SampleControl {
     private final int decimals;
 
     private SampleControl(String id, String label, Kind kind, Runnable action,
-                          BooleanSupplier booleanValue, Consumer<Boolean> booleanSetter,
-                          String[] choices, IntSupplier choiceValue, IntConsumer choiceSetter,
-                          Supplier<Float> floatValue, Consumer<Float> floatSetter,
-                          float minimum, float maximum, float step, int decimals) {
+            BooleanSupplier booleanValue, Consumer<Boolean> booleanSetter,
+            String[] choices, IntSupplier choiceValue, IntConsumer choiceSetter,
+            Supplier<Float> floatValue, Consumer<Float> floatSetter,
+            float minimum, float maximum, float step, int decimals) {
         this.id = id;
         this.label = label;
         this.kind = kind;
@@ -51,33 +55,35 @@ public final class SampleControl {
 
     public static SampleControl action(String id, String label, Runnable action) {
         return new SampleControl(id, label, Kind.ACTION, action, null, null,
-            null, null, null, null, null, 0.0f, 0.0f, 0.0f, 0);
+                null, null, null, null, null, 0.0f, 0.0f, 0.0f, 0);
     }
 
     public static SampleControl toggle(String id, String label, BooleanSupplier value,
-                                       Consumer<Boolean> setter) {
+            Consumer<Boolean> setter) {
         return new SampleControl(id, label, Kind.TOGGLE, null, value, setter,
-            null, null, null, null, null, 0.0f, 0.0f, 0.0f, 0);
+                null, null, null, null, null, 0.0f, 0.0f, 0.0f, 0);
     }
 
     public static SampleControl choice(String id, String label, String[] choices,
-                                       IntSupplier value, IntConsumer setter) {
-        if (choices.length == 0) throw new IllegalArgumentException("choices must not be empty");
+            IntSupplier value, IntConsumer setter) {
+        if (choices.length == 0) {
+            throw new IllegalArgumentException("choices must not be empty");
+        }
         return new SampleControl(id, label, Kind.CHOICE, null, null, null,
-            choices.clone(), value, setter, null, null, 0.0f, 0.0f, 0.0f, 0);
+                choices.clone(), value, setter, null, null, 0.0f, 0.0f, 0.0f, 0);
     }
 
     public static SampleControl decimal(String id, String label, Supplier<Float> value,
-                                        Consumer<Float> setter, float minimum, float maximum,
-                                        float step) {
+            Consumer<Float> setter, float minimum, float maximum,
+            float step) {
         return decimal(id, label, value, setter, minimum, maximum, step, 0);
     }
 
     public static SampleControl decimal(String id, String label, Supplier<Float> value,
-                                        Consumer<Float> setter, float minimum, float maximum,
-                                        float step, int decimals) {
+            Consumer<Float> setter, float minimum, float maximum,
+            float step, int decimals) {
         return new SampleControl(id, label, Kind.FLOAT, null, null, null,
-            null, null, null, value, setter, minimum, maximum, step, decimals);
+                null, null, null, value, setter, minimum, maximum, step, decimals);
     }
 
     public boolean isEnabled() {
@@ -85,15 +91,24 @@ public final class SampleControl {
     }
 
     public String valueLabel() {
-        if (kind == Kind.TOGGLE) return isEnabled() ? "ON" : "OFF";
-        if (kind == Kind.CHOICE) return choices[clampChoice(choiceValue.getAsInt())];
-        if (kind == Kind.FLOAT) return String.format(Locale.ROOT, "%." + decimals + "f", floatValue.get());
+        if (kind == Kind.TOGGLE) {
+            return isEnabled() ? "ON" : "OFF";
+        }
+        if (kind == Kind.CHOICE) {
+            return choices[clampChoice(choiceValue.getAsInt())];
+        }
+        if (kind == Kind.FLOAT) {
+            return String.format(Locale.ROOT, "%." + decimals + "f", floatValue.get());
+        }
         return "";
     }
 
     public void activate() {
-        if (kind == Kind.ACTION) action.run();
-        else if (kind == Kind.TOGGLE) booleanSetter.accept(!booleanValue.getAsBoolean());
+        if (kind == Kind.ACTION) {
+            action.run();
+        } else if (kind == Kind.TOGGLE) {
+            booleanSetter.accept(!booleanValue.getAsBoolean());
+        }
     }
 
     public void adjust(int direction) {

@@ -1,14 +1,15 @@
 package org.box3d4j;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import org.box3d4j.samples.SampleOverlay;
 import org.box3d4j.samples.SampleScene;
 import org.box3d4j.samples.TreeBenchmark;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 final class TreeBenchmarkSampleBehaviorTest {
-    @Test void queryOnlySceneExposesTheCompleteControlAndOverlayModel() {
+    @Test
+    void queryOnlySceneExposesTheCompleteControlAndOverlayModel() {
         try (SampleScene scene = TreeBenchmark.createScene()) {
             assertEquals(0, scene.result().bodyCount);
             assertEquals(0, scene.result().shapeCount);
@@ -46,11 +47,31 @@ final class TreeBenchmarkSampleBehaviorTest {
         int spheres;
         int points;
 
-        @Override public void capsule(b3WorldTransform t, b3Capsule s, int c) { }
-        @Override public void sphere(b3WorldTransform t, b3Sphere s, int c) { ++spheres; }
-        @Override public void hull(b3WorldTransform t, b3HullData h, int c) { }
-        @Override public void triangle(b3WorldTransform t, b3Triangle s, int c) { }
-        @Override public void line(b3Pos a, b3Pos b, int c) { ++lines; }
-        @Override public void point(b3Pos p, float size, int c) { ++points; }
+        @Override
+        public void capsule(b3WorldTransform t, b3Capsule s, int c) {
+        }
+
+        @Override
+        public void sphere(b3WorldTransform t, b3Sphere s, int c) {
+            ++spheres;
+        }
+
+        @Override
+        public void hull(b3WorldTransform t, b3HullData h, int c) {
+        }
+
+        @Override
+        public void triangle(b3WorldTransform t, b3Triangle s, int c) {
+        }
+
+        @Override
+        public void line(b3Pos a, b3Pos b, int c) {
+            ++lines;
+        }
+
+        @Override
+        public void point(b3Pos p, float size, int c) {
+            ++points;
+        }
     }
 }

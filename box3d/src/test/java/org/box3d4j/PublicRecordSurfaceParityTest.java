@@ -1,6 +1,7 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.lang.reflect.Field;
@@ -15,21 +16,22 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-/** Clang-backed audit that every named C record field remains visible in Java. */
+/**
+ * Clang-backed audit that every named C record field remains visible in Java.
+ */
 final class PublicRecordSurfaceParityTest {
     private static final Pattern RECORD = Pattern.compile("RecordDecl .*\\bstruct (b3\\w+) definition$");
     private static final Pattern FIELD = Pattern.compile("FieldDecl .*\\b([A-Za-z_]\\w*) '[^']+'");
     private static final Pattern NODE_KIND = Pattern.compile("[A-Za-z]+(?:Decl|Comment|Attr)\\b");
 
-    @Test void publicRecordNamesAndNamedFieldsArePresentInJava() throws Exception {
+    @Test
+    void publicRecordNamesAndNamedFieldsArePresentInJava() throws Exception {
         File root = new File(".").getCanonicalFile();
         List<String> command = new ArrayList<>(Arrays.asList("clang", "-x", "c", "-std=c17",
-            "-I" + new File(root, "vendor/box3d/include"), "-Xclang", "-ast-dump", "-fsyntax-only",
-            "-include", "box3d/box3d.h", "/dev/null"));
+                "-I" + new File(root, "vendor/box3d/include"), "-Xclang", "-ast-dump", "-fsyntax-only",
+                "-include", "box3d/box3d.h", "/dev/null"));
         Process process = new ProcessBuilder(command).directory(root).redirectErrorStream(true).start();
         String ast = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), ast);
@@ -40,7 +42,9 @@ final class PublicRecordSurfaceParityTest {
             Class<?> javaType = Class.forName("org.box3d4j." + entry.getKey());
             Set<String> javaFields = new TreeSet<>();
             for (Field field : javaType.getFields()) {
-                if (!Modifier.isStatic(field.getModifiers())) javaFields.add(field.getName());
+                if (!Modifier.isStatic(field.getModifiers())) {
+                    javaFields.add(field.getName());
+                }
             }
             Set<String> missing = new TreeSet<>(entry.getValue());
             missing.removeAll(javaFields);
@@ -59,18 +63,24 @@ final class PublicRecordSurfaceParityTest {
             if (recordMatcher.find()) {
                 current = recordMatcher.group(1);
                 recordDepth = line.indexOf("RecordDecl");
-                records.computeIfAbsent(current, ignored -> new TreeSet<>());
+                records.computeIfAbsent(current, (String ignored) -> new TreeSet<>());
                 continue;
             }
-            if (current == null) continue;
+            if (current == null) {
+                continue;
+            }
             if (nodeDepth == recordDepth) {
                 current = null;
                 continue;
             }
             boolean directField = line.indexOf("FieldDecl") == recordDepth + 2;
             boolean promotedAnonymousField = line.indexOf("IndirectFieldDecl") == recordDepth + 2;
-            if (!directField && !promotedAnonymousField) continue;
-            if (directField && line.contains(" implicit ")) continue;
+            if (!directField && !promotedAnonymousField) {
+                continue;
+            }
+            if (directField && line.contains(" implicit ")) {
+                continue;
+            }
             Matcher fieldMatcher = FIELD.matcher(line);
             if (fieldMatcher.find() && !"implicit".equals(fieldMatcher.group(1))) {
                 records.get(current).add(fieldMatcher.group(1));

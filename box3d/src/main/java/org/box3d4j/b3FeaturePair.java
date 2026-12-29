@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Pair of incoming/outgoing contact features used for persistent contact IDs. */
+/**
+ * Pair of incoming/outgoing contact features used for persistent contact IDs.
+ */
 public class b3FeaturePair {
     public int owner1;
     public int index1;

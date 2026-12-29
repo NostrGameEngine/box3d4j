@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Per-axis linear and angular motion locks. */
+/**
+ * Per-axis linear and angular motion locks.
+ */
 public class b3MotionLocks {
     public boolean linearX;
     public boolean linearY;

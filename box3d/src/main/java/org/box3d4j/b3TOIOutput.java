@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Continuous collision result and diagnostic iteration counts. */
+/**
+ * Continuous collision result and diagnostic iteration counts.
+ */
 public class b3TOIOutput {
     public int state;
     public b3Vec3 point = new b3Vec3();

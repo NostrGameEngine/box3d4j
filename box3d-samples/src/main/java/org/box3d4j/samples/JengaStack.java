@@ -1,12 +1,34 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct setup and interactive shape-choice port of Stacking / Jenga Stack. */
+/**
+ * Direct setup and interactive shape-choice port of Stacking / Jenga Stack.
+ */
 public final class JengaStack {
     private static final int SIZE = 40;
 
@@ -19,37 +41,42 @@ public final class JengaStack {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 60.0f);
 
-        int[] shapeChoice = {1};
+        int[] shapeChoice = { 1 };
         b3BodyId[] bodies = new b3BodyId[2 * SIZE];
         b3BodyId focus = new b3BodyId();
         Runnable rebuild = () -> createStack(world, bodies, focus, shapeChoice[0] == 0);
         rebuild.run();
 
         List<SampleControl> controls = List.of(
-            SampleControl.choice("shape", "Shape", new String[]{"Capsule", "Hull"},
-                () -> shapeChoice[0], value -> {
-                    shapeChoice[0] = value;
-                    rebuild.run();
-                })
-        );
+                SampleControl.choice("shape", "Shape", new String[] { "Capsule", "Hull" },
+                        () -> shapeChoice[0], (int value) -> {
+                            shapeChoice[0] = value;
+                            rebuild.run();
+                        }));
         return new SampleScene("jenga-stack", world, focus, null, controls);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static void createStack(b3WorldId world, b3BodyId[] bodies, b3BodyId focus,
-                                    boolean capsules) {
+            boolean capsules) {
         for (int i = 0; i < bodies.length; ++i) {
-            if (bodies[i] != null && b3Body_IsValid(bodies[i])) b3DestroyBody(bodies[i]);
+            if (bodies[i] != null && b3Body_IsValid(bodies[i])) {
+                b3DestroyBody(bodies[i]);
+            }
             bodies[i] = null;
         }
 
@@ -59,7 +86,7 @@ public final class JengaStack {
         bodyDef.type = b3_dynamicBody;
         b3BoxHull box = b3MakeBoxHull(2.5f, 0.25f, 0.25f);
         b3Capsule capsule = new b3Capsule(new b3Vec3(-2.5f, 0.0f, 0.0f),
-            new b3Vec3(2.5f, 0.0f, 0.0f), 0.25f);
+                new b3Vec3(2.5f, 0.0f, 0.0f), 0.25f);
 
         int bodyIndex = 0;
         for (int i = 0; i < SIZE; ++i) {

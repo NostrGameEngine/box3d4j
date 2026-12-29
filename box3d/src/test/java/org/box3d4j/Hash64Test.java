@@ -1,14 +1,18 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.HashSet;
 import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class Hash64Test {
     @Test
@@ -26,11 +30,11 @@ final class Hash64Test {
         byte[] bytes = new byte[4097];
         for (int family = 0; family < 3; family++) {
             for (int i = 0; i < bytes.length; i++) {
-                bytes[i] = (byte)(family == 0 ? 0 : family == 1 ? i * 17 + 0xa5 : i * i + i * 31 + 7);
+                bytes[i] = (byte) (family == 0 ? 0 : family == 1 ? i * 17 + 0xa5 : i * i + i * 31 + 7);
             }
             for (int count = 0; count < bytes.length; count++) {
                 assertEquals(nativeHashes.getLong(), B3.b3Hash64NonZero(bytes, count),
-                    "family=" + family + ", length=" + count);
+                        "family=" + family + ", length=" + count);
             }
         }
         assertFalse(nativeHashes.hasRemaining());
@@ -39,12 +43,14 @@ final class Hash64Test {
     @Test
     void HashWordFamily() {
         byte[] bytes = new byte[16];
-        for (int i = 0; i < bytes.length; i++) bytes[i] = (byte)(0x5a + i);
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) (0x5a + i);
+        }
         Set<Long> hashes = new HashSet<>();
         for (int a = 0; a < 256; a++) {
             for (int b = 0; b < 256; b++) {
-                bytes[7] = (byte)a;
-                bytes[15] = (byte)b;
+                bytes[7] = (byte) a;
+                bytes[15] = (byte) b;
                 addDistinct(hashes, bytes);
             }
         }
@@ -54,7 +60,9 @@ final class Hash64Test {
     @Test
     void HashBitSweep() {
         byte[] bytes = new byte[32];
-        for (int i = 0; i < bytes.length; i++) bytes[i] = (byte)(0xa5 ^ (i * 17));
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) (0xa5 ^ (i * 17));
+        }
         Set<Long> hashes = new HashSet<>();
         addDistinct(hashes, bytes);
         for (int bit = 0; bit < 8 * bytes.length; bit++) {
@@ -94,7 +102,9 @@ final class Hash64Test {
     @Test
     void HashFloatUlp() {
         ByteBuffer buffer = ByteBuffer.allocate(64 * Float.BYTES).order(ByteOrder.LITTLE_ENDIAN);
-        for (int i = 0; i < 64; i++) buffer.putFloat(100.0f + i);
+        for (int i = 0; i < 64; i++) {
+            buffer.putFloat(100.0f + i);
+        }
         Set<Long> hashes = new HashSet<>();
         addDistinct(hashes, buffer.array());
         for (int i = 0; i < 64; i++) {

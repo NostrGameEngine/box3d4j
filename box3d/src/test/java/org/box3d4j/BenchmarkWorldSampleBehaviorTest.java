@@ -1,5 +1,11 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.b3Body_IsSleepEnabled;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.box3d4j.B3.b3World_IsSleepingEnabled;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.box3d4j.samples.BenchmarkFallingTrees;
 import org.box3d4j.samples.BenchmarkLargePyramid;
 import org.box3d4j.samples.BenchmarkManyPyramids;
@@ -8,14 +14,9 @@ import org.box3d4j.samples.BenchmarkWasher;
 import org.box3d4j.samples.SampleScene;
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.b3World_GetCounters;
-import static org.box3d4j.B3.b3World_IsSleepingEnabled;
-import static org.box3d4j.B3.b3Body_IsSleepEnabled;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 final class BenchmarkWorldSampleBehaviorTest {
-    @Test void pyramidBenchmarksKeepTheUpstreamNoSleepConfiguration() {
+    @Test
+    void pyramidBenchmarksKeepTheUpstreamNoSleepConfiguration() {
         try (SampleScene scene = BenchmarkLargePyramid.createScene()) {
             assertEquals(false, b3World_IsSleepingEnabled(scene.worldId()));
             assertEquals(true, b3Body_IsSleepEnabled(scene.focusBody()));
@@ -26,7 +27,8 @@ final class BenchmarkWorldSampleBehaviorTest {
         }
     }
 
-    @Test void rainUsesTheReleaseGridAndSpawnsTheFirstHumanColumn() {
+    @Test
+    void rainUsesTheReleaseGridAndSpawnsTheFirstHumanColumn() {
         try (SampleScene scene = BenchmarkRain.createScene()) {
             assertTopology(scene, 100, 200, 0);
             scene.step();
@@ -35,7 +37,8 @@ final class BenchmarkWorldSampleBehaviorTest {
         }
     }
 
-    @Test void fallingTreesUsesThePinnedFiftyBodiesAndTwentyTwoHullsPerTree() {
+    @Test
+    void fallingTreesUsesThePinnedFiftyBodiesAndTwentyTwoHullsPerTree() {
         try (SampleScene scene = BenchmarkFallingTrees.createScene()) {
             assertTopology(scene, 51, 1101, 0);
             assertEquals(1, scene.controls().size());
@@ -48,7 +51,8 @@ final class BenchmarkWorldSampleBehaviorTest {
         }
     }
 
-    @Test void washerRetainsTheReleaseTwentyCubedPayload() {
+    @Test
+    void washerRetainsTheReleaseTwentyCubedPayload() {
         try (SampleScene scene = BenchmarkWasher.createScene()) {
             assertTopology(scene, 8002, 8041, 0);
             assertTrue(Float.isFinite(scene.result().position.y));

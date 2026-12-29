@@ -1,6 +1,234 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_ApplyAngularImpulse;
+import static org.box3d4j.B3.b3Body_ApplyForce;
+import static org.box3d4j.B3.b3Body_ApplyForceToCenter;
+import static org.box3d4j.B3.b3Body_ApplyLinearImpulse;
+import static org.box3d4j.B3.b3Body_ApplyLinearImpulseToCenter;
+import static org.box3d4j.B3.b3Body_ApplyMassFromShapes;
+import static org.box3d4j.B3.b3Body_ApplyTorque;
+import static org.box3d4j.B3.b3Body_Disable;
+import static org.box3d4j.B3.b3Body_Enable;
+import static org.box3d4j.B3.b3Body_EnableContactRecycling;
+import static org.box3d4j.B3.b3Body_EnableHitEvents;
+import static org.box3d4j.B3.b3Body_EnableSleep;
+import static org.box3d4j.B3.b3Body_GetSafetyFactor;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3Body_SetAngularDamping;
+import static org.box3d4j.B3.b3Body_SetAngularVelocity;
+import static org.box3d4j.B3.b3Body_SetAwake;
+import static org.box3d4j.B3.b3Body_SetBullet;
+import static org.box3d4j.B3.b3Body_SetGravityScale;
+import static org.box3d4j.B3.b3Body_SetLinearDamping;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3Body_SetMassData;
+import static org.box3d4j.B3.b3Body_SetMotionLocks;
+import static org.box3d4j.B3.b3Body_SetName;
+import static org.box3d4j.B3.b3Body_SetSafetyFactor;
+import static org.box3d4j.B3.b3Body_SetSleepThreshold;
+import static org.box3d4j.B3.b3Body_SetTargetTransform;
+import static org.box3d4j.B3.b3Body_SetTransform;
+import static org.box3d4j.B3.b3Body_SetType;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateCompound;
+import static org.box3d4j.B3.b3CreateCompoundShape;
+import static org.box3d4j.B3.b3CreateDistanceJoint;
+import static org.box3d4j.B3.b3CreateFilterJoint;
+import static org.box3d4j.B3.b3CreateGrid;
+import static org.box3d4j.B3.b3CreateGridMesh;
+import static org.box3d4j.B3.b3CreateHeightFieldShape;
+import static org.box3d4j.B3.b3CreateHull;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateMotorJoint;
+import static org.box3d4j.B3.b3CreateParallelJoint;
+import static org.box3d4j.B3.b3CreatePrismaticJoint;
+import static org.box3d4j.B3.b3CreateRecording;
+import static org.box3d4j.B3.b3CreateRevoluteJoint;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateSphericalJoint;
+import static org.box3d4j.B3.b3CreateTransformedHullShape;
+import static org.box3d4j.B3.b3CreateWeldJoint;
+import static org.box3d4j.B3.b3CreateWheelJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultDebugDraw;
+import static org.box3d4j.B3.b3DefaultDistanceJointDef;
+import static org.box3d4j.B3.b3DefaultExplosionDef;
+import static org.box3d4j.B3.b3DefaultFilter;
+import static org.box3d4j.B3.b3DefaultFilterJointDef;
+import static org.box3d4j.B3.b3DefaultMotorJointDef;
+import static org.box3d4j.B3.b3DefaultParallelJointDef;
+import static org.box3d4j.B3.b3DefaultPrismaticJointDef;
+import static org.box3d4j.B3.b3DefaultQueryFilter;
+import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSphericalJointDef;
+import static org.box3d4j.B3.b3DefaultSurfaceMaterial;
+import static org.box3d4j.B3.b3DefaultWeldJointDef;
+import static org.box3d4j.B3.b3DefaultWheelJointDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyCompound;
+import static org.box3d4j.B3.b3DestroyHeightField;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3DestroyJoint;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3DestroyRecording;
+import static org.box3d4j.B3.b3DestroyShape;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3DistanceJoint_EnableLimit;
+import static org.box3d4j.B3.b3DistanceJoint_EnableMotor;
+import static org.box3d4j.B3.b3DistanceJoint_EnableSpring;
+import static org.box3d4j.B3.b3DistanceJoint_SetLength;
+import static org.box3d4j.B3.b3DistanceJoint_SetLengthRange;
+import static org.box3d4j.B3.b3DistanceJoint_SetMaxMotorForce;
+import static org.box3d4j.B3.b3DistanceJoint_SetMotorSpeed;
+import static org.box3d4j.B3.b3DistanceJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3DistanceJoint_SetSpringForceRange;
+import static org.box3d4j.B3.b3DistanceJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3Joint_IsValid;
+import static org.box3d4j.B3.b3Joint_SetCollideConnected;
+import static org.box3d4j.B3.b3Joint_SetConstraintTuning;
+import static org.box3d4j.B3.b3Joint_SetForceThreshold;
+import static org.box3d4j.B3.b3Joint_SetLocalFrameA;
+import static org.box3d4j.B3.b3Joint_SetLocalFrameB;
+import static org.box3d4j.B3.b3Joint_SetTorqueThreshold;
+import static org.box3d4j.B3.b3Joint_WakeBodies;
+import static org.box3d4j.B3.b3LoadRecordingFromFile;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Mat3_identity;
+import static org.box3d4j.B3.b3MotorJoint_SetAngularDampingRatio;
+import static org.box3d4j.B3.b3MotorJoint_SetAngularHertz;
+import static org.box3d4j.B3.b3MotorJoint_SetAngularVelocity;
+import static org.box3d4j.B3.b3MotorJoint_SetLinearDampingRatio;
+import static org.box3d4j.B3.b3MotorJoint_SetLinearHertz;
+import static org.box3d4j.B3.b3MotorJoint_SetLinearVelocity;
+import static org.box3d4j.B3.b3MotorJoint_SetMaxSpringForce;
+import static org.box3d4j.B3.b3MotorJoint_SetMaxSpringTorque;
+import static org.box3d4j.B3.b3MotorJoint_SetMaxVelocityForce;
+import static org.box3d4j.B3.b3MotorJoint_SetMaxVelocityTorque;
+import static org.box3d4j.B3.b3ParallelJoint_SetMaxTorque;
+import static org.box3d4j.B3.b3ParallelJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3ParallelJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3PrismaticJoint_EnableLimit;
+import static org.box3d4j.B3.b3PrismaticJoint_EnableMotor;
+import static org.box3d4j.B3.b3PrismaticJoint_EnableSpring;
+import static org.box3d4j.B3.b3PrismaticJoint_SetLimits;
+import static org.box3d4j.B3.b3PrismaticJoint_SetMaxMotorForce;
+import static org.box3d4j.B3.b3PrismaticJoint_SetMotorSpeed;
+import static org.box3d4j.B3.b3PrismaticJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3PrismaticJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3PrismaticJoint_SetTargetTranslation;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3RecPlayer_Create;
+import static org.box3d4j.B3.b3RecPlayer_Destroy;
+import static org.box3d4j.B3.b3RecPlayer_DrawFrameQueries;
+import static org.box3d4j.B3.b3RecPlayer_GetFrame;
+import static org.box3d4j.B3.b3RecPlayer_GetInfo;
+import static org.box3d4j.B3.b3RecPlayer_GetWorldId;
+import static org.box3d4j.B3.b3RecPlayer_HasDiverged;
+import static org.box3d4j.B3.b3RecPlayer_IsAtEnd;
+import static org.box3d4j.B3.b3RecPlayer_Restart;
+import static org.box3d4j.B3.b3RecPlayer_StepFrame;
+import static org.box3d4j.B3.b3Recording_GetData;
+import static org.box3d4j.B3.b3RevoluteJoint_EnableLimit;
+import static org.box3d4j.B3.b3RevoluteJoint_EnableMotor;
+import static org.box3d4j.B3.b3RevoluteJoint_EnableSpring;
+import static org.box3d4j.B3.b3RevoluteJoint_SetLimits;
+import static org.box3d4j.B3.b3RevoluteJoint_SetMaxMotorTorque;
+import static org.box3d4j.B3.b3RevoluteJoint_SetMotorSpeed;
+import static org.box3d4j.B3.b3RevoluteJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3RevoluteJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3RevoluteJoint_SetTargetAngle;
+import static org.box3d4j.B3.b3SaveRecordingToFile;
+import static org.box3d4j.B3.b3Shape_ApplyWind;
+import static org.box3d4j.B3.b3Shape_EnableContactEvents;
+import static org.box3d4j.B3.b3Shape_EnableHitEvents;
+import static org.box3d4j.B3.b3Shape_EnablePreSolveEvents;
+import static org.box3d4j.B3.b3Shape_EnableSensorEvents;
+import static org.box3d4j.B3.b3Shape_IsValid;
+import static org.box3d4j.B3.b3Shape_SetCapsule;
+import static org.box3d4j.B3.b3Shape_SetDensity;
+import static org.box3d4j.B3.b3Shape_SetFilter;
+import static org.box3d4j.B3.b3Shape_SetFriction;
+import static org.box3d4j.B3.b3Shape_SetHull;
+import static org.box3d4j.B3.b3Shape_SetMesh;
+import static org.box3d4j.B3.b3Shape_SetMeshMaterial;
+import static org.box3d4j.B3.b3Shape_SetName;
+import static org.box3d4j.B3.b3Shape_SetRestitution;
+import static org.box3d4j.B3.b3Shape_SetSphere;
+import static org.box3d4j.B3.b3Shape_SetSurfaceMaterial;
+import static org.box3d4j.B3.b3SphericalJoint_EnableConeLimit;
+import static org.box3d4j.B3.b3SphericalJoint_EnableMotor;
+import static org.box3d4j.B3.b3SphericalJoint_EnableSpring;
+import static org.box3d4j.B3.b3SphericalJoint_EnableTwistLimit;
+import static org.box3d4j.B3.b3SphericalJoint_SetConeLimit;
+import static org.box3d4j.B3.b3SphericalJoint_SetMaxMotorTorque;
+import static org.box3d4j.B3.b3SphericalJoint_SetMotorVelocity;
+import static org.box3d4j.B3.b3SphericalJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3SphericalJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3SphericalJoint_SetTargetRotation;
+import static org.box3d4j.B3.b3SphericalJoint_SetTwistLimits;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3Transform_identity;
+import static org.box3d4j.B3.b3ValidateReplay;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3WeldJoint_SetAngularDampingRatio;
+import static org.box3d4j.B3.b3WeldJoint_SetAngularHertz;
+import static org.box3d4j.B3.b3WeldJoint_SetLinearDampingRatio;
+import static org.box3d4j.B3.b3WeldJoint_SetLinearHertz;
+import static org.box3d4j.B3.b3WheelJoint_EnableSpinMotor;
+import static org.box3d4j.B3.b3WheelJoint_EnableSteering;
+import static org.box3d4j.B3.b3WheelJoint_EnableSteeringLimit;
+import static org.box3d4j.B3.b3WheelJoint_EnableSuspension;
+import static org.box3d4j.B3.b3WheelJoint_EnableSuspensionLimit;
+import static org.box3d4j.B3.b3WheelJoint_SetMaxSpinTorque;
+import static org.box3d4j.B3.b3WheelJoint_SetMaxSteeringTorque;
+import static org.box3d4j.B3.b3WheelJoint_SetSpinMotorSpeed;
+import static org.box3d4j.B3.b3WheelJoint_SetSteeringDampingRatio;
+import static org.box3d4j.B3.b3WheelJoint_SetSteeringHertz;
+import static org.box3d4j.B3.b3WheelJoint_SetSteeringLimits;
+import static org.box3d4j.B3.b3WheelJoint_SetSuspensionDampingRatio;
+import static org.box3d4j.B3.b3WheelJoint_SetSuspensionHertz;
+import static org.box3d4j.B3.b3WheelJoint_SetSuspensionLimits;
+import static org.box3d4j.B3.b3WheelJoint_SetTargetSteeringAngle;
+import static org.box3d4j.B3.b3World_CastMover;
+import static org.box3d4j.B3.b3World_CastRay;
+import static org.box3d4j.B3.b3World_CastRayClosest;
+import static org.box3d4j.B3.b3World_CastShape;
+import static org.box3d4j.B3.b3World_CollideMover;
+import static org.box3d4j.B3.b3World_EnableContinuous;
+import static org.box3d4j.B3.b3World_EnableRestitutionPropagation;
+import static org.box3d4j.B3.b3World_EnableSleeping;
+import static org.box3d4j.B3.b3World_EnableSpeculative;
+import static org.box3d4j.B3.b3World_EnableWarmStarting;
+import static org.box3d4j.B3.b3World_Explode;
+import static org.box3d4j.B3.b3World_IsValid;
+import static org.box3d4j.B3.b3World_OverlapAABB;
+import static org.box3d4j.B3.b3World_OverlapShape;
+import static org.box3d4j.B3.b3World_RebuildStaticTree;
+import static org.box3d4j.B3.b3World_SetContactRecycleDistance;
+import static org.box3d4j.B3.b3World_SetContactTuning;
+import static org.box3d4j.B3.b3World_SetGravity;
+import static org.box3d4j.B3.b3World_SetHitEventThreshold;
+import static org.box3d4j.B3.b3World_SetIsotropicInertiaTolerance;
+import static org.box3d4j.B3.b3World_SetMaximumLinearSpeed;
+import static org.box3d4j.B3.b3World_SetRestitutionIterations;
+import static org.box3d4j.B3.b3World_SetRestitutionThreshold;
+import static org.box3d4j.B3.b3World_StartRecording;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3World_StopRecording;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_kinematicBody;
+import static org.box3d4j.B3.b3_staticBody;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -9,11 +237,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct one-to-one scenario port of upstream RecordingTest / AllOps. */
+/**
+ * Direct one-to-one scenario port of upstream RecordingTest / AllOps.
+ */
 final class RecordingAllOpsParityTest {
     @Test
     void allRecordedOperationsRoundTripThroughValidatorFileAndPlayer() throws Exception {
@@ -34,7 +262,7 @@ final class RecordingAllOpsParityTest {
         b3HeightFieldData heightField = null;
         b3CompoundData compound = null;
         Path file = new File(".").getCanonicalFile().toPath()
-            .resolve("build/parity/all-ops-java.b3r");
+                .resolve("build/parity/all-ops-java.b3r");
         Files.createDirectories(file.getParent());
         try {
             b3World_StartRecording(world, recording);
@@ -44,7 +272,7 @@ final class RecordingAllOpsParityTest {
             b3BodyId ground = b3CreateBody(world, groundDef);
             assertTrue(b3Body_IsValid(ground));
             b3ShapeId groundShape = b3CreateHullShape(ground, b3DefaultShapeDef(),
-                b3MakeBoxHull(50.0f, 1.0f, 50.0f).base);
+                    b3MakeBoxHull(50.0f, 1.0f, 50.0f).base);
             assertTrue(b3Shape_IsValid(groundShape));
 
             b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -57,7 +285,7 @@ final class RecordingAllOpsParityTest {
             sphereShapeDef.density = 1.0f;
             sphereShapeDef.name = "sphereNameThatExceedsTheLimit";
             b3ShapeId sphereShape = b3CreateSphereShape(body, sphereShapeDef,
-                new b3Sphere(new b3Vec3(), 0.5f));
+                    new b3Sphere(new b3Vec3(), 0.5f));
             assertTrue(b3Shape_IsValid(sphereShape));
 
             b3BodyDef capsuleBodyDef = b3DefaultBodyDef();
@@ -67,15 +295,15 @@ final class RecordingAllOpsParityTest {
             b3ShapeDef capsuleShapeDef = b3DefaultShapeDef();
             capsuleShapeDef.density = 1.0f;
             b3ShapeId capsuleShape = b3CreateCapsuleShape(capsuleBody, capsuleShapeDef,
-                new b3Capsule(new b3Vec3(0.0f, -0.4f, 0.0f),
-                    new b3Vec3(0.0f, 0.4f, 0.0f), 0.25f));
+                    new b3Capsule(new b3Vec3(0.0f, -0.4f, 0.0f),
+                            new b3Vec3(0.0f, 0.4f, 0.0f), 0.25f));
             assertTrue(b3Shape_IsValid(capsuleShape));
 
             b3Vec3[] hullPoints = {
-                new b3Vec3(-0.5f, -0.5f, -0.5f), new b3Vec3(0.5f, -0.5f, -0.5f),
-                new b3Vec3(0.5f, 0.5f, -0.5f), new b3Vec3(-0.5f, 0.5f, -0.5f),
-                new b3Vec3(-0.5f, -0.5f, 0.5f), new b3Vec3(0.5f, -0.5f, 0.5f),
-                new b3Vec3(0.5f, 0.5f, 0.5f), new b3Vec3(-0.5f, 0.5f, 0.5f)
+                    new b3Vec3(-0.5f, -0.5f, -0.5f), new b3Vec3(0.5f, -0.5f, -0.5f),
+                    new b3Vec3(0.5f, 0.5f, -0.5f), new b3Vec3(-0.5f, 0.5f, -0.5f),
+                    new b3Vec3(-0.5f, -0.5f, 0.5f), new b3Vec3(0.5f, -0.5f, 0.5f),
+                    new b3Vec3(0.5f, 0.5f, 0.5f), new b3Vec3(-0.5f, 0.5f, 0.5f)
             };
             customHull = b3CreateHull(hullPoints, hullPoints.length, hullPoints.length);
             assertNotNull(customHull);
@@ -88,18 +316,18 @@ final class RecordingAllOpsParityTest {
             b3ShapeDef boxShapeDef = b3DefaultShapeDef();
             boxShapeDef.density = 2.0f;
             b3ShapeId boxShape = b3CreateHullShape(boxBody, boxShapeDef,
-                b3MakeBoxHull(0.5f, 0.5f, 0.5f).base);
+                    b3MakeBoxHull(0.5f, 0.5f, 0.5f).base);
             assertTrue(b3Shape_IsValid(boxShape));
 
             b3BodyId transformedBody = dynamicBody(world, 12.0f, 5.0f, 0.0f);
             b3ShapeDef transformedShapeDef = b3DefaultShapeDef();
             transformedShapeDef.density = 1.0f;
             b3Transform hullTransform = new b3Transform(
-                new b3Vec3(0.1f, 0.2f, -0.1f),
-                b3MakeQuatFromAxisAngle(b3Vec3_axisY, 0.4f));
+                    new b3Vec3(0.1f, 0.2f, -0.1f),
+                    b3MakeQuatFromAxisAngle(b3Vec3_axisY, 0.4f));
             assertTrue(b3Shape_IsValid(b3CreateTransformedHullShape(
-                transformedBody, transformedShapeDef, customHull, hullTransform,
-                new b3Vec3(1.25f, 0.75f, 1.5f))));
+                    transformedBody, transformedShapeDef, customHull, hullTransform,
+                    new b3Vec3(1.25f, 0.75f, 1.5f))));
 
             b3BodyId meshBody = staticBody(world, 20.0f, 0.0f, 0.0f);
             meshData = b3CreateGridMesh(3, 3, 2.0f, 0, false);
@@ -113,7 +341,7 @@ final class RecordingAllOpsParityTest {
             heightField = b3CreateGrid(4, 4, new b3Vec3(2.0f, 1.0f, 2.0f), false);
             assertNotNull(heightField);
             assertTrue(b3Shape_IsValid(b3CreateHeightFieldShape(heightBody,
-                b3DefaultShapeDef(), heightField)));
+                    b3DefaultShapeDef(), heightField)));
 
             b3BodyId compoundBody = staticBody(world, 30.0f, 0.0f, 0.0f);
             b3CompoundSphereDef compoundSphere = new b3CompoundSphereDef();
@@ -127,20 +355,22 @@ final class RecordingAllOpsParityTest {
             compoundMesh.transform = b3Transform_identity.copy();
             compoundMesh.scale = b3Vec3_one.copy();
             compoundMesh.materials = new b3SurfaceMaterial[5];
-            for (int i = 0; i < 5; ++i) compoundMesh.materials[i] = b3DefaultSurfaceMaterial();
+            for (int i = 0; i < 5; ++i) {
+                compoundMesh.materials[i] = b3DefaultSurfaceMaterial();
+            }
             compoundMesh.materialCount = 5;
             b3CompoundDef compoundDef = new b3CompoundDef();
-            compoundDef.spheres = new b3CompoundSphereDef[]{compoundSphere};
+            compoundDef.spheres = new b3CompoundSphereDef[] { compoundSphere };
             compoundDef.sphereCount = 1;
-            compoundDef.meshes = new b3CompoundMeshDef[]{compoundMesh};
+            compoundDef.meshes = new b3CompoundMeshDef[] { compoundMesh };
             compoundDef.meshCount = 1;
             compound = b3CreateCompound(compoundDef);
             assertNotNull(compound);
             assertTrue(b3Shape_IsValid(b3CreateCompoundShape(compoundBody,
-                b3DefaultShapeDef(), compound)));
+                    b3DefaultShapeDef(), compound)));
 
             b3ShapeId throwawayShape = b3CreateSphereShape(capsuleBody,
-                capsuleShapeDef, new b3Sphere(new b3Vec3(), 0.1f));
+                    capsuleShapeDef, new b3Sphere(new b3Vec3(), 0.1f));
             b3DestroyShape(throwawayShape, true);
             assertFalse(b3Shape_IsValid(throwawayShape));
 
@@ -159,11 +389,11 @@ final class RecordingAllOpsParityTest {
             b3Shape_EnableHitEvents(boxShape, true);
             b3Shape_EnablePreSolveEvents(boxShape, true);
             b3Shape_ApplyWind(capsuleShape, new b3Vec3(1.0f, 0.0f, 0.0f),
-                0.1f, 0.0f, 10.0f, true);
+                    0.1f, 0.0f, 10.0f, true);
             b3Shape_SetSphere(sphereShape, new b3Sphere(new b3Vec3(), 0.45f));
             b3Shape_SetCapsule(capsuleShape,
-                new b3Capsule(new b3Vec3(0.0f, -0.3f, 0.0f),
-                    new b3Vec3(0.0f, 0.3f, 0.0f), 0.3f));
+                    new b3Capsule(new b3Vec3(0.0f, -0.3f, 0.0f),
+                            new b3Vec3(0.0f, 0.3f, 0.0f), 0.3f));
             b3Shape_SetName(boxShape, "box");
             b3HullData swapHull = b3MakeBoxHull(.3f, .7f, .4f).base;
             b3Shape_SetHull(boxShape, swapHull);
@@ -201,10 +431,10 @@ final class RecordingAllOpsParityTest {
             kinematicDef.position = new b3Pos(-6.0f, 5.0f, 0.0f);
             b3BodyId kinematicBody = b3CreateBody(world, kinematicDef);
             b3CreateHullShape(kinematicBody, b3DefaultShapeDef(),
-                b3MakeBoxHull(0.4f, 0.4f, 0.4f).base);
+                    b3MakeBoxHull(0.4f, 0.4f, 0.4f).base);
             b3Body_SetTargetTransform(kinematicBody,
-                new b3WorldTransform(new b3Pos(-5.0f, 5.0f, 0.0f), b3Quat_identity),
-                1.0f / 60.0f, true);
+                    new b3WorldTransform(new b3Pos(-5.0f, 5.0f, 0.0f), b3Quat_identity),
+                    1.0f / 60.0f, true);
 
             b3BodyDef disableDef = b3DefaultBodyDef();
             disableDef.type = b3_dynamicBody;
@@ -212,7 +442,7 @@ final class RecordingAllOpsParityTest {
             disableDef.name = "dropBody";
             b3BodyId disableBody = b3CreateBody(world, disableDef);
             b3CreateSphereShape(disableBody, sphereShapeDef,
-                new b3Sphere(new b3Vec3(), 0.3f));
+                    new b3Sphere(new b3Vec3(), 0.3f));
             b3Body_Disable(disableBody);
             b3Body_Enable(disableBody);
             b3Body_SetSafetyFactor(disableBody, .25f);
@@ -227,11 +457,11 @@ final class RecordingAllOpsParityTest {
             b3CreateHullShape(fastBody, sphereShapeDef, b3MakeBoxHull(.5f, .5f, .5f).base);
 
             b3Body_ApplyForce(body, new b3Vec3(0.0f, 50.0f, 0.0f),
-                new b3Pos(1.0f, 6.0f, 0.0f), true);
+                    new b3Pos(1.0f, 6.0f, 0.0f), true);
             b3Body_ApplyForceToCenter(body, new b3Vec3(5.0f, 0.0f, 0.0f), true);
             b3Body_ApplyTorque(body, new b3Vec3(0.0f, 1.0f, 0.0f), true);
             b3Body_ApplyLinearImpulse(body, new b3Vec3(0.1f, 0.0f, 0.0f),
-                new b3Pos(1.0f, 6.0f, 0.0f), true);
+                    new b3Pos(1.0f, 6.0f, 0.0f), true);
             b3Body_ApplyLinearImpulseToCenter(body, new b3Vec3(0.0f, 0.1f, 0.0f), true);
             b3Body_ApplyAngularImpulse(body, new b3Vec3(0.0f, 0.05f, 0.0f), true);
 
@@ -241,7 +471,7 @@ final class RecordingAllOpsParityTest {
                 b3ShapeDef jointShapeDef = b3DefaultShapeDef();
                 jointShapeDef.density = 1.0f;
                 b3CreateSphereShape(jointBodies[i], jointShapeDef,
-                    new b3Sphere(new b3Vec3(), 0.25f));
+                        new b3Sphere(new b3Vec3(), 0.25f));
             }
 
             b3RevoluteJointDef revoluteDef = b3DefaultRevoluteJointDef();
@@ -261,9 +491,9 @@ final class RecordingAllOpsParityTest {
             b3RevoluteJoint_SetSpringDampingRatio(revolute, 0.5f);
             b3RevoluteJoint_SetTargetAngle(revolute, 0.25f);
             b3Joint_SetLocalFrameA(revolute,
-                new b3Transform(new b3Vec3(1.0f, 0.0f, 0.0f), b3Quat_identity));
+                    new b3Transform(new b3Vec3(1.0f, 0.0f, 0.0f), b3Quat_identity));
             b3Joint_SetLocalFrameB(revolute,
-                new b3Transform(new b3Vec3(-1.0f, 0.0f, 0.0f), b3Quat_identity));
+                    new b3Transform(new b3Vec3(-1.0f, 0.0f, 0.0f), b3Quat_identity));
             b3Joint_SetConstraintTuning(revolute, 60.0f, 2.0f);
             b3Joint_SetForceThreshold(revolute, 100.0f);
             b3Joint_SetTorqueThreshold(revolute, 50.0f);
@@ -410,30 +640,31 @@ final class RecordingAllOpsParityTest {
 
             b3QueryFilter queryFilter = b3DefaultQueryFilter();
             b3AABB queryAabb = new b3AABB(
-                new b3Vec3(-10.0f, -5.0f, -10.0f),
-                new b3Vec3(10.0f, 15.0f, 10.0f));
+                    new b3Vec3(-10.0f, -5.0f, -10.0f),
+                    new b3Vec3(10.0f, 15.0f, 10.0f));
             b3Pos queryOrigin = new b3Pos(0.0f, 15.0f, 0.0f);
             b3ShapeProxy proxy = new b3ShapeProxy(
-                new b3Vec3[]{new b3Vec3()}, 1, 0.5f);
+                    new b3Vec3[] { new b3Vec3() }, 1, 0.5f);
             b3Vec3 queryTranslation = new b3Vec3(0.0f, -20.0f, 0.0f);
             b3Capsule mover = new b3Capsule(new b3Vec3(),
-                new b3Vec3(0.0f, 1.0f, 0.0f), 0.3f);
+                    new b3Vec3(0.0f, 1.0f, 0.0f), 0.3f);
             issueAllQueries(world, queryAabb, queryOrigin, proxy,
-                queryTranslation, mover, queryFilter);
+                    queryTranslation, mover, queryFilter);
 
             for (int i = 0; i < 12; ++i) {
                 if (i == 6) {
                     b3Body_ApplyLinearImpulseToCenter(capsuleBody,
-                        new b3Vec3(2.0f, 0.0f, 0.0f), true);
+                            new b3Vec3(2.0f, 0.0f, 0.0f), true);
                     b3Body_SetGravityScale(body, 1.0f);
                     b3Body_SetSafetyFactor(fastBody, .4f);
                 }
                 if (i == 3) {
                     b3World_OverlapAABB(world, queryAabb, queryFilter,
-                        (shapeId, context) -> true, null);
+                            (b3ShapeId shapeId, Object context) -> true, null);
                     b3World_CastRay(world, queryOrigin, queryTranslation, queryFilter,
-                        (shapeId, point, normal, fraction, material, triangleIndex,
-                         childIndex, context) -> fraction, null);
+                            (b3ShapeId shapeId, b3Pos point, b3Vec3 normal, float fraction, long material,
+                                    int triangleIndex, int childIndex, Object context) -> fraction,
+                            null);
                 }
                 b3World_Step(world, 1.0f / 60.0f, 4);
             }
@@ -469,11 +700,11 @@ final class RecordingAllOpsParityTest {
             b3Vec3 extents = b3Sub(info.bounds.upperBound, info.bounds.lowerBound);
             assertTrue(extents.x > 0.0f && extents.y > 0.0f);
             b3DebugDraw draw = b3DefaultDebugDraw();
-            draw.DrawShapeFcn = (shape, transform, color, context) -> true;
+            draw.DrawShapeFcn = (Object shape, b3WorldTransform transform, int color, Object context) -> true;
             draw.drawShapes = true;
             draw.drawingBounds = new b3AABB(
-                new b3Vec3(-1.0e6f, -1.0e6f, -1.0e6f),
-                new b3Vec3(1.0e6f, 1.0e6f, 1.0e6f));
+                    new b3Vec3(-1.0e6f, -1.0e6f, -1.0e6f),
+                    new b3Vec3(1.0e6f, 1.0e6f, 1.0e6f));
 
             int frames = 0;
             while (b3RecPlayer_StepFrame(player)) {
@@ -492,19 +723,39 @@ final class RecordingAllOpsParityTest {
             assertEquals(0, b3RecPlayer_GetFrame(player));
             assertFalse(b3RecPlayer_IsAtEnd(player));
             int restartedFrames = 0;
-            while (b3RecPlayer_StepFrame(player)) restartedFrames += 1;
+            while (b3RecPlayer_StepFrame(player)) {
+                restartedFrames += 1;
+            }
             assertEquals(12, restartedFrames);
             assertFalse(b3RecPlayer_HasDiverged(player));
         } finally {
-            if (player != null) b3RecPlayer_Destroy(player);
-            if (loaded != null) b3DestroyRecording(loaded);
-            if (b3World_IsValid(world)) b3DestroyWorld(world);
-            if (customHull != null) b3DestroyHull(customHull);
-            if (meshData != null) b3DestroyMesh(meshData);
-            if (swapMeshData != null) b3DestroyMesh(swapMeshData);
-            if (compoundMeshData != null) b3DestroyMesh(compoundMeshData);
-            if (heightField != null) b3DestroyHeightField(heightField);
-            if (compound != null) b3DestroyCompound(compound);
+            if (player != null) {
+                b3RecPlayer_Destroy(player);
+            }
+            if (loaded != null) {
+                b3DestroyRecording(loaded);
+            }
+            if (b3World_IsValid(world)) {
+                b3DestroyWorld(world);
+            }
+            if (customHull != null) {
+                b3DestroyHull(customHull);
+            }
+            if (meshData != null) {
+                b3DestroyMesh(meshData);
+            }
+            if (swapMeshData != null) {
+                b3DestroyMesh(swapMeshData);
+            }
+            if (compoundMeshData != null) {
+                b3DestroyMesh(compoundMeshData);
+            }
+            if (heightField != null) {
+                b3DestroyHeightField(heightField);
+            }
+            if (compound != null) {
+                b3DestroyCompound(compound);
+            }
             b3DestroyRecording(recording);
         }
     }
@@ -524,62 +775,63 @@ final class RecordingAllOpsParityTest {
     }
 
     private static void issueAllQueries(b3WorldId world, b3AABB aabb, b3Pos origin,
-                                        b3ShapeProxy proxy, b3Vec3 translation,
-                                        b3Capsule mover, b3QueryFilter filter) {
-        b3World_OverlapAABB(world, aabb, filter, (shapeId, context) -> true, null);
+            b3ShapeProxy proxy, b3Vec3 translation,
+            b3Capsule mover, b3QueryFilter filter) {
+        b3World_OverlapAABB(world, aabb, filter, (b3ShapeId shapeId, Object context) -> true, null);
         b3World_OverlapShape(world, origin, proxy, filter,
-            (shapeId, context) -> true, null);
+                (b3ShapeId shapeId, Object context) -> true, null);
         b3World_CastRay(world, origin, translation, filter,
-            (shapeId, point, normal, fraction, material, triangleIndex,
-             childIndex, context) -> fraction, null);
+                (b3ShapeId shapeId, b3Pos point, b3Vec3 normal, float fraction, long material,
+                        int triangleIndex, int childIndex, Object context) -> fraction,
+                null);
         b3World_CastRayClosest(world, origin, translation, filter);
         b3World_CastShape(world, origin, proxy, translation, filter,
-            (shapeId, point, normal, fraction, material, triangleIndex,
-             childIndex, context) -> fraction, null);
+                (b3ShapeId shapeId, b3Pos point, b3Vec3 normal, float fraction, long material,
+                        int triangleIndex, int childIndex, Object context) -> fraction,
+                null);
         b3World_CastMover(world, origin, mover, translation, filter,
-            (shapeId, context) -> true, null);
+                (b3ShapeId shapeId, Object context) -> true, null);
         b3World_CollideMover(world, origin, mover, filter,
-            (shapeId, planes, planeCount, context) -> true, null);
+                (b3ShapeId shapeId, b3PlaneResult[] planes, int planeCount, Object context) -> true, null);
     }
 
     private static void assertNativeReplayValid(Path recordingFile, byte[] expected,
-                                                int worldIndex, int worldGeneration) throws Exception {
+            int worldIndex, int worldGeneration) throws Exception {
         Path root = new File(".").getCanonicalFile().toPath();
         Path output = root.resolve("build/parity");
         Files.createDirectories(output);
         Path executable = output.resolve("box3d_all_ops_replay_validator");
         List<String> command = new ArrayList<>(Arrays.asList(
-            "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
-            "-I" + root.resolve("vendor/box3d/include"),
-            "-I" + root.resolve("vendor/box3d/src")));
-        try (java.util.stream.Stream<Path> paths =
-                 Files.list(root.resolve("vendor/box3d/src"))) {
-            paths.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted().map(Path::toString).forEach(command::add);
+                "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
+                "-I" + root.resolve("vendor/box3d/include"),
+                "-I" + root.resolve("vendor/box3d/src")));
+        try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {
+            paths.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted().map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_all_ops_probe.c").toString());
         command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
         Process process = new ProcessBuilder(command).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         String outputText = new String(process.getInputStream().readAllBytes(),
-            StandardCharsets.UTF_8);
+                StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), outputText);
 
         Path nativeRecording = output.resolve("all-ops-native.b3r");
         Files.deleteIfExists(nativeRecording);
         process = new ProcessBuilder(executable.toString(), nativeRecording.toString(),
-            Integer.toString(worldIndex), Integer.toString(worldGeneration))
-            .directory(root.toFile()).redirectErrorStream(true).start();
+                Integer.toString(worldIndex), Integer.toString(worldGeneration))
+                .directory(root.toFile()).redirectErrorStream(true).start();
         outputText = new String(process.getInputStream().readAllBytes(),
-            StandardCharsets.UTF_8);
+                StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), outputText);
         assertArrayEquals(expected, Files.readAllBytes(nativeRecording));
         Files.deleteIfExists(nativeRecording);
 
         process = new ProcessBuilder(executable.toString(), "validate",
-            recordingFile.toString()).directory(root.toFile()).redirectErrorStream(true).start();
+                recordingFile.toString()).directory(root.toFile()).redirectErrorStream(true).start();
         outputText = new String(process.getInputStream().readAllBytes(),
-            StandardCharsets.UTF_8).trim();
+                StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), outputText);
         assertEquals("1", outputText);
     }

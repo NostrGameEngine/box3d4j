@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Low-level ray-cast or shape-cast result. */
+/**
+ * Low-level ray-cast or shape-cast result.
+ */
 public class b3CastOutput {
     public b3Vec3 normal = new b3Vec3();
     public b3Vec3 point = new b3Vec3();

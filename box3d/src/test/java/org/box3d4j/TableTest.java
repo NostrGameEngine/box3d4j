@@ -1,11 +1,24 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.b3AddKey;
+import static org.box3d4j.B3.b3BoundingPowerOf2;
+import static org.box3d4j.B3.b3ClearSet;
+import static org.box3d4j.B3.b3ContainsKey;
+import static org.box3d4j.B3.b3CreateSet;
+import static org.box3d4j.B3.b3DestroySet;
+import static org.box3d4j.B3.b3GetByteCount;
+import static org.box3d4j.B3.b3RemoveKey;
+import static org.box3d4j.B3.b3RoundUpPowerOf2;
+import static org.box3d4j.B3.b3ShapePairKey;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct translation of upstream test_table.c. */
+/**
+ * Direct translation of upstream test_table.c.
+ */
 final class TableTest {
     private static final int SET_SPAN = 317;
     private static final int ITEM_COUNT = (SET_SPAN * SET_SPAN - SET_SPAN) / 2;

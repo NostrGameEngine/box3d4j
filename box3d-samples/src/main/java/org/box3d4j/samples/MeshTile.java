@@ -1,10 +1,36 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateBoxMesh;
+import static org.box3d4j.B3.b3CreateCompound;
+import static org.box3d4j.B3.b3CreateCompoundShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSurfaceMaterial;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyCompound;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3Vec3_zero;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3CompoundData;
+import org.box3d4j.b3CompoundDef;
+import org.box3d4j.b3CompoundMeshDef;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3SurfaceMaterial;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-/** Direct setup port of Compound / Mesh Tile from {@code sample_compound.cpp}. */
+/**
+ * Direct setup port of Compound / Mesh Tile from {@code sample_compound.cpp}.
+ */
 public final class MeshTile {
     private MeshTile() {
     }
@@ -15,7 +41,9 @@ public final class MeshTile {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         float a = 4.0f;
         b3MeshData box = b3CreateBoxMesh(b3Vec3_zero, new b3Vec3(a, 0.5f * a, a), true);
@@ -28,9 +56,9 @@ public final class MeshTile {
                 b3CompoundMeshDef mesh = new b3CompoundMeshDef();
                 mesh.meshData = box;
                 mesh.transform = new b3Transform(new b3Vec3((2.0f * i - 2.0f) * a,
-                    random.range(-0.5f, 0.25f) * a, (2.0f * j - 2.0f) * a), b3Quat_identity);
+                        random.range(-0.5f, 0.25f) * a, (2.0f * j - 2.0f) * a), b3Quat_identity);
                 mesh.scale = b3Vec3_one;
-                mesh.materials = new b3SurfaceMaterial[]{material};
+                mesh.materials = new b3SurfaceMaterial[] { material };
                 mesh.materialCount = 1;
                 meshes[index++] = mesh;
             }
@@ -44,14 +72,16 @@ public final class MeshTile {
         b3CreateCompoundShape(ground, b3DefaultShapeDef(), compound);
         b3DestroyCompound(compound);
         SampleOverlay overlay = SampleOverlaySupport.axes(
-            new b3WorldTransform(new b3Pos(0.0f, 0.01f, 0.0f), b3Quat_identity), 1.0f);
+                new b3WorldTransform(new b3Pos(0.0f, 0.01f, 0.0f), b3Quat_identity), 1.0f);
         return new SampleScene("mesh-tile", world, ground, null, null,
-            java.util.List.of(), true, null, overlay);
+                java.util.List.of(), true, null, overlay);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Shape mass, center of mass, and central inertia tensor. */
+/**
+ * Shape mass, center of mass, and central inertia tensor.
+ */
 public class b3MassData {
     public float mass;
     public b3Vec3 center = new b3Vec3();

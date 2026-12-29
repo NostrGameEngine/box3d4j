@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Cached separating-axis feature for convex hull collision. */
+/**
+ * Cached separating-axis feature for convex hull collision.
+ */
 public class b3SATCache {
     public float separation;
     public int type;

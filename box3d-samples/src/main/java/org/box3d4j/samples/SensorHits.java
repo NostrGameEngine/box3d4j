@@ -1,12 +1,67 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Body_GetLocalPoint;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetTransform;
+import static org.box3d4j.B3.b3Body_GetWorldCenterOfMass;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateGridMesh;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreatePrismaticJoint;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultPrismaticJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3MakeTransformedBoxHull;
+import static org.box3d4j.B3.b3OffsetPos;
+import static org.box3d4j.B3.b3PrismaticJoint_GetTranslation;
+import static org.box3d4j.B3.b3PrismaticJoint_SetMotorSpeed;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3RotateVector;
+import static org.box3d4j.B3.b3Shape_GetBody;
+import static org.box3d4j.B3.b3Shape_GetSensorData;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3World_GetSensorEvents;
+import static org.box3d4j.B3.b3_colorBlue;
+import static org.box3d4j.B3.b3_colorGreen;
+import static org.box3d4j.B3.b3_colorRed;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_kinematicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3JointId;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3PrismaticJointDef;
+import org.box3d4j.b3SensorEvents;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3ShapeId;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-import static org.box3d4j.B3.*;
-
-/** Direct moving-sensor and bullet-launch port of Events / Sensor Hits. */
+/**
+ * Direct moving-sensor and bullet-launch port of Events / Sensor Hits.
+ */
 public final class SensorHits {
     private SensorHits() {
     }
@@ -17,7 +72,9 @@ public final class SensorHits {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 10.0f);
 
@@ -25,7 +82,7 @@ public final class SensorHits {
         groundDef.name = "ground";
         b3BodyId ground = b3CreateBody(world, groundDef);
         b3BoxHull wall = b3MakeTransformedBoxHull(0.1f, 5.0f, 5.0f,
-            new b3Transform(new b3Vec3(10.0f, 5.0f, 0.0f), b3Quat_identity));
+                new b3Transform(new b3Vec3(10.0f, 5.0f, 0.0f), b3Quat_identity));
         b3CreateHullShape(ground, b3DefaultShapeDef(), wall.base);
 
         b3MeshData grid = b3CreateGridMesh(2, 2, 5.0f, 0, true);
@@ -55,7 +112,7 @@ public final class SensorHits {
         dynamicDef.position = new b3Pos(4.0f, 1.0f, 0.0f);
         b3BodyId dynamicBody = b3CreateBody(world, dynamicDef);
         b3Capsule capsule = new b3Capsule(new b3Vec3(0.0f, 1.0f, 0.0f),
-            new b3Vec3(0.0f, 9.0f, 0.0f), 0.1f);
+                new b3Vec3(0.0f, 9.0f, 0.0f), 0.1f);
         b3CreateCapsuleShape(dynamicBody, sensorDef, capsule);
         b3Pos pivot = new b3Pos(4.0f, 7.0f, 0.0f);
         b3PrismaticJointDef jointDef = b3DefaultPrismaticJointDef();
@@ -73,22 +130,27 @@ public final class SensorHits {
         Runnable launch = () -> launch(world, state);
         launch.run();
         List<SampleControl> controls = List.of(
-            SampleControl.toggle("bullet", "Bullet", () -> state.isBullet,
-                value -> state.isBullet = value),
-            SampleControl.action("launch", "Launch", launch)
-        );
+                SampleControl.toggle("bullet", "Bullet", () -> state.isBullet,
+                        (Boolean value) -> state.isBullet = value),
+                SampleControl.action("launch", "Launch", launch));
 
-        SampleScene.StepHook beforeStep = timeStep -> {
+        SampleScene.StepHook beforeStep = (float timeStep) -> {
             float x = b3Body_GetPosition(kinematicBody).x;
-            if (x > 1.0f) b3Body_SetLinearVelocity(kinematicBody,
-                new b3Vec3(-0.5f, 0.0f, 0.0f));
-            else if (x < -1.0f) b3Body_SetLinearVelocity(kinematicBody,
-                new b3Vec3(0.5f, 0.0f, 0.0f));
+            if (x > 1.0f) {
+                b3Body_SetLinearVelocity(kinematicBody,
+                        new b3Vec3(-0.5f, 0.0f, 0.0f));
+            } else if (x < -1.0f) {
+                b3Body_SetLinearVelocity(kinematicBody,
+                        new b3Vec3(0.5f, 0.0f, 0.0f));
+            }
             float translation = b3PrismaticJoint_GetTranslation(joint);
-            if (translation > 1.0f) b3PrismaticJoint_SetMotorSpeed(joint, -0.5f);
-            else if (translation < -1.0f) b3PrismaticJoint_SetMotorSpeed(joint, 0.5f);
+            if (translation > 1.0f) {
+                b3PrismaticJoint_SetMotorSpeed(joint, -0.5f);
+            } else if (translation < -1.0f) {
+                b3PrismaticJoint_SetMotorSpeed(joint, 0.5f);
+            }
         };
-        SampleScene.StepHook afterStep = timeStep -> {
+        SampleScene.StepHook afterStep = (float timeStep) -> {
             b3SensorEvents events = b3World_GetSensorEvents(world);
             state.beginCount += events.beginCount;
             state.endCount += events.endCount;
@@ -109,26 +171,30 @@ public final class SensorHits {
                 b3WorldTransform transform = state.transforms[i];
                 b3Pos origin = transform.p;
                 sink.line(origin, b3OffsetPos(origin,
-                    b3RotateVector(transform.q, new b3Vec3(0.1f, 0.0f, 0.0f))), b3_colorRed);
+                        b3RotateVector(transform.q, new b3Vec3(0.1f, 0.0f, 0.0f))), b3_colorRed);
                 sink.line(origin, b3OffsetPos(origin,
-                    b3RotateVector(transform.q, new b3Vec3(0.0f, 0.1f, 0.0f))), b3_colorGreen);
+                        b3RotateVector(transform.q, new b3Vec3(0.0f, 0.1f, 0.0f))), b3_colorGreen);
                 sink.line(origin, b3OffsetPos(origin,
-                    b3RotateVector(transform.q, new b3Vec3(0.0f, 0.0f, 0.1f))), b3_colorBlue);
+                        b3RotateVector(transform.q, new b3Vec3(0.0f, 0.0f, 0.1f))), b3_colorBlue);
             }
         };
         return new SampleScene("sensor-hits", world, state.focus, beforeStep, afterStep,
-            controls, true, null, overlay);
+                controls, true, null, overlay);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static void launch(b3WorldId world, LaunchState state) {
-        if (state.body != null && b3Body_IsValid(state.body)) b3DestroyBody(state.body);
+        if (state.body != null && b3Body_IsValid(state.body)) {
+            b3DestroyBody(state.body);
+        }
         state.transformCount = 0;
         state.beginCount = 0;
         state.endCount = 0;

@@ -1,21 +1,36 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3CloneHull;
+import static org.box3d4j.B3.b3CompareHullData;
+import static org.box3d4j.B3.b3CreateCylinder;
+import static org.box3d4j.B3.b3CreateHull;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct translation of all enabled subtests in the pinned upstream test_hull.c. */
+/**
+ * Direct translation of all enabled subtests in the pinned upstream test_hull.c.
+ */
 final class HullUpstreamTest {
     private static final float FLOAT_EPSILON = Math.ulp(1.0f);
     private static final b3Vec3[] CUBE_CORNERS = {
-        new b3Vec3(1, 1, 1), new b3Vec3(-1, 1, 1),
-        new b3Vec3(-1, -1, 1), new b3Vec3(1, -1, 1),
-        new b3Vec3(1, 1, -1), new b3Vec3(-1, 1, -1),
-        new b3Vec3(-1, -1, -1), new b3Vec3(1, -1, -1)
+            new b3Vec3(1, 1, 1), new b3Vec3(-1, 1, 1),
+            new b3Vec3(-1, -1, 1), new b3Vec3(1, -1, 1),
+            new b3Vec3(1, 1, -1), new b3Vec3(-1, 1, -1),
+            new b3Vec3(-1, -1, -1), new b3Vec3(1, -1, -1)
     };
 
-    @Test void createHullCubeTest() {
+    @Test
+    void createHullCubeTest() {
         b3HullData hull = b3CreateHull(CUBE_CORNERS, 8, 8);
         b3HullData reference = b3MakeBoxHull(1, 1, 1).base;
         try {
@@ -36,9 +51,10 @@ final class HullUpstreamTest {
         }
     }
 
-    @Test void createHullTetrahedronTest() {
-        b3Vec3[] points = {new b3Vec3(), new b3Vec3(1, 0, 0),
-            new b3Vec3(0, 1, 0), new b3Vec3(0, 0, 1)};
+    @Test
+    void createHullTetrahedronTest() {
+        b3Vec3[] points = { new b3Vec3(), new b3Vec3(1, 0, 0),
+                new b3Vec3(0, 1, 0), new b3Vec3(0, 0, 1) };
         b3HullData hull = b3CreateHull(points, 4, 4);
         try {
             assertNotNull(hull);
@@ -47,9 +63,9 @@ final class HullUpstreamTest {
             assertEquals(4, hull.faceCount);
             assertEuler(hull);
             assertEquals(1.0f / 6.0f, hull.volume, 1e-5f);
-            assertEquals(1.5f + 0.5f * (float)Math.sqrt(3.0),
-                hull.surfaceArea, 1e-5f);
-            assertEquals(0.25f / (float)Math.sqrt(3.0), hull.innerRadius, 1e-5f);
+            assertEquals(1.5f + 0.5f * (float) Math.sqrt(3.0),
+                    hull.surfaceArea, 1e-5f);
+            assertEquals(0.25f / (float) Math.sqrt(3.0), hull.innerRadius, 1e-5f);
             assertVec(new b3Vec3(0.25f, 0.25f, 0.25f), hull.center, 1e-5f);
             assertVec(b3Vec3_zero, hull.aabb.lowerBound, FLOAT_EPSILON);
             assertVec(b3Vec3_one, hull.aabb.upperBound, FLOAT_EPSILON);
@@ -58,7 +74,8 @@ final class HullUpstreamTest {
         }
     }
 
-    @Test void createHullDeterminismTest() {
+    @Test
+    void createHullDeterminismTest() {
         b3HullData first = b3CreateHull(CUBE_CORNERS, 8, 8);
         b3HullData second = b3CreateHull(CUBE_CORNERS, 8, 8);
         try {
@@ -74,7 +91,8 @@ final class HullUpstreamTest {
         }
     }
 
-    @Test void createHullMaxVertexTest() {
+    @Test
+    void createHullMaxVertexTest() {
         int sphereN = 6;
         b3Vec3[] points = new b3Vec3[sphereN * sphereN];
         int index = 0;
@@ -83,9 +101,9 @@ final class HullUpstreamTest {
             for (int j = 0; j < sphereN; ++j) {
                 float phi = 2.0f * B3_PI * j / sphereN;
                 points[index++] = new b3Vec3(
-                    (float)Math.sin(theta) * (float)Math.cos(phi),
-                    (float)Math.sin(theta) * (float)Math.sin(phi),
-                    (float)Math.cos(theta));
+                        (float) Math.sin(theta) * (float) Math.cos(phi),
+                        (float) Math.sin(theta) * (float) Math.sin(phi),
+                        (float) Math.cos(theta));
             }
         }
         b3HullData capped = b3CreateHull(points, points.length, 8);
@@ -105,18 +123,19 @@ final class HullUpstreamTest {
         }
     }
 
-    @Test void createHullRedundantInputTest() {
+    @Test
+    void createHullRedundantInputTest() {
         b3Vec3[] points = {
-            new b3Vec3(1, 1, 1), new b3Vec3(-1, 1, 1),
-            new b3Vec3(-1, -1, 1), new b3Vec3(1, -1, 1),
-            new b3Vec3(1, 1, -1), new b3Vec3(-1, 1, -1),
-            new b3Vec3(-1, -1, -1), new b3Vec3(1, -1, -1),
-            new b3Vec3(1, 1, 1), new b3Vec3(1, 1, 1),
-            new b3Vec3(), new b3Vec3(0.5f, 0, 0),
-            new b3Vec3(0, 0.5f, 0), new b3Vec3(0, 0, 0.5f),
-            new b3Vec3(-0.5f, 0, 0), new b3Vec3(0, -0.5f, 0),
-            new b3Vec3(0, 0, -0.5f), new b3Vec3(0.25f, 0.25f, 0.25f),
-            new b3Vec3(-0.25f, -0.25f, -0.25f), new b3Vec3(0.5f, 0.5f, 0.5f)
+                new b3Vec3(1, 1, 1), new b3Vec3(-1, 1, 1),
+                new b3Vec3(-1, -1, 1), new b3Vec3(1, -1, 1),
+                new b3Vec3(1, 1, -1), new b3Vec3(-1, 1, -1),
+                new b3Vec3(-1, -1, -1), new b3Vec3(1, -1, -1),
+                new b3Vec3(1, 1, 1), new b3Vec3(1, 1, 1),
+                new b3Vec3(), new b3Vec3(0.5f, 0, 0),
+                new b3Vec3(0, 0.5f, 0), new b3Vec3(0, 0, 0.5f),
+                new b3Vec3(-0.5f, 0, 0), new b3Vec3(0, -0.5f, 0),
+                new b3Vec3(0, 0, -0.5f), new b3Vec3(0.25f, 0.25f, 0.25f),
+                new b3Vec3(-0.25f, -0.25f, -0.25f), new b3Vec3(0.5f, 0.5f, 0.5f)
         };
         b3HullData hull = b3CreateHull(points, 20, 8);
         b3HullData reference = b3MakeBoxHull(1, 1, 1).base;
@@ -136,7 +155,8 @@ final class HullUpstreamTest {
         }
     }
 
-    @Test void createHullCloneTest() {
+    @Test
+    void createHullCloneTest() {
         b3HullData original = b3CreateHull(CUBE_CORNERS, 8, 8);
         b3HullData clone = b3CloneHull(original);
         try {
@@ -150,7 +170,8 @@ final class HullUpstreamTest {
         }
     }
 
-    @Test void createHullCylinderTest() {
+    @Test
+    void createHullCylinderTest() {
         float height = 2.0f;
         float radius = 1.0f;
         int sides = 8;
@@ -163,25 +184,26 @@ final class HullUpstreamTest {
             assertEquals(sides + 2, hull.faceCount);
             float halfAngle = B3_PI / sides;
             float capArea = sides * 0.5f * radius * radius *
-                (float)Math.sin(2.0f * halfAngle);
-            float chordLength = 2.0f * radius * (float)Math.sin(halfAngle);
+                    (float) Math.sin(2.0f * halfAngle);
+            float chordLength = 2.0f * radius * (float) Math.sin(halfAngle);
             float lateralArea = sides * chordLength * height;
             float expectedVolume = capArea * height;
             float expectedArea = 2.0f * capArea + lateralArea;
             assertEquals(0.0f, (hull.volume - expectedVolume) / expectedVolume, 1e-4f);
             assertEquals(0.0f, (hull.surfaceArea - expectedArea) / expectedArea, 1e-4f);
-            assertEquals(radius * (float)Math.cos(halfAngle), hull.innerRadius, 1e-5f);
+            assertEquals(radius * (float) Math.cos(halfAngle), hull.innerRadius, 1e-5f);
             assertVec(new b3Vec3(0, yOffset + 0.5f * height, 0), hull.center, 1e-5f);
             assertVec(new b3Vec3(-radius, yOffset, -radius), hull.aabb.lowerBound,
-                FLOAT_EPSILON);
+                    FLOAT_EPSILON);
             assertVec(new b3Vec3(radius, yOffset + height, radius), hull.aabb.upperBound,
-                FLOAT_EPSILON);
+                    FLOAT_EPSILON);
         } finally {
             b3DestroyHull(hull);
         }
     }
 
-    @Test void createHullSphereReductionTest() {
+    @Test
+    void createHullSphereReductionTest() {
         b3Vec3[] points = fillSphereSample(64, 12345);
         b3HullData hull = b3CreateHull(points, 64, 20);
         try {
@@ -193,16 +215,17 @@ final class HullUpstreamTest {
         }
     }
 
-    @Test void createHullSphereStressTest() {
-        int[] seeds = {12345, 1, 0xdeadbeef, 0xcafef00d};
-        int[] caps = {16, 24, 32, 40};
+    @Test
+    void createHullSphereStressTest() {
+        int[] seeds = { 12345, 1, 0xdeadbeef, 0xcafef00d };
+        int[] caps = { 16, 24, 32, 40 };
         for (int seed : seeds) {
             b3Vec3[] points = fillSphereSample(512, seed);
             for (int cap : caps) {
                 b3HullData hull = b3CreateHull(points, points.length, cap);
                 try {
                     String context = "seed=" + Integer.toUnsignedString(seed) +
-                        " cap=" + cap;
+                            " cap=" + cap;
                     assertNotNull(hull, context);
                     assertTrue(hull.vertexCount >= 4 && hull.vertexCount <= cap, context);
                     assertEuler(hull);
@@ -214,14 +237,15 @@ final class HullUpstreamTest {
         }
     }
 
-    @Test void createHullMergeChurnStressTest() {
+    @Test
+    void createHullMergeChurnStressTest() {
         int count = 4096;
-        for (int seed : new int[]{12345, 0xdeadbeef}) {
+        for (int seed : new int[] { 12345, 0xdeadbeef }) {
             b3Vec3[] points = fillCubeSample(count, seed);
             for (int corner = 0; corner < 8; ++corner) {
                 points[count - 8 + corner].set((corner & 1) != 0 ? 1 : -1,
-                    (corner & 2) != 0 ? 1 : -1,
-                    (corner & 4) != 0 ? 1 : -1);
+                        (corner & 2) != 0 ? 1 : -1,
+                        (corner & 4) != 0 ? 1 : -1);
             }
             b3HullData hull = b3CreateHull(points, count, 64);
             try {
@@ -235,9 +259,12 @@ final class HullUpstreamTest {
         }
     }
 
-    @Test void createHullDegenerateTest() {
+    @Test
+    void createHullDegenerateTest() {
         b3Vec3[] collinear = new b3Vec3[8];
-        for (int i = 0; i < collinear.length; ++i) collinear[i] = new b3Vec3(i, 0, 0);
+        for (int i = 0; i < collinear.length; ++i) {
+            collinear[i] = new b3Vec3(i, 0, 0);
+        }
         assertNull(b3CreateHull(collinear, 0, 8));
         assertNull(b3CreateHull(collinear, 3, 8));
 
@@ -248,9 +275,9 @@ final class HullUpstreamTest {
         assertNull(b3CreateHull(coincident, 8, 8));
         assertNull(b3CreateHull(collinear, 8, 8));
         b3Vec3[] coplanar = {
-            new b3Vec3(), new b3Vec3(1, 0, 0), new b3Vec3(0, 1, 0),
-            new b3Vec3(1, 1, 0), new b3Vec3(2, 0.5f, 0),
-            new b3Vec3(0.5f, 2, 0)
+                new b3Vec3(), new b3Vec3(1, 0, 0), new b3Vec3(0, 1, 0),
+                new b3Vec3(1, 1, 0), new b3Vec3(2, 0.5f, 0),
+                new b3Vec3(0.5f, 2, 0)
         };
         assertNull(b3CreateHull(coplanar, 6, 8));
     }
@@ -267,10 +294,10 @@ final class HullUpstreamTest {
             }
             float angle2 = 2.0f * B3_PI * random[1];
             float angle3 = 2.0f * B3_PI * random[2];
-            float sqrtOneMinus = (float)Math.sqrt(1.0f - random[0]);
-            float sqrt = (float)Math.sqrt(random[0]);
-            points[i] = new b3Vec3(sqrtOneMinus * (float)Math.sin(angle2),
-                sqrtOneMinus * (float)Math.cos(angle2), sqrt * (float)Math.sin(angle3));
+            float sqrtOneMinus = (float) Math.sqrt(1.0f - random[0]);
+            float sqrt = (float) Math.sqrt(random[0]);
+            points[i] = new b3Vec3(sqrtOneMinus * (float) Math.sin(angle2),
+                    sqrtOneMinus * (float) Math.cos(angle2), sqrt * (float) Math.sin(angle3));
         }
         return points;
     }
@@ -295,7 +322,7 @@ final class HullUpstreamTest {
     }
 
     private static void assertMatrix(b3Matrix3 expected, b3Matrix3 actual,
-                                     float tolerance) {
+            float tolerance) {
         assertVec(expected.cx, actual.cx, tolerance);
         assertVec(expected.cy, actual.cy, tolerance);
         assertVec(expected.cz, actual.cz, tolerance);

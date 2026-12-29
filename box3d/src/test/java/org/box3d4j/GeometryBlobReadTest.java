@@ -1,15 +1,34 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3CloneHull;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateGrid;
+import static org.box3d4j.B3.b3CreateGridMesh;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3Hash64NonZero;
+import static org.box3d4j.B3.b3HashHullData;
+import static org.box3d4j.B3.b3IsValidHull;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3SerializeHull;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.function.Function;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class GeometryBlobReadTest {
     @Test
@@ -23,7 +42,8 @@ final class GeometryBlobReadTest {
             b3BodyId body = b3CreateBody(world, b3DefaultBodyDef());
             b3HullData rejected = new b3HullData(source);
             rejected.version = 0;
-            assertThrows(IllegalArgumentException.class, () -> b3CreateHullShape(body, b3DefaultShapeDef(), rejected));
+            assertThrows(IllegalArgumentException.class,
+                    () -> b3CreateHullShape(body, b3DefaultShapeDef(), rejected));
             assertEquals(0, B3WorldPort.getHullDatabaseSizeForTest(world));
             b3CreateHullShape(body, b3DefaultShapeDef(), source);
             b3CreateHullShape(body, b3DefaultShapeDef(), B3HullFormat.read(blob));
@@ -42,7 +62,8 @@ final class GeometryBlobReadTest {
         for (int i = 0; i < 20; i++) {
             fixture.getInt();
             fixture.position(fixture.position() + 4 + 4 * fixture.getInt(fixture.position()));
-            byte[] source = blob(fixture), original = source.clone();
+            byte[] source = blob(fixture);
+            byte[] original = source.clone();
             b3HullData hull = B3HullFormat.read(source);
             assertEquals(little(source).getLong(8), hull.hash);
             assertEquals(hull.hash, b3HashHullData(hull));
@@ -52,7 +73,7 @@ final class GeometryBlobReadTest {
             assertEquals(hull.soaVertexOffset, copy.soaVertexOffset);
             assertEquals(hull.soaNormalOffset, copy.soaNormalOffset);
             assertEquals(hull.edgeCosineOffset, copy.edgeCosineOffset);
-            Arrays.fill(source, (byte)0);
+            Arrays.fill(source, (byte) 0);
             assertArrayEquals(original, B3HullFormat.write(hull, false));
         }
         assertFalse(fixture.hasRemaining());
@@ -121,7 +142,8 @@ final class GeometryBlobReadTest {
         byte[] version = source.clone();
         little(version).putLong(0, 0);
         assertThrows(IllegalArgumentException.class, () -> reader.apply(version));
-        assertThrows(IllegalArgumentException.class, () -> reader.apply(Arrays.copyOf(source, source.length - 1)));
+        assertThrows(IllegalArgumentException.class,
+                () -> reader.apply(Arrays.copyOf(source, source.length - 1)));
     }
 
     private static void assertInvalid(byte[] source, int offset, int value, Function<byte[], ?> reader) {

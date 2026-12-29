@@ -1,20 +1,24 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3ShapeDistance;
+import static org.box3d4j.B3.b3TimeOfImpact;
+import static org.box3d4j.B3.b3_toiStateOverlapped;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class DistanceDiagnosticsTest {
     @Test
     void initiallyOverlappingSweepsReportTheCommonWorldPoint() {
         b3TOIInput input = new b3TOIInput();
-        input.proxyA = new b3ShapeProxy(new b3Vec3[] {new b3Vec3(2, 3, 4)}, 1, 1);
-        input.proxyB = new b3ShapeProxy(new b3Vec3[] {new b3Vec3(2, 3, 4)}, 1, 1);
+        input.proxyA = new b3ShapeProxy(new b3Vec3[] { new b3Vec3(2, 3, 4) }, 1, 1);
+        input.proxyB = new b3ShapeProxy(new b3Vec3[] { new b3Vec3(2, 3, 4) }, 1, 1);
         input.sweepA.c1 = new b3Vec3(100, 200, 300);
         input.sweepA.c2 = input.sweepA.c1.copy();
         input.sweepB = input.sweepA.copy();
@@ -40,12 +44,13 @@ final class DistanceDiagnosticsTest {
             input.proxyA = proxy(fixture);
             input.proxyB = proxy(fixture);
             input.transform = new b3Transform(vec(fixture),
-                new b3Quat(fixture.getFloat(), fixture.getFloat(), fixture.getFloat(), fixture.getFloat()));
+                    new b3Quat(fixture.getFloat(), fixture.getFloat(), fixture.getFloat(),
+                            fixture.getFloat()));
             input.useRadii = fixture.getInt() != 0;
             b3SimplexCache cache = cache(fixture);
             int capacity = fixture.getInt();
             b3DistanceOutput actual = b3ShapeDistance(input, cache,
-                capacity == 0 ? null : new b3Simplex[capacity], capacity);
+                    capacity == 0 ? null : new b3Simplex[capacity], capacity);
             assertVec(vec(fixture), actual.pointA, sample, "pointA");
             assertVec(vec(fixture), actual.pointB, sample, "pointB");
             assertVec(vec(fixture), actual.normal, sample, "normal");
@@ -65,7 +70,9 @@ final class DistanceDiagnosticsTest {
         int count = bytes.getInt();
         float radius = bytes.getFloat();
         b3Vec3[] points = new b3Vec3[count];
-        for (int i = 0; i < count; i++) points[i] = vec(bytes);
+        for (int i = 0; i < count; i++) {
+            points[i] = vec(bytes);
+        }
         return new b3ShapeProxy(points, count, radius);
     }
 
@@ -73,7 +80,10 @@ final class DistanceDiagnosticsTest {
         b3SimplexCache cache = new b3SimplexCache();
         cache.metric = bytes.getFloat();
         cache.count = bytes.getInt();
-        for (int i = 0; i < 4; i++) { cache.indexA[i] = bytes.getInt(); cache.indexB[i] = bytes.getInt(); }
+        for (int i = 0; i < 4; i++) {
+            cache.indexA[i] = bytes.getInt();
+            cache.indexB[i] = bytes.getInt();
+        }
         return cache;
     }
 
@@ -88,6 +98,7 @@ final class DistanceDiagnosticsTest {
     }
 
     private static void assertFloat(float expected, float actual, int sample, String field) {
-        assertEquals(Float.floatToRawIntBits(expected), Float.floatToRawIntBits(actual), field + " sample=" + sample);
+        assertEquals(Float.floatToRawIntBits(expected), Float.floatToRawIntBits(actual),
+                field + " sample=" + sample);
     }
 }

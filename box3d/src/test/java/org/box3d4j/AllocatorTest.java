@@ -1,7 +1,21 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Alloc;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3Free;
+import static org.box3d4j.B3.b3GetByteCount;
+import static org.box3d4j.B3.b3ResetAllocator;
+import static org.box3d4j.B3.b3SetAllocator;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -9,9 +23,8 @@ import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 
 final class AllocatorTest {
     @AfterEach
@@ -24,7 +37,7 @@ final class AllocatorTest {
     void allocationMatchesUpstreamSizeAndAlignmentContract() {
         AtomicInteger requestedSize = new AtomicInteger();
         AtomicInteger requestedAlignment = new AtomicInteger();
-        b3SetAllocator((size, alignment) -> {
+        b3SetAllocator((int size, int alignment) -> {
             requestedSize.set(size);
             requestedAlignment.set(alignment);
             return ByteBuffer.allocateDirect(size);
@@ -41,7 +54,7 @@ final class AllocatorTest {
     @Test
     void intFunctionAdapterReceivesRoundedSize() {
         AtomicInteger requestedSize = new AtomicInteger();
-        b3SetAllocator((java.util.function.IntFunction<ByteBuffer>) size -> {
+        b3SetAllocator((java.util.function.IntFunction<ByteBuffer>) (int size) -> {
             requestedSize.set(size);
             return ByteBuffer.allocateDirect(size);
         });
@@ -53,7 +66,7 @@ final class AllocatorTest {
     @Test
     void nativeNamedAllocatorAndFreeCallbacksAreBothInvoked() {
         java.util.concurrent.atomic.AtomicReference<ByteBuffer> released = new java.util.concurrent.atomic.AtomicReference<>();
-        b3AllocFcn allocFcn = (size, alignment) -> ByteBuffer.allocateDirect(size);
+        b3AllocFcn allocFcn = (int size, int alignment) -> ByteBuffer.allocateDirect(size);
         b3FreeFcn free = released::set;
         b3SetAllocator(allocFcn, free);
         ByteBuffer memory = b3Alloc(17);
@@ -79,7 +92,7 @@ final class AllocatorTest {
         AtomicInteger depth = new AtomicInteger();
         AllocationProbeComplete stop = new AllocationProbeComplete();
         try {
-            b3SetAllocator((size, alignment) -> {
+            b3SetAllocator((int size, int alignment) -> {
                 observed.add(b3GetByteCount() - baseline);
                 assertEquals(b3GetByteCount(), b3World_GetCounters(world).byteCount);
                 if (depth.getAndIncrement() == 0) {
@@ -98,7 +111,9 @@ final class AllocatorTest {
             assertSame(stop, assertThrows(AllocationProbeComplete.class, () -> b3Alloc(1 << 30)));
             observed.add(b3GetByteCount() - baseline);
             assertEquals(5, observed.size());
-            for (long actual : observed) assertEquals(expected.getLong(), actual);
+            for (long actual : observed) {
+                assertEquals(expected.getLong(), actual);
+            }
             assertFalse(expected.hasRemaining());
             assertEquals(baseline, b3GetByteCount());
         } finally {
@@ -111,7 +126,7 @@ final class AllocatorTest {
     @Test
     void roundedCapacityCannotOverflowTheJavaBufferLimit() {
         AtomicInteger calls = new AtomicInteger();
-        b3SetAllocator((size, alignment) -> {
+        b3SetAllocator((int size, int alignment) -> {
             calls.incrementAndGet();
             return ByteBuffer.allocate(1);
         });
@@ -122,7 +137,7 @@ final class AllocatorTest {
         assertEquals(0, calls.get());
         assertEquals(0, b3GetByteCount());
         AllocationProbeComplete stop = new AllocationProbeComplete();
-        b3SetAllocator((size, alignment) -> {
+        b3SetAllocator((int size, int alignment) -> {
             assertEquals(Integer.MAX_VALUE - 31, size);
             throw stop;
         });
@@ -138,11 +153,13 @@ final class AllocatorTest {
             expected = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
         int[] calls = new int[4];
-        long[] freeSize = {0};
-        b3SetAllocator((size, alignment) -> {
-            calls[0]++; calls[1] = size; calls[2] = alignment;
+        long[] freeSize = { 0 };
+        b3SetAllocator((int size, int alignment) -> {
+            calls[0]++;
+            calls[1] = size;
+            calls[2] = alignment;
             return ByteBuffer.allocateDirect(size + alignment - 1).alignedSlice(alignment);
-        }, (memory, size) -> {
+        }, (java.nio.ByteBuffer memory, long size) -> {
             calls[3]++;
             freeSize[0] = size;
         });
@@ -163,7 +180,9 @@ final class AllocatorTest {
                 assertEquals(expected.getLong(), freeSize[0], "rounded release size");
                 assertEquals(expected.getLong(), b3GetByteCount(), "requested bytes after release");
             } finally {
-                if (!released) b3Free(memory, request);
+                if (!released) {
+                    b3Free(memory, request);
+                }
             }
         }
         assertFalse(expected.hasRemaining());
@@ -183,7 +202,9 @@ final class AllocatorTest {
             }
             assertEquals(257L * 258 / 2, b3GetByteCount());
         } finally {
-            for (int i = 0; i < buffers.length; i++) b3Free(buffers[i], i + 1);
+            for (int i = 0; i < buffers.length; i++) {
+                b3Free(buffers[i], i + 1);
+            }
         }
     }
 

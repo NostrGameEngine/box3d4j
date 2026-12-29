@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Solid capsule primitive. */
+/**
+ * Solid capsule primitive.
+ */
 public class b3Capsule {
     public b3Vec3 center1 = new b3Vec3();
     public b3Vec3 center2 = new b3Vec3();

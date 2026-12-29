@@ -1,19 +1,82 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.B3_IS_NULL;
+import static org.box3d4j.B3.b3Body_GetType;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHull;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateRecording;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultQueryFilter;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3DestroyRecording;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3LoadRecordingFromFile;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3RecPlayer_Create;
+import static org.box3d4j.B3.b3RecPlayer_Destroy;
+import static org.box3d4j.B3.b3RecPlayer_GetBodyCount;
+import static org.box3d4j.B3.b3RecPlayer_GetBodyId;
+import static org.box3d4j.B3.b3RecPlayer_GetDivergeFrame;
+import static org.box3d4j.B3.b3RecPlayer_GetFrame;
+import static org.box3d4j.B3.b3RecPlayer_GetFrameQuery;
+import static org.box3d4j.B3.b3RecPlayer_GetFrameQueryCount;
+import static org.box3d4j.B3.b3RecPlayer_GetInfo;
+import static org.box3d4j.B3.b3RecPlayer_GetKeyframeBudget;
+import static org.box3d4j.B3.b3RecPlayer_GetKeyframeBytes;
+import static org.box3d4j.B3.b3RecPlayer_GetKeyframeInterval;
+import static org.box3d4j.B3.b3RecPlayer_GetKeyframeMinInterval;
+import static org.box3d4j.B3.b3RecPlayer_HasDiverged;
+import static org.box3d4j.B3.b3RecPlayer_IsAtEnd;
+import static org.box3d4j.B3.b3RecPlayer_SeekFrame;
+import static org.box3d4j.B3.b3RecPlayer_SetKeyframePolicy;
+import static org.box3d4j.B3.b3RecPlayer_StepFrame;
+import static org.box3d4j.B3.b3Recording_GetData;
+import static org.box3d4j.B3.b3SaveRecordingToFile;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3ValidateReplay;
+import static org.box3d4j.B3.b3World_CastMover;
+import static org.box3d4j.B3.b3World_CastRay;
+import static org.box3d4j.B3.b3World_CastRayClosest;
+import static org.box3d4j.B3.b3World_CastShape;
+import static org.box3d4j.B3.b3World_CollideMover;
+import static org.box3d4j.B3.b3World_OverlapAABB;
+import static org.box3d4j.B3.b3World_OverlapShape;
+import static org.box3d4j.B3.b3World_SetGravity;
+import static org.box3d4j.B3.b3World_StartRecording;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3World_StopRecording;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_recQueryCastRay;
+import static org.box3d4j.B3.b3_recQueryOverlapAABB;
+import static org.box3d4j.B3.b3_staticBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct translations of the non-player recording cases in upstream test_recording.c. */
+/**
+ * Direct translations of the non-player recording cases in upstream test_recording.c.
+ */
 final class RecordingUpstreamTest {
-    /** Direct port of upstream RecordingTest / SphereRoundTrip. */
-    @Test void sphereRoundTripValidates() {
+    /**
+     * Direct port of upstream RecordingTest / SphereRoundTrip.
+     */
+    @Test
+    void sphereRoundTripValidates() {
         b3Recording recording = b3CreateRecording(0);
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
@@ -24,7 +87,7 @@ final class RecordingUpstreamTest {
             groundDef.type = b3_staticBody;
             b3BodyId ground = b3CreateBody(world, groundDef);
             b3CreateHullShape(ground, b3DefaultShapeDef(),
-                b3MakeBoxHull(50.0f, 1.0f, 50.0f).base);
+                    b3MakeBoxHull(50.0f, 1.0f, 50.0f).base);
 
             b3BodyDef bodyDef = b3DefaultBodyDef();
             bodyDef.type = b3_dynamicBody;
@@ -33,7 +96,7 @@ final class RecordingUpstreamTest {
             b3ShapeDef sphereDef = b3DefaultShapeDef();
             sphereDef.density = 1.0f;
             b3CreateSphereShape(body, sphereDef,
-                new b3Sphere(new b3Vec3(), 0.5f));
+                    new b3Sphere(new b3Vec3(), 0.5f));
 
             for (int i = 0; i < 30; ++i) {
                 b3World_Step(world, 1.0f / 60.0f, 4);
@@ -48,13 +111,16 @@ final class RecordingUpstreamTest {
         }
     }
 
-    /** Direct port of upstream RecordingTest / HullDedup. */
-    @Test void sharedHullUsesOneRegistryEntry() {
+    /**
+     * Direct port of upstream RecordingTest / HullDedup.
+     */
+    @Test
+    void sharedHullUsesOneRegistryEntry() {
         b3Vec3[] points = {
-            new b3Vec3(-1.0f, -1.0f, -1.0f), new b3Vec3(1.0f, -1.0f, -1.0f),
-            new b3Vec3(1.0f, 1.0f, -1.0f), new b3Vec3(-1.0f, 1.0f, -1.0f),
-            new b3Vec3(-1.0f, -1.0f, 1.0f), new b3Vec3(1.0f, -1.0f, 1.0f),
-            new b3Vec3(1.0f, 1.0f, 1.0f), new b3Vec3(-1.0f, 1.0f, 1.0f)
+                new b3Vec3(-1.0f, -1.0f, -1.0f), new b3Vec3(1.0f, -1.0f, -1.0f),
+                new b3Vec3(1.0f, 1.0f, -1.0f), new b3Vec3(-1.0f, 1.0f, -1.0f),
+                new b3Vec3(-1.0f, -1.0f, 1.0f), new b3Vec3(1.0f, -1.0f, 1.0f),
+                new b3Vec3(1.0f, 1.0f, 1.0f), new b3Vec3(-1.0f, 1.0f, 1.0f)
         };
         b3HullData hull = b3CreateHull(points, points.length, points.length);
         assertNotNull(hull);
@@ -90,8 +156,11 @@ final class RecordingUpstreamTest {
         }
     }
 
-    /** Direct port of upstream RecordingTest / MidStreamNoContacts. */
-    @Test void midStreamSnapshotWithoutContactsValidates() {
+    /**
+     * Direct port of upstream RecordingTest / MidStreamNoContacts.
+     */
+    @Test
+    void midStreamSnapshotWithoutContactsValidates() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         b3Recording recording = b3CreateRecording(0);
         try {
@@ -124,8 +193,11 @@ final class RecordingUpstreamTest {
         }
     }
 
-    /** Direct port of upstream RecordingTest / MidStreamContacts. */
-    @Test void settledMidStreamContactSnapshotValidates() {
+    /**
+     * Direct port of upstream RecordingTest / MidStreamContacts.
+     */
+    @Test
+    void settledMidStreamContactSnapshotValidates() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         b3Recording recording = b3CreateRecording(0);
         try {
@@ -135,7 +207,7 @@ final class RecordingUpstreamTest {
             groundDef.type = b3_staticBody;
             b3BodyId ground = b3CreateBody(world, groundDef);
             b3CreateHullShape(ground, b3DefaultShapeDef(),
-                b3MakeBoxHull(50.0f, 1.0f, 50.0f).base);
+                    b3MakeBoxHull(50.0f, 1.0f, 50.0f).base);
 
             b3ShapeDef dynamicShape = b3DefaultShapeDef();
             dynamicShape.density = 1.0f;
@@ -145,7 +217,7 @@ final class RecordingUpstreamTest {
                 bodyDef.position = new b3Pos(i * 2.0f - 2.0f, 5.0f, 0.0f);
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateHullShape(body, dynamicShape,
-                    b3MakeBoxHull(0.5f, 0.5f, 0.5f).base);
+                        b3MakeBoxHull(0.5f, 0.5f, 0.5f).base);
             }
             for (int i = 0; i < 60; ++i) {
                 b3World_Step(world, 1.0f / 60.0f, 4);
@@ -165,13 +237,16 @@ final class RecordingUpstreamTest {
         }
     }
 
-    /** Direct port of upstream RecordingTest / SeekWithHull. */
-    @Test void customHullRecordingSeeksToMiddleAndZero() {
+    /**
+     * Direct port of upstream RecordingTest / SeekWithHull.
+     */
+    @Test
+    void customHullRecordingSeeksToMiddleAndZero() {
         b3Vec3[] points = {
-            new b3Vec3(-1.0f, -1.0f, -1.0f), new b3Vec3(1.0f, -1.0f, -1.0f),
-            new b3Vec3(1.0f, 1.0f, -1.0f), new b3Vec3(-1.0f, 1.0f, -1.0f),
-            new b3Vec3(-1.0f, -1.0f, 1.0f), new b3Vec3(1.0f, -1.0f, 1.0f),
-            new b3Vec3(1.0f, 1.0f, 1.0f), new b3Vec3(-1.0f, 1.0f, 1.0f)
+                new b3Vec3(-1.0f, -1.0f, -1.0f), new b3Vec3(1.0f, -1.0f, -1.0f),
+                new b3Vec3(1.0f, 1.0f, -1.0f), new b3Vec3(-1.0f, 1.0f, -1.0f),
+                new b3Vec3(-1.0f, -1.0f, 1.0f), new b3Vec3(1.0f, -1.0f, 1.0f),
+                new b3Vec3(1.0f, 1.0f, 1.0f), new b3Vec3(-1.0f, 1.0f, 1.0f)
         };
         b3HullData hull = b3CreateHull(points, points.length, points.length);
         assertNotNull(hull);
@@ -186,7 +261,7 @@ final class RecordingUpstreamTest {
             groundDef.type = b3_staticBody;
             b3BodyId ground = b3CreateBody(world, groundDef);
             b3CreateHullShape(ground, b3DefaultShapeDef(),
-                b3MakeBoxHull(20.0f, 1.0f, 20.0f).base);
+                    b3MakeBoxHull(20.0f, 1.0f, 20.0f).base);
 
             b3ShapeDef shapeDef = b3DefaultShapeDef();
             shapeDef.density = 1.0f;
@@ -218,15 +293,20 @@ final class RecordingUpstreamTest {
             b3RecPlayer_SeekFrame(player, 0);
             assertEquals(0, b3RecPlayer_GetFrame(player));
         } finally {
-            if (player != null) b3RecPlayer_Destroy(player);
+            if (player != null) {
+                b3RecPlayer_Destroy(player);
+            }
             b3DestroyWorld(world);
             b3DestroyRecording(recording);
             b3DestroyHull(hull);
         }
     }
 
-    /** Direct port of upstream RecordingTest / PlayerAccessors. */
-    @Test void populatedSeedPlayerAccessorsAndPolicyMatchUpstream() {
+    /**
+     * Direct port of upstream RecordingTest / PlayerAccessors.
+     */
+    @Test
+    void populatedSeedPlayerAccessorsAndPolicyMatchUpstream() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         b3Recording recording = b3CreateRecording(0);
         b3RecPlayer player = null;
@@ -237,7 +317,7 @@ final class RecordingUpstreamTest {
             groundDef.type = b3_staticBody;
             b3BodyId ground = b3CreateBody(world, groundDef);
             b3CreateHullShape(ground, b3DefaultShapeDef(),
-                b3MakeBoxHull(20.0f, 1.0f, 20.0f).base);
+                    b3MakeBoxHull(20.0f, 1.0f, 20.0f).base);
 
             int dynamicCount = 4;
             b3ShapeDef boxShape = b3DefaultShapeDef();
@@ -248,7 +328,7 @@ final class RecordingUpstreamTest {
                 bodyDef.position = new b3Pos(0.0f, 2.0f + i * 1.5f, 0.0f);
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateHullShape(body, boxShape,
-                    b3MakeBoxHull(0.5f, 0.5f, 0.5f).base);
+                        b3MakeBoxHull(0.5f, 0.5f, 0.5f).base);
             }
 
             for (int i = 0; i < 10; ++i) {
@@ -302,14 +382,19 @@ final class RecordingUpstreamTest {
             assertEquals(256L * 1024L * 1024L, b3RecPlayer_GetKeyframeBudget(player));
             assertEquals(0, b3RecPlayer_GetKeyframeBytes(player));
         } finally {
-            if (player != null) b3RecPlayer_Destroy(player);
+            if (player != null) {
+                b3RecPlayer_Destroy(player);
+            }
             b3DestroyWorld(world);
             b3DestroyRecording(recording);
         }
     }
 
-    /** Direct port of upstream RecordingTest / QueryReplay. */
-    @Test void allSevenRecordedQueriesReplayAtMidFrame() {
+    /**
+     * Direct port of upstream RecordingTest / QueryReplay.
+     */
+    @Test
+    void allSevenRecordedQueriesReplayAtMidFrame() {
         b3Recording recording = b3CreateRecording(0);
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         b3RecPlayer player = null;
@@ -319,7 +404,7 @@ final class RecordingUpstreamTest {
             groundDef.type = b3_staticBody;
             b3BodyId ground = b3CreateBody(world, groundDef);
             b3CreateHullShape(ground, b3DefaultShapeDef(),
-                b3MakeBoxHull(20.0f, 1.0f, 20.0f).base);
+                    b3MakeBoxHull(20.0f, 1.0f, 20.0f).base);
 
             for (int i = 0; i < 4; ++i) {
                 b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -329,7 +414,7 @@ final class RecordingUpstreamTest {
                 b3ShapeDef sphereDef = b3DefaultShapeDef();
                 sphereDef.density = 1.0f;
                 b3CreateSphereShape(body, sphereDef,
-                    new b3Sphere(new b3Vec3(), 0.5f));
+                        new b3Sphere(new b3Vec3(), 0.5f));
             }
 
             b3World_StartRecording(world, recording);
@@ -339,28 +424,31 @@ final class RecordingUpstreamTest {
                 b3Pos origin = new b3Pos(0.0f, 6.0f, 0.0f);
                 b3Vec3 translation = new b3Vec3(0.0f, -8.0f, 0.0f);
                 b3AABB aabb = new b3AABB(
-                    new b3Vec3(-5.0f, -1.0f, -5.0f),
-                    new b3Vec3(5.0f, 6.0f, 5.0f));
+                        new b3Vec3(-5.0f, -1.0f, -5.0f),
+                        new b3Vec3(5.0f, 6.0f, 5.0f));
                 b3ShapeProxy proxy = new b3ShapeProxy(
-                    new b3Vec3[]{new b3Vec3()}, 1, 0.5f);
+                        new b3Vec3[] { new b3Vec3() }, 1, 0.5f);
                 b3Capsule mover = new b3Capsule(
-                    new b3Vec3(), new b3Vec3(0.0f, 1.0f, 0.0f), 0.3f);
+                        new b3Vec3(), new b3Vec3(0.0f, 1.0f, 0.0f), 0.3f);
 
                 b3World_OverlapAABB(world, aabb, filter,
-                    (shapeId, context) -> true, null);
+                        (b3ShapeId shapeId, Object context) -> true, null);
                 b3World_OverlapShape(world, origin, proxy, filter,
-                    (shapeId, context) -> true, null);
+                        (b3ShapeId shapeId, Object context) -> true, null);
                 b3World_CastRay(world, origin, translation, filter,
-                    (shapeId, point, normal, fraction, material, triangleIndex,
-                     childIndex, context) -> fraction, null);
+                        (b3ShapeId shapeId, b3Pos point, b3Vec3 normal, float fraction, long material,
+                                int triangleIndex, int childIndex, Object context) -> fraction,
+                        null);
                 b3World_CastRayClosest(world, origin, translation, filter);
                 b3World_CastShape(world, origin, proxy, translation, filter,
-                    (shapeId, point, normal, fraction, material, triangleIndex,
-                     childIndex, context) -> fraction, null);
+                        (b3ShapeId shapeId, b3Pos point, b3Vec3 normal, float fraction, long material,
+                                int triangleIndex, int childIndex, Object context) -> fraction,
+                        null);
                 b3World_CastMover(world, origin, mover, translation, filter,
-                    (shapeId, context) -> true, null);
+                        (b3ShapeId shapeId, Object context) -> true, null);
                 b3World_CollideMover(world, origin, mover, filter,
-                    (shapeId, planes, planeCount, context) -> true, null);
+                        (b3ShapeId shapeId, b3PlaneResult[] planes, int planeCount, Object context) -> true,
+                        null);
                 b3World_Step(world, 1.0f / 60.0f, 4);
             }
             b3World_StopRecording(world);
@@ -373,7 +461,7 @@ final class RecordingUpstreamTest {
             assertFalse(b3RecPlayer_HasDiverged(player));
             assertEquals(7, b3RecPlayer_GetFrameQueryCount(player));
             assertEquals(b3_recQueryOverlapAABB,
-                b3RecPlayer_GetFrameQuery(player, 0).type);
+                    b3RecPlayer_GetFrameQuery(player, 0).type);
 
             boolean sawCastRay = false;
             for (int i = 0; i < b3RecPlayer_GetFrameQueryCount(player); ++i) {
@@ -385,14 +473,19 @@ final class RecordingUpstreamTest {
             }
             assertTrue(sawCastRay);
         } finally {
-            if (player != null) b3RecPlayer_Destroy(player);
+            if (player != null) {
+                b3RecPlayer_Destroy(player);
+            }
             b3DestroyWorld(world);
             b3DestroyRecording(recording);
         }
     }
 
-    /** Direct port of upstream RecordingTest / TaggedQuery. */
-    @Test void taggedQueriesSurviveFileRoundTrip() throws Exception {
+    /**
+     * Direct port of upstream RecordingTest / TaggedQuery.
+     */
+    @Test
+    void taggedQueriesSurviveFileRoundTrip() throws Exception {
         Path file = Files.createTempFile("box3d4j-tagged-query", ".b3rec");
         b3Recording recording = b3CreateRecording(0);
         b3Recording loaded = null;
@@ -403,7 +496,7 @@ final class RecordingUpstreamTest {
             groundDef.type = b3_staticBody;
             b3BodyId ground = b3CreateBody(world, groundDef);
             b3CreateHullShape(ground, b3DefaultShapeDef(),
-                b3MakeBoxHull(20.0f, 1.0f, 20.0f).base);
+                    b3MakeBoxHull(20.0f, 1.0f, 20.0f).base);
             b3World_StartRecording(world, recording);
 
             b3QueryFilter bullet53 = b3DefaultQueryFilter();
@@ -423,16 +516,18 @@ final class RecordingUpstreamTest {
                 b3Pos origin = new b3Pos(0.0f, 6.0f, 0.0f);
                 b3Vec3 translation = new b3Vec3(0.0f, -8.0f, 0.0f);
                 b3AABB aabb = new b3AABB(
-                    new b3Vec3(-5.0f, -1.0f, -5.0f),
-                    new b3Vec3(5.0f, 6.0f, 5.0f));
+                        new b3Vec3(-5.0f, -1.0f, -5.0f),
+                        new b3Vec3(5.0f, 6.0f, 5.0f));
                 b3World_CastRay(world, origin, translation, bullet53,
-                    (shapeId, point, normal, fraction, material, triangleIndex,
-                     childIndex, context) -> fraction, null);
+                        (b3ShapeId shapeId, b3Pos point, b3Vec3 normal, float fraction, long material,
+                                int triangleIndex, int childIndex, Object context) -> fraction,
+                        null);
                 b3World_CastRay(world, origin, translation, bullet54,
-                    (shapeId, point, normal, fraction, material, triangleIndex,
-                     childIndex, context) -> fraction, null);
+                        (b3ShapeId shapeId, b3Pos point, b3Vec3 normal, float fraction, long material,
+                                int triangleIndex, int childIndex, Object context) -> fraction,
+                        null);
                 b3World_OverlapAABB(world, aabb, untagged,
-                    (shapeId, context) -> true, null);
+                        (b3ShapeId shapeId, Object context) -> true, null);
                 b3World_Step(world, 1.0f / 60.0f, 4);
             }
             b3World_StopRecording(world);
@@ -471,8 +566,12 @@ final class RecordingUpstreamTest {
             }
             assertTrue(saw53 && saw54 && sawUntagged);
         } finally {
-            if (player != null) b3RecPlayer_Destroy(player);
-            if (loaded != null) b3DestroyRecording(loaded);
+            if (player != null) {
+                b3RecPlayer_Destroy(player);
+            }
+            if (loaded != null) {
+                b3DestroyRecording(loaded);
+            }
             b3DestroyWorld(world);
             b3DestroyRecording(recording);
             Files.deleteIfExists(file);

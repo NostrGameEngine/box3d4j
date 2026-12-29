@@ -1,15 +1,23 @@
 package org.box3d4j.samples;
 
-/** Direct live/headless port of Collision / Capsule Cast Ray. */
+/**
+ * Direct live/headless port of Collision / Capsule Cast Ray.
+ */
 public final class CapsuleCastRay {
-    private CapsuleCastRay() { }
-    public static SampleScene createScene() { return createScene(null); }
+    private CapsuleCastRay() {
+    }
+
+    public static SampleScene createScene() {
+        return createScene(null);
+    }
+
     public static SampleScene createScene(WorldDebugHooks hooks) {
         return CollisionQuerySampleSupport.createScene(
-            CollisionQuerySampleSupport.Kind.CAPSULE_CAST_RAY, hooks);
+                CollisionQuerySampleSupport.Kind.CAPSULE_CAST_RAY, hooks);
     }
+
     public static SampleResult run(int steps) {
         return CollisionQuerySampleSupport.run(
-            CollisionQuerySampleSupport.Kind.CAPSULE_CAST_RAY, steps);
+                CollisionQuerySampleSupport.Kind.CAPSULE_CAST_RAY, steps);
     }
 }

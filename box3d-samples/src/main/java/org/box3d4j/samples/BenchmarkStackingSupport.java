@@ -1,19 +1,57 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3ComputeCosSin;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHull;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateSphericalJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSphericalJointDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeCubeHull;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3World_EnableSleeping;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_staticBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3CosSin;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3SphericalJointDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-/** Shared direct implementation of the deterministic stacking benchmark fixtures. */
+/**
+ * Shared direct implementation of the deterministic stacking benchmark fixtures.
+ */
 final class BenchmarkStackingSupport {
-    enum Kind { LARGE_PYRAMID, WIDE_PYRAMID, MANY_PYRAMIDS, JOINT_GRID, FALLING_BOXES, CANDY_CUPS }
+    enum Kind {
+        LARGE_PYRAMID, WIDE_PYRAMID, MANY_PYRAMIDS, JOINT_GRID, FALLING_BOXES, CANDY_CUPS
+    }
 
     private BenchmarkStackingSupport() {
     }
 
     static SampleScene createScene(Kind kind, WorldDebugHooks hooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (hooks != null) hooks.applyTo(worldDef);
+        if (hooks != null) {
+            hooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         Build build;
         switch (kind) {
@@ -40,16 +78,18 @@ final class BenchmarkStackingSupport {
                 throw new IllegalArgumentException("unsupported benchmark " + kind);
         }
         SampleOverlay overlay = kind == Kind.JOINT_GRID
-            ? SampleOverlaySupport.axes(
-                new b3WorldTransform(new b3Pos(0.0f, 0.1f, 0.0f), b3Quat_identity), 4.0f)
-            : SampleOverlay.EMPTY;
+                ? SampleOverlaySupport.axes(
+                        new b3WorldTransform(new b3Pos(0.0f, 0.1f, 0.0f), b3Quat_identity), 4.0f)
+                : SampleOverlay.EMPTY;
         return new SampleScene(name(kind), world, build.focus, null, null,
-            java.util.List.of(), true, build.closeHook, overlay);
+                java.util.List.of(), true, build.closeHook, overlay);
     }
 
     static SampleResult run(Kind kind, int steps) {
         try (SampleScene scene = createScene(kind, null)) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -70,7 +110,7 @@ final class BenchmarkStackingSupport {
             float y = (2.0f * i + 1.0f) * shift;
             for (int j = i; j < baseCount; ++j) {
                 float x = (i + 1.0f) * shift + 2.0f * (j - i) * shift
-                    - h * baseCount;
+                        - h * baseCount;
                 bodyDef.position = new b3Pos(x, y, 0.0f);
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateHullShape(body, shapeDef, box.base);
@@ -122,7 +162,7 @@ final class BenchmarkStackingSupport {
         for (int i = 0; i < rows; ++i) {
             for (int j = 0; j < columns; ++j) {
                 float centerX = -groundExtent + j * (baseWidth + 2.0f * extent)
-                    + 2.0f * extent;
+                        + 2.0f * extent;
                 focus = addSmallPyramid(world, baseCount, extent, centerX, baseZ);
             }
             baseZ += deltaZ;
@@ -131,7 +171,7 @@ final class BenchmarkStackingSupport {
     }
 
     private static b3BodyId addSmallPyramid(b3WorldId world, int baseCount, float extent,
-                                             float centerX, float baseZ) {
+            float centerX, float baseZ) {
         b3BodyDef bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
         bodyDef.enableSleep = false;
@@ -143,7 +183,7 @@ final class BenchmarkStackingSupport {
             float y = (2.0f * i + 1.0f) * extent;
             for (int j = i; j < baseCount; ++j) {
                 float x = (i + 1.0f) * extent + 2.0f * (j - i) * extent
-                    + centerX - 0.5f;
+                        + centerX - 0.5f;
                 bodyDef.position = new b3Pos(x, y, baseZ);
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateHullShape(body, shapeDef, box.base);
@@ -204,7 +244,7 @@ final class BenchmarkStackingSupport {
             for (int j = 0; j < 8; ++j) {
                 for (int k = 0; k < 8; ++k) {
                     bodyDef.position = new b3Pos(-16.0f * a + 4.0f * a * j,
-                        4.0f * a * i + 5.0f * a, -16.0f * a + 4.0f * a * k);
+                            4.0f * a * i + 5.0f * a, -16.0f * a + 4.0f * a * k);
                     b3BodyId body = b3CreateBody(world, bodyDef);
                     b3CreateHullShape(body, shapeDef, box.base);
                     focus = body;
@@ -227,7 +267,7 @@ final class BenchmarkStackingSupport {
             for (int j = 0; j < m; ++j) {
                 for (int k = 0; k < m; ++k) {
                     bodyDef.position = new b3Pos(-10.0f + 2.5f * j,
-                        1.0f * i, -10.0f + 2.5f * k);
+                            1.0f * i, -10.0f + 2.5f * k);
                     b3BodyId body = b3CreateBody(world, bodyDef);
                     b3CreateHullShape(body, shapeDef, convex);
                     focus = body;
@@ -238,7 +278,7 @@ final class BenchmarkStackingSupport {
     }
 
     private static b3HullData createCandyCupHull(float radius1, float height1,
-                                                  float radius2, float height2) {
+            float radius2, float height2) {
         int sides = 8;
         b3Vec3[] points = new b3Vec3[2 * sides];
         float delta = 2.0f * B3_PI / sides;
@@ -246,9 +286,9 @@ final class BenchmarkStackingSupport {
         for (int i = 0; i < sides; ++i) {
             b3CosSin cs = b3ComputeCosSin(alpha);
             points[2 * i] = new b3Vec3(radius1 * cs.cosine, height1,
-                radius1 * cs.sine);
+                    radius1 * cs.sine);
             points[2 * i + 1] = new b3Vec3(radius2 * cs.cosine, height2,
-                radius2 * cs.sine);
+                    radius2 * cs.sine);
             alpha += delta;
         }
         return b3CreateHull(points, points.length, points.length);
@@ -260,19 +300,26 @@ final class BenchmarkStackingSupport {
         bodyDef.position = new b3Pos(0.0f, -1.0f, 0.0f);
         b3BodyId ground = b3CreateBody(world, bodyDef);
         b3CreateHullShape(ground, b3DefaultShapeDef(),
-            b3MakeBoxHull(extent, 1.0f, extent).base);
+                b3MakeBoxHull(extent, 1.0f, extent).base);
         return ground;
     }
 
     private static String name(Kind kind) {
         switch (kind) {
-            case LARGE_PYRAMID: return "benchmark-large-pyramid";
-            case WIDE_PYRAMID: return "benchmark-wide-pyramid";
-            case MANY_PYRAMIDS: return "benchmark-many-pyramids";
-            case JOINT_GRID: return "benchmark-joint-grid";
-            case FALLING_BOXES: return "benchmark-falling-boxes";
-            case CANDY_CUPS: return "benchmark-candy-cups";
-            default: throw new IllegalArgumentException("unsupported benchmark " + kind);
+            case LARGE_PYRAMID:
+                return "benchmark-large-pyramid";
+            case WIDE_PYRAMID:
+                return "benchmark-wide-pyramid";
+            case MANY_PYRAMIDS:
+                return "benchmark-many-pyramids";
+            case JOINT_GRID:
+                return "benchmark-joint-grid";
+            case FALLING_BOXES:
+                return "benchmark-falling-boxes";
+            case CANDY_CUPS:
+                return "benchmark-candy-cups";
+            default:
+                throw new IllegalArgumentException("unsupported benchmark " + kind);
         }
     }
 

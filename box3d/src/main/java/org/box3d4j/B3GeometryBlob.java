@@ -11,21 +11,29 @@ final class B3GeometryBlob {
     }
 
     static ByteBuffer open(byte[] source, long version, int headerBytes, int sizeOffset) {
-        if (source == null || source.length < headerBytes) throw new IllegalArgumentException("truncated geometry header");
+        if (source == null || source.length < headerBytes) {
+            throw new IllegalArgumentException("truncated geometry header");
+        }
         ByteBuffer bytes = ByteBuffer.wrap(source.clone()).order(ByteOrder.LITTLE_ENDIAN);
-        if (bytes.getLong(0) != version) throw new IllegalArgumentException("unsupported geometry format version");
-        if (bytes.getInt(sizeOffset) != source.length) throw new IllegalArgumentException("geometry byte count does not match its blob");
+        if (bytes.getLong(0) != version) {
+            throw new IllegalArgumentException("unsupported geometry format version");
+        }
+        if (bytes.getInt(sizeOffset) != source.length) {
+            throw new IllegalArgumentException("geometry byte count does not match its blob");
+        }
         long hash = bytes.getLong(8);
         bytes.putLong(8, 0);
         long computed = B3.b3Hash64NonZero(bytes.array(), source.length);
         bytes.putLong(8, hash);
-        if (hash != computed) throw new IllegalArgumentException("geometry content hash mismatch");
+        if (hash != computed) {
+            throw new IllegalArgumentException("geometry content hash mismatch");
+        }
         return bytes;
     }
 
     static void range(ByteBuffer bytes, int offset, int width, long count, int headerBytes) {
         if (offset < headerBytes || offset > bytes.limit() || (offset & 7) != 0 || count < 0 || width < 1
-            || count > (bytes.limit() - (long)offset) / width) {
+                || count > (bytes.limit() - (long) offset) / width) {
             throw new IllegalArgumentException("geometry array lies outside its blob");
         }
     }
@@ -36,7 +44,9 @@ final class B3GeometryBlob {
 
     static b3AABB bounds(ByteBuffer bytes, int offset) {
         b3AABB bounds = new b3AABB(vec(bytes, offset), vec(bytes, offset + 12));
-        if (!B3.b3IsValidAABB(bounds)) throw new IllegalArgumentException("invalid geometry bounds");
+        if (!B3.b3IsValidAABB(bounds)) {
+            throw new IllegalArgumentException("invalid geometry bounds");
+        }
         return bounds;
     }
 }

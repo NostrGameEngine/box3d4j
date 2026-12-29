@@ -1,12 +1,51 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Body_Disable;
+import static org.box3d4j.B3.b3Body_Enable;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetLocalPoint;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_SetAngularVelocity;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3Body_SetType;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreatePrismaticJoint;
+import static org.box3d4j.B3.b3CreateRevoluteJoint;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultPrismaticJointDef;
+import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3MakeTransformedBoxHull;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_kinematicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3PrismaticJointDef;
+import org.box3d4j.b3RevoluteJointDef;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct default-state setup port of Bodies / Body Type from {@code sample_bodies.cpp}. */
+/**
+ * Direct default-state setup port of Bodies / Body Type from {@code sample_bodies.cpp}.
+ */
 public final class BodyType {
     private BodyType() {
     }
@@ -17,11 +56,13 @@ public final class BodyType {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         b3BodyId ground = addGround(world, 20.0f);
-        int[] type = {b3_dynamicBody};
-        boolean[] enabled = {true};
+        int[] type = { b3_dynamicBody };
+        boolean[] enabled = { true };
 
         b3BodyDef bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
@@ -49,8 +90,8 @@ public final class BodyType {
         bodyDef.name = "platform";
         b3BodyId platform = b3CreateBody(world, bodyDef);
         b3BoxHull platformBox = b3MakeTransformedBoxHull(0.5f, 4.0f, 0.5f,
-            new b3Transform(new b3Vec3(4.0f, 0.0f, 0.0f),
-                b3MakeQuatFromAxisAngle(b3Vec3_axisZ, 0.5f * B3_PI)));
+                new b3Transform(new b3Vec3(4.0f, 0.0f, 0.0f),
+                        b3MakeQuatFromAxisAngle(b3Vec3_axisZ, 0.5f * B3_PI)));
         shapeDef = b3DefaultShapeDef();
         shapeDef.density = 2.0f;
         b3CreateHullShape(platform, shapeDef, platformBox.base);
@@ -114,7 +155,7 @@ public final class BodyType {
         shapeDef = b3DefaultShapeDef();
         shapeDef.density = 2.0f;
         b3CreateCapsuleShape(touchingBody, shapeDef,
-            new b3Capsule(new b3Vec3(), new b3Vec3(1.0f, 0.0f, 0.0f), 0.25f));
+                new b3Capsule(new b3Vec3(), new b3Vec3(1.0f, 0.0f, 0.0f), 0.25f));
 
         bodyDef = b3DefaultBodyDef();
         bodyDef.type = type[0];
@@ -126,10 +167,12 @@ public final class BodyType {
         shapeDef = b3DefaultShapeDef();
         shapeDef.density = 2.0f;
         b3CreateSphereShape(floatingBody, shapeDef,
-            new b3Sphere(new b3Vec3(0.0f, 0.5f, 0.0f), 0.25f));
+                new b3Sphere(new b3Vec3(0.0f, 0.5f, 0.0f), 0.25f));
         float speed = 3.0f;
-        SampleScene.StepHook stepHook = timeStep -> {
-            if (type[0] != b3_kinematicBody) return;
+        SampleScene.StepHook stepHook = (float timeStep) -> {
+            if (type[0] != b3_kinematicBody) {
+                return;
+            }
             b3Pos p = b3Body_GetPosition(platform);
             b3Vec3 v = b3Body_GetLinearVelocity(platform);
             if ((p.x < -14.0f && v.x < 0.0f) || (p.x > 6.0f && v.x > 0.0f)) {
@@ -138,22 +181,22 @@ public final class BodyType {
             }
         };
         SampleControl bodyType = SampleControl.choice("body-type", "Body Type",
-            new String[]{"Static", "Kinematic", "Dynamic"},
-            () -> type[0], choice -> {
-                type[0] = choice;
-                b3Body_SetType(platform, choice);
-                b3Body_SetType(secondAttachment, choice);
-                b3Body_SetType(secondPayload, choice);
-                b3Body_SetType(touchingBody, choice);
-                b3Body_SetType(floatingBody, choice);
-                if (choice == b3_kinematicBody) {
-                    b3Body_SetLinearVelocity(platform, new b3Vec3(-speed, 0.0f, 0.0f));
-                    b3Body_SetAngularVelocity(platform, new b3Vec3());
-                    b3Body_SetLinearVelocity(secondAttachment, new b3Vec3());
-                    b3Body_SetAngularVelocity(secondAttachment, new b3Vec3());
-                }
-            });
-        SampleControl enable = SampleControl.toggle("enable", "Enable", () -> enabled[0], value -> {
+                new String[] { "Static", "Kinematic", "Dynamic" },
+                () -> type[0], (int choice) -> {
+                    type[0] = choice;
+                    b3Body_SetType(platform, choice);
+                    b3Body_SetType(secondAttachment, choice);
+                    b3Body_SetType(secondPayload, choice);
+                    b3Body_SetType(touchingBody, choice);
+                    b3Body_SetType(floatingBody, choice);
+                    if (choice == b3_kinematicBody) {
+                        b3Body_SetLinearVelocity(platform, new b3Vec3(-speed, 0.0f, 0.0f));
+                        b3Body_SetAngularVelocity(platform, new b3Vec3());
+                        b3Body_SetLinearVelocity(secondAttachment, new b3Vec3());
+                        b3Body_SetAngularVelocity(secondAttachment, new b3Vec3());
+                    }
+                });
+        SampleControl enable = SampleControl.toggle("enable", "Enable", () -> enabled[0], (Boolean value) -> {
             enabled[0] = value;
             if (value) {
                 b3Body_Enable(attachment);
@@ -170,7 +213,9 @@ public final class BodyType {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

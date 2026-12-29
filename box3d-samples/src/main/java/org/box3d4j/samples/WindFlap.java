@@ -1,28 +1,66 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateFilterJoint;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateRevoluteJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultFilterJointDef;
+import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3MakeTransformedBoxHull;
+import static org.box3d4j.B3.b3RevoluteJoint_SetTargetAngle;
+import static org.box3d4j.B3.b3Shape_ApplyWind;
+import static org.box3d4j.B3.b3Sin;
+import static org.box3d4j.B3.b3Vec3_axisX;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3FilterJointDef;
+import org.box3d4j.b3JointId;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3RevoluteJointDef;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3ShapeId;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct articulated wing setup and post-step wind controller port of Shapes / Wind Flap. */
+/**
+ * Direct articulated wing setup and post-step wind controller port of Shapes / Wind Flap.
+ */
 public final class WindFlap {
     private WindFlap() {
     }
 
-    public static SampleScene createScene() { return createScene(null); }
+    public static SampleScene createScene() {
+        return createScene(null);
+    }
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 50.0f);
         float a = 0.4f;
         b3Capsule capsule = new b3Capsule(new b3Vec3(0.0f, 0.0f, -a),
-            new b3Vec3(0.0f, 0.0f, a), 0.25f * a);
+                new b3Vec3(0.0f, 0.0f, a), 0.25f * a);
         b3Transform transform = new b3Transform(new b3Vec3(),
-            b3MakeQuatFromAxisAngle(b3Vec3_axisX, 0.1f));
+                b3MakeQuatFromAxisAngle(b3Vec3_axisX, 0.1f));
         b3BoxHull box1 = b3MakeTransformedBoxHull(2.0f * a, 0.01f, a, transform);
         b3BoxHull box2 = b3MakeTransformedBoxHull(2.0f * a, 0.01f, a, transform);
         float y = 20.0f;
@@ -61,8 +99,8 @@ public final class WindFlap {
         filterDef.base.bodyIdA = wing1;
         filterDef.base.bodyIdB = wing2;
         b3CreateFilterJoint(world, filterDef);
-        float[] time = {0.0f};
-        SampleScene.StepHook afterStep = timeStep -> {
+        float[] time = { 0.0f };
+        SampleScene.StepHook afterStep = (float timeStep) -> {
             b3Shape_ApplyWind(shape1, b3Vec3_zero, 1.0f, 2.0f, 10.0f, false);
             b3Shape_ApplyWind(shape2, b3Vec3_zero, 1.0f, 2.0f, 10.0f, false);
             float angle = b3Sin(10.0f * time[0]);
@@ -75,13 +113,16 @@ public final class WindFlap {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static void addGround(b3WorldId world, float extent) {
-        b3BodyDef def = b3DefaultBodyDef(); def.name = "ground";
+        b3BodyDef def = b3DefaultBodyDef();
+        def.name = "ground";
         def.position = new b3Pos(0.0f, -1.0f, 0.0f);
         b3BodyId ground = b3CreateBody(world, def);
         b3CreateHullShape(ground, b3DefaultShapeDef(), b3MakeBoxHull(extent, 1.0f, extent).base);

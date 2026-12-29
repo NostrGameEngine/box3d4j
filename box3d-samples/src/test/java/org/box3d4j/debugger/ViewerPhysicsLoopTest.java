@@ -1,15 +1,19 @@
 package org.box3d4j.debugger;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class ViewerPhysicsLoopTest {
-    @Test void pollNeverWaitsForAnInFlightPhysicsBatch() throws Exception {
+    @Test
+    void pollNeverWaitsForAnInFlightPhysicsBatch() throws Exception {
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         try (ViewerPhysicsLoop loop = new ViewerPhysicsLoop()) {
@@ -22,18 +26,21 @@ final class ViewerPhysicsLoopTest {
             long start = System.nanoTime();
             assertNull(loop.poll());
             assertTrue(System.nanoTime() - start < TimeUnit.MILLISECONDS.toNanos(250),
-                "the jME thread must not join an unfinished physics tick");
+                    "the jME thread must not join an unfinished physics tick");
             release.countDown();
             ViewerPhysicsLoop.BatchResult result;
             do {
                 result = loop.poll();
-                if (result == null) Thread.yield();
+                if (result == null) {
+                    Thread.yield();
+                }
             } while (result == null);
             assertEquals(1, result.advancedSteps);
         }
     }
 
-    @Test void batchesRunOnTheDedicatedPhysicsThread() {
+    @Test
+    void batchesRunOnTheDedicatedPhysicsThread() {
         AtomicReference<String> threadName = new AtomicReference<>();
         try (ViewerPhysicsLoop loop = new ViewerPhysicsLoop()) {
             loop.submit(() -> {

@@ -1,10 +1,33 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Shape_GetBody;
+import static org.box3d4j.B3.b3World_GetSensorEvents;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_kinematicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3SensorBeginTouchEvent;
+import org.box3d4j.b3SensorEvents;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3ShapeId;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup and sensor-event behavior port of Events / Sensor Visit. */
+/**
+ * Direct setup and sensor-event behavior port of Events / Sensor Visit.
+ */
 public final class SensorVisit {
     private SensorVisit() {
     }
@@ -15,7 +38,9 @@ public final class SensorVisit {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
 
         b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -33,32 +58,36 @@ public final class SensorVisit {
         shapeDef.isSensor = true;
         shapeDef.enableSensorEvents = true;
         b3ShapeId sensor = b3CreateHullShape(sensorBody, shapeDef,
-            b3MakeBoxHull(2.0f, 2.0f, 2.0f).base);
+                b3MakeBoxHull(2.0f, 2.0f, 2.0f).base);
 
-        SampleScene.StepHook afterStep = timeStep -> {
+        SampleScene.StepHook afterStep = (float timeStep) -> {
             b3SensorEvents events = b3World_GetSensorEvents(world);
             for (int i = 0; i < events.beginCount; ++i) {
                 b3SensorBeginTouchEvent event = events.beginEvents[i];
                 if (sameShape(event.sensorShapeId, sensor)) {
                     b3BodyId body = b3Shape_GetBody(event.visitorShapeId);
-                    if (b3Body_IsValid(body)) b3DestroyBody(body);
+                    if (b3Body_IsValid(body)) {
+                        b3DestroyBody(body);
+                    }
                     break;
                 }
             }
         };
         return new SampleScene("sensor-visit", world, visitor, null, afterStep,
-            java.util.List.of());
+                java.util.List.of());
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static boolean sameShape(b3ShapeId a, b3ShapeId b) {
         return a != null && b != null && a.index1 == b.index1 && a.world0 == b.world0
-            && a.generation == b.generation;
+                && a.generation == b.generation;
     }
 }

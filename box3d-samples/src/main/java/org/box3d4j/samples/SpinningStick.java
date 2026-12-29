@@ -1,10 +1,25 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Continuous / Spinning Stick from {@code sample_continuous.cpp}. */
+/**
+ * Direct setup port of Continuous / Spinning Stick from {@code sample_continuous.cpp}.
+ */
 public final class SpinningStick {
     private SpinningStick() {
     }
@@ -15,7 +30,9 @@ public final class SpinningStick {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 10.0f);
 
@@ -30,7 +47,7 @@ public final class SpinningStick {
         bodyDef.position = new b3Pos(0.0f, 20.0f, 0.5f);
         bodyDef.linearVelocity = new b3Vec3(0.0f, -100.0f, 0.0f);
         bodyDef.angularVelocity = random.vector(new b3Vec3(-50.0f, -50.0f, -50.0f),
-            new b3Vec3(50.0f, 50.0f, 50.0f));
+                new b3Vec3(50.0f, 50.0f, 50.0f));
         b3BodyId stick = b3CreateBody(world, bodyDef);
         shapeDef.baseMaterial.rollingResistance = 0.1f;
         b3CreateHullShape(stick, shapeDef, b3MakeBoxHull(2.0f, 0.1f, 0.1f).base);
@@ -39,7 +56,9 @@ public final class SpinningStick {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

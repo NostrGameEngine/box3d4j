@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Optional initial capacities for world-owned data structures. */
+/**
+ * Optional initial capacities for world-owned data structures.
+ */
 public class b3Capacity {
     public int staticShapeCount;
     public int dynamicShapeCount;

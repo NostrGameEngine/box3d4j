@@ -7,7 +7,10 @@ public final class BenchmarkMeshDrop {
     private BenchmarkMeshDrop() {
     }
 
-    public static SampleScene createScene() { return createScene(null); }
+    public static SampleScene createScene() {
+        return createScene(null);
+    }
+
     public static SampleScene createScene(WorldDebugHooks hooks) {
         return CurrentBenchmarkSupport.create(CurrentBenchmarkSupport.Kind.MESH_DROP, hooks);
     }

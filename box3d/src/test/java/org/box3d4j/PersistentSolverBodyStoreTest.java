@@ -1,11 +1,11 @@
 package org.box3d4j;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.box3d4j.samples.SampleScene;
 import org.box3d4j.samples.TinyPyramid;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class PersistentSolverBodyStoreTest {
     @Test
@@ -16,12 +16,14 @@ final class PersistentSolverBodyStoreTest {
             assertEquals(simd, B3SolverDiagnostics.usedPersistentBodyStore(scene.worldId()));
 
             int firstGeneration = B3SolverDiagnostics.bodyStoreGeneration(scene.worldId());
-            if (simd) assertTrue(firstGeneration > 0);
+            if (simd) {
+                assertTrue(firstGeneration > 0);
+            }
 
             scene.step();
             assertEquals(firstGeneration,
-                B3SolverDiagnostics.bodyStoreGeneration(scene.worldId()),
-                "steady-state steps must reuse the primitive arrays");
+                    B3SolverDiagnostics.bodyStoreGeneration(scene.worldId()),
+                    "steady-state steps must reuse the primitive arrays");
         }
     }
 }

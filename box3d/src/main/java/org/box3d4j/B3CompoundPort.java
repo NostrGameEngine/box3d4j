@@ -1,17 +1,70 @@
 package org.box3d4j;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
-import java.util.Map;
+import static org.box3d4j.B3.B3_COMPOUND_VERSION;
+import static org.box3d4j.B3.B3_DYNAMIC_TREE_VERSION;
+import static org.box3d4j.B3.B3_HULL_VERSION;
+import static org.box3d4j.B3.B3_MAX_CHILD_SHAPES;
+import static org.box3d4j.B3.B3_MAX_COMPOUND_MESH_MATERIALS;
+import static org.box3d4j.B3.B3_MAX_SHAPE_CAST_POINTS;
+import static org.box3d4j.B3.B3_MESH_VERSION;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3CollideMoverAndCapsule;
+import static org.box3d4j.B3.b3CollideMoverAndHull;
+import static org.box3d4j.B3.b3CollideMoverAndMesh;
+import static org.box3d4j.B3.b3CollideMoverAndSphere;
+import static org.box3d4j.B3.b3CompareHullData;
+import static org.box3d4j.B3.b3ComputeCapsuleAABB;
+import static org.box3d4j.B3.b3ComputeHullAABB;
+import static org.box3d4j.B3.b3ComputeMeshAABB;
+import static org.box3d4j.B3.b3ComputeSphereAABB;
+import static org.box3d4j.B3.b3DynamicTree_BoxCast;
+import static org.box3d4j.B3.b3DynamicTree_Create;
+import static org.box3d4j.B3.b3DynamicTree_CreateProxy;
+import static org.box3d4j.B3.b3DynamicTree_Query;
+import static org.box3d4j.B3.b3DynamicTree_RayCast;
+import static org.box3d4j.B3.b3DynamicTree_Rebuild;
+import static org.box3d4j.B3.b3InvRotateVector;
+import static org.box3d4j.B3.b3InvTransformPoint;
+import static org.box3d4j.B3.b3InvertTransform;
+import static org.box3d4j.B3.b3MakeAABB;
+import static org.box3d4j.B3.b3MakeMatrixFromQuat;
+import static org.box3d4j.B3.b3Max;
+import static org.box3d4j.B3.b3Min;
+import static org.box3d4j.B3.b3MinInt;
+import static org.box3d4j.B3.b3MulMV;
+import static org.box3d4j.B3.b3OverlapCapsule;
+import static org.box3d4j.B3.b3OverlapHull;
+import static org.box3d4j.B3.b3OverlapMesh;
+import static org.box3d4j.B3.b3OverlapSphere;
+import static org.box3d4j.B3.b3RayCastCapsule;
+import static org.box3d4j.B3.b3RayCastHull;
+import static org.box3d4j.B3.b3RayCastMesh;
+import static org.box3d4j.B3.b3RayCastSphere;
+import static org.box3d4j.B3.b3RotateVector;
+import static org.box3d4j.B3.b3ShapeCastCapsule;
+import static org.box3d4j.B3.b3ShapeCastHull;
+import static org.box3d4j.B3.b3ShapeCastMesh;
+import static org.box3d4j.B3.b3ShapeCastSphere;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3TransformPoint;
+import static org.box3d4j.B3.b3Transform_identity;
+import static org.box3d4j.B3.b3_capsuleShape;
+import static org.box3d4j.B3.b3_hullShape;
+import static org.box3d4j.B3.b3_meshShape;
+import static org.box3d4j.B3.b3_sphereShape;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 
-import static org.box3d4j.B3.*;
-
-/** Direct translation of compound child ownership, sharing, material indexing, and tree construction. */
+/**
+ * Direct translation of compound child ownership, sharing, material indexing, and tree construction.
+ */
 final class B3CompoundPort {
     private B3CompoundPort() {
     }
@@ -31,7 +84,8 @@ final class B3CompoundPort {
         if (shapeCount <= 0 || shapeCount >= B3_MAX_CHILD_SHAPES) {
             throw new IllegalArgumentException("compound child count is out of range");
         }
-        b3DynamicTree tree = currentFormat ? B3PairedTree.create(shapeCount) : b3DynamicTree_Create(shapeCount);
+        b3DynamicTree tree = currentFormat ? B3PairedTree.create(shapeCount)
+                : b3DynamicTree_Create(shapeCount);
         List<b3SurfaceMaterial> materials = new ArrayList<>();
         b3CompoundCapsule[] capsules = new b3CompoundCapsule[def.capsuleCount];
         b3CompoundHull[] hulls = new b3CompoundHull[def.hullCount];
@@ -48,7 +102,7 @@ final class B3CompoundPort {
             instance.materialIndex = materialIndex(materials, source.material);
             capsules[i] = instance;
             b3DynamicTree_CreateProxy(tree, b3ComputeCapsuleAABB(source.capsule, b3Transform_identity),
-                -1L, childIndex++);
+                    -1L, childIndex++);
         }
         for (int i = 0; i < def.hullCount; ++i) {
             b3CompoundHullDef source = def.hulls[i];
@@ -63,12 +117,13 @@ final class B3CompoundPort {
             instance.materialIndex = materialIndex(materials, source.material);
             hulls[i] = instance;
             b3DynamicTree_CreateProxy(tree, b3ComputeHullAABB(source.hull, source.transform),
-                -1L, childIndex++);
+                    -1L, childIndex++);
         }
         for (int i = 0; i < def.meshCount; ++i) {
             b3CompoundMeshDef source = def.meshes[i];
-            if (source.materialCount <= 0 || source.materialCount > (currentFormat ? 256 : B3_MAX_COMPOUND_MESH_MATERIALS)
-                || source.meshData.materialCount != source.materialCount) {
+            if (source.materialCount <= 0
+                    || source.materialCount > (currentFormat ? 256 : B3_MAX_COMPOUND_MESH_MATERIALS)
+                    || source.meshData.materialCount != source.materialCount) {
                 throw new IllegalArgumentException("compound mesh material count must match its mesh");
             }
             int sharedIndex = findMesh(sharedMeshes, source.meshData, currentFormat);
@@ -81,13 +136,15 @@ final class B3CompoundPort {
             instance.transform = source.transform.copy();
             instance.scale = source.scale.copy();
             instance.materialCount = source.materialCount;
-            instance.materialIndices = new int[Math.max(B3_MAX_COMPOUND_MESH_MATERIALS, source.materialCount)];
+            instance.materialIndices = new int[Math.max(B3_MAX_COMPOUND_MESH_MATERIALS,
+                    source.materialCount)];
             for (int j = 0; j < source.materialCount; ++j) {
                 instance.materialIndices[j] = materialIndex(materials, source.materials[j]);
             }
             meshes[i] = instance;
-            b3DynamicTree_CreateProxy(tree, b3ComputeMeshAABB(source.meshData, source.transform, source.scale),
-                -1L, childIndex++);
+            b3DynamicTree_CreateProxy(tree,
+                    b3ComputeMeshAABB(source.meshData, source.transform, source.scale),
+                    -1L, childIndex++);
         }
         for (int i = 0; i < def.sphereCount; ++i) {
             b3CompoundSphereDef source = def.spheres[i];
@@ -96,7 +153,7 @@ final class B3CompoundPort {
             instance.materialIndex = materialIndex(materials, source.material);
             spheres[i] = instance;
             b3DynamicTree_CreateProxy(tree, b3ComputeSphereAABB(source.sphere, b3Transform_identity),
-                -1L, childIndex++);
+                    -1L, childIndex++);
         }
         b3DynamicTree_Rebuild(tree, true);
         tree.leafIndices = null;
@@ -135,12 +192,16 @@ final class B3CompoundPort {
         compound.hullCount = hulls.length;
         compound.sharedHullCount = sharedHulls.size();
         byteCount += hulls.length * 36;
-        for (b3HullData hull : sharedHulls) byteCount += hull.byteCount;
+        for (b3HullData hull : sharedHulls) {
+            byteCount += hull.byteCount;
+        }
         compound.meshOffset = byteCount;
         compound.meshCount = meshes.length;
         compound.sharedMeshCount = sharedMeshes.size();
         byteCount += meshes.length * 60;
-        for (b3MeshData mesh : sharedMeshes) byteCount += mesh.byteCount;
+        for (b3MeshData mesh : sharedMeshes) {
+            byteCount += mesh.byteCount;
+        }
         compound.sphereOffset = byteCount;
         compound.sphereCount = spheres.length;
         byteCount += spheres.length * 20;
@@ -155,7 +216,9 @@ final class B3CompoundPort {
     }
 
     static b3CompoundCapsule getCapsule(b3CompoundData compound, int index) {
-        if (index < 0 || index >= compound.capsuleCount) throw new IllegalArgumentException("invalid capsule index");
+        if (index < 0 || index >= compound.capsuleCount) {
+            throw new IllegalArgumentException("invalid capsule index");
+        }
         b3CompoundCapsule source = compound.capsules[index];
         b3CompoundCapsule result = new b3CompoundCapsule();
         result.capsule = copyCapsule(source.capsule);
@@ -165,7 +228,9 @@ final class B3CompoundPort {
     }
 
     static b3CompoundHull getHull(b3CompoundData compound, int index) {
-        if (index < 0 || index >= compound.hullCount) throw new IllegalArgumentException("invalid hull index");
+        if (index < 0 || index >= compound.hullCount) {
+            throw new IllegalArgumentException("invalid hull index");
+        }
         b3CompoundHull source = compound.hulls[index];
         b3CompoundHull result = new b3CompoundHull();
         result.hull = source.hull;
@@ -176,7 +241,9 @@ final class B3CompoundPort {
     }
 
     static b3CompoundMesh getMesh(b3CompoundData compound, int index) {
-        if (index < 0 || index >= compound.meshCount) throw new IllegalArgumentException("invalid mesh index");
+        if (index < 0 || index >= compound.meshCount) {
+            throw new IllegalArgumentException("invalid mesh index");
+        }
         b3CompoundMesh source = compound.meshes[index];
         b3CompoundMesh result = new b3CompoundMesh();
         result.meshData = source.meshData;
@@ -188,7 +255,9 @@ final class B3CompoundPort {
     }
 
     static b3CompoundSphere getSphere(b3CompoundData compound, int index) {
-        if (index < 0 || index >= compound.sphereCount) throw new IllegalArgumentException("invalid sphere index");
+        if (index < 0 || index >= compound.sphereCount) {
+            throw new IllegalArgumentException("invalid sphere index");
+        }
         b3CompoundSphere source = compound.spheres[index];
         b3CompoundSphere result = new b3CompoundSphere();
         result.sphere = copySphere(source.sphere);
@@ -240,148 +309,179 @@ final class B3CompoundPort {
     }
 
     static boolean overlapCompound(b3CompoundData shape, b3Transform shapeTransform, b3ShapeProxy proxy) {
-        if(proxy==null||proxy.count<=0||proxy.count>B3_MAX_SHAPE_CAST_POINTS
-            ||proxy.points==null||proxy.count>proxy.points.length)throw new IllegalArgumentException("invalid overlap proxy");
-        b3Vec3[] localPoints=new b3Vec3[proxy.count];
-        b3Transform inverse=b3InvertTransform(shapeTransform);
-        b3Matrix3 rotation=b3MakeMatrixFromQuat(inverse.q);
-        for(int i=0;i<proxy.count;++i)localPoints[i]=b3Add(b3MulMV(rotation,proxy.points[i]),inverse.p);
-        b3ShapeProxy localProxy=new b3ShapeProxy(localPoints,proxy.count,proxy.radius);
-        boolean[] overlap = {false};
+        if (proxy == null || proxy.count <= 0 || proxy.count > B3_MAX_SHAPE_CAST_POINTS
+                || proxy.points == null || proxy.count > proxy.points.length) {
+            throw new IllegalArgumentException("invalid overlap proxy");
+        }
+        b3Vec3[] localPoints = new b3Vec3[proxy.count];
+        b3Transform inverse = b3InvertTransform(shapeTransform);
+        b3Matrix3 rotation = b3MakeMatrixFromQuat(inverse.q);
+        for (int i = 0; i < proxy.count; ++i) {
+            localPoints[i] = b3Add(b3MulMV(rotation, proxy.points[i]), inverse.p);
+        }
+        b3ShapeProxy localProxy = new b3ShapeProxy(localPoints, proxy.count, proxy.radius);
+        boolean[] overlap = { false };
         b3AABB bounds = b3MakeAABB(localPoints, localProxy.count, localProxy.radius);
-        b3DynamicTree_Query(shape.tree, bounds, -1L, false, (proxyId,userData,context) -> {
-            int childIndex = (int)userData;
+        b3DynamicTree_Query(shape.tree, bounds, -1L, false, (int proxyId, long userData, Object context) -> {
+            int childIndex = (int) userData;
             b3ChildShape child = getChild(shape, childIndex);
             b3Transform transform = child.transform;
             boolean hit;
             switch (child.type) {
-                case b3_capsuleShape: hit = b3OverlapCapsule(child.capsule, transform, localProxy); break;
-                case b3_hullShape: hit = b3OverlapHull(child.hull, transform, localProxy); break;
-                case b3_meshShape: hit = b3OverlapMesh(child.mesh, transform, localProxy); break;
-                case b3_sphereShape: hit = b3OverlapSphere(child.sphere, transform, localProxy); break;
-                default: throw new IllegalStateException("invalid compound child type");
+                case b3_capsuleShape:
+                    hit = b3OverlapCapsule(child.capsule, transform, localProxy);
+                    break;
+                case b3_hullShape:
+                    hit = b3OverlapHull(child.hull, transform, localProxy);
+                    break;
+                case b3_meshShape:
+                    hit = b3OverlapMesh(child.mesh, transform, localProxy);
+                    break;
+                case b3_sphereShape:
+                    hit = b3OverlapSphere(child.sphere, transform, localProxy);
+                    break;
+                default:
+                    throw new IllegalStateException("invalid compound child type");
             }
-            if (hit) overlap[0] = true;
+            if (hit) {
+                overlap[0] = true;
+            }
             return !hit;
         }, null);
         return overlap[0];
     }
 
     static b3CastOutput rayCastCompound(b3CompoundData shape, b3RayCastInput input) {
-        b3CastOutput[] result = {new b3CastOutput()};
-        b3DynamicTree_RayCast(shape.tree, input, -1L, false, (treeInput,proxyId,userData,context) -> {
-            int childIndex = (int)userData;
-            b3ChildShape child = getChild(shape, childIndex);
-            b3RayCastInput local = new b3RayCastInput(
-                b3InvTransformPoint(child.transform, treeInput.origin),
-                b3InvRotateVector(child.transform.q, treeInput.translation), treeInput.maxFraction);
-            b3CastOutput output;
-            switch (child.type) {
-                case b3_capsuleShape:
-                    output = b3RayCastCapsule(child.capsule, local);
-                    output.materialIndex = child.materialIndices[0];
-                    break;
-                case b3_hullShape:
-                    output = b3RayCastHull(child.hull, local);
-                    output.materialIndex = child.materialIndices[0];
-                    break;
-                case b3_meshShape:
-                    output = b3RayCastMesh(child.mesh, local);
-                    output.materialIndex = child.materialIndices[
-                        b3MinInt(output.materialIndex, B3_MAX_COMPOUND_MESH_MATERIALS - 1)];
-                    break;
-                case b3_sphereShape:
-                    output = b3RayCastSphere(child.sphere, local);
-                    output.materialIndex = child.materialIndices[0];
-                    break;
-                default: throw new IllegalStateException("invalid compound child type");
-            }
-            if (output.hit) {
-                output.point = b3TransformPoint(child.transform, output.point);
-                output.normal = b3RotateVector(child.transform.q, output.normal);
-                output.childIndex = childIndex;
-                result[0] = output;
-                return output.fraction;
-            }
-            return treeInput.maxFraction;
-        }, null);
+        b3CastOutput[] result = { new b3CastOutput() };
+        b3DynamicTree_RayCast(shape.tree, input, -1L, false,
+                (b3RayCastInput treeInput, int proxyId, long userData, Object context) -> {
+                    int childIndex = (int) userData;
+                    b3ChildShape child = getChild(shape, childIndex);
+                    b3RayCastInput local = new b3RayCastInput(
+                            b3InvTransformPoint(child.transform, treeInput.origin),
+                            b3InvRotateVector(child.transform.q, treeInput.translation),
+                            treeInput.maxFraction);
+                    b3CastOutput output;
+                    switch (child.type) {
+                        case b3_capsuleShape:
+                            output = b3RayCastCapsule(child.capsule, local);
+                            output.materialIndex = child.materialIndices[0];
+                            break;
+                        case b3_hullShape:
+                            output = b3RayCastHull(child.hull, local);
+                            output.materialIndex = child.materialIndices[0];
+                            break;
+                        case b3_meshShape:
+                            output = b3RayCastMesh(child.mesh, local);
+                            output.materialIndex = child.materialIndices[b3MinInt(output.materialIndex,
+                                    B3_MAX_COMPOUND_MESH_MATERIALS - 1)];
+                            break;
+                        case b3_sphereShape:
+                            output = b3RayCastSphere(child.sphere, local);
+                            output.materialIndex = child.materialIndices[0];
+                            break;
+                        default:
+                            throw new IllegalStateException("invalid compound child type");
+                    }
+                    if (output.hit) {
+                        output.point = b3TransformPoint(child.transform, output.point);
+                        output.normal = b3RotateVector(child.transform.q, output.normal);
+                        output.childIndex = childIndex;
+                        result[0] = output;
+                        return output.fraction;
+                    }
+                    return treeInput.maxFraction;
+                }, null);
         return result[0];
     }
 
     static b3CastOutput shapeCastCompound(b3CompoundData shape, b3ShapeCastInput input) {
-        b3CastOutput[] result = {new b3CastOutput()};
-        if (input.proxy == null || input.proxy.count == 0) return result[0];
+        b3CastOutput[] result = { new b3CastOutput() };
+        if (input.proxy == null || input.proxy.count == 0) {
+            return result[0];
+        }
         b3AABB box = b3MakeAABB(input.proxy.points, input.proxy.count, input.proxy.radius);
         b3BoxCastInput treeInput = new b3BoxCastInput(box, input.translation, input.maxFraction);
-        b3DynamicTree_BoxCast(shape.tree, treeInput, -1L, false, (castInput,proxyId,userData,context) -> {
-            int childIndex = (int)userData;
-            b3ChildShape child = getChild(shape, childIndex);
-            int count = b3MinInt(input.proxy.count, B3_MAX_SHAPE_CAST_POINTS);
-            b3Vec3[] localPoints = new b3Vec3[count];
-            b3Transform inverse = b3InvertTransform(child.transform);
-            b3Matrix3 rotation = b3MakeMatrixFromQuat(inverse.q);
-            for (int i = 0; i < count; ++i) {
-                localPoints[i] = b3Add(b3MulMV(rotation, input.proxy.points[i]), inverse.p);
-            }
-            b3ShapeCastInput local = new b3ShapeCastInput();
-            local.proxy = new b3ShapeProxy(localPoints, count, input.proxy.radius);
-            local.translation = b3MulMV(rotation, input.translation);
-            local.maxFraction = castInput.maxFraction;
-            local.canEncroach = input.canEncroach;
-            b3CastOutput output;
-            switch (child.type) {
-                case b3_capsuleShape:
-                    output = b3ShapeCastCapsule(child.capsule, local);
-                    output.materialIndex = child.materialIndices[0];
-                    break;
-                case b3_hullShape:
-                    output = b3ShapeCastHull(child.hull, local);
-                    output.materialIndex = child.materialIndices[0];
-                    break;
-                case b3_meshShape:
-                    output = b3ShapeCastMesh(child.mesh, local);
-                    output.materialIndex = child.materialIndices[
-                        b3MinInt(output.materialIndex, B3_MAX_COMPOUND_MESH_MATERIALS - 1)];
-                    break;
-                case b3_sphereShape:
-                    output = b3ShapeCastSphere(child.sphere, local);
-                    output.materialIndex = child.materialIndices[0];
-                    break;
-                default: throw new IllegalStateException("invalid compound child type");
-            }
-            if (output.hit) {
-                output.point = b3TransformPoint(child.transform, output.point);
-                output.normal = b3RotateVector(child.transform.q, output.normal);
-                output.childIndex = childIndex;
-                result[0] = output;
-                return output.fraction;
-            }
-            return castInput.maxFraction;
-        }, null);
+        b3DynamicTree_BoxCast(shape.tree, treeInput, -1L, false,
+                (b3BoxCastInput castInput, int proxyId, long userData, Object context) -> {
+                    int childIndex = (int) userData;
+                    b3ChildShape child = getChild(shape, childIndex);
+                    int count = b3MinInt(input.proxy.count, B3_MAX_SHAPE_CAST_POINTS);
+                    b3Vec3[] localPoints = new b3Vec3[count];
+                    b3Transform inverse = b3InvertTransform(child.transform);
+                    b3Matrix3 rotation = b3MakeMatrixFromQuat(inverse.q);
+                    for (int i = 0; i < count; ++i) {
+                        localPoints[i] = b3Add(b3MulMV(rotation, input.proxy.points[i]), inverse.p);
+                    }
+                    b3ShapeCastInput local = new b3ShapeCastInput();
+                    local.proxy = new b3ShapeProxy(localPoints, count, input.proxy.radius);
+                    local.translation = b3MulMV(rotation, input.translation);
+                    local.maxFraction = castInput.maxFraction;
+                    local.canEncroach = input.canEncroach;
+                    b3CastOutput output;
+                    switch (child.type) {
+                        case b3_capsuleShape:
+                            output = b3ShapeCastCapsule(child.capsule, local);
+                            output.materialIndex = child.materialIndices[0];
+                            break;
+                        case b3_hullShape:
+                            output = b3ShapeCastHull(child.hull, local);
+                            output.materialIndex = child.materialIndices[0];
+                            break;
+                        case b3_meshShape:
+                            output = b3ShapeCastMesh(child.mesh, local);
+                            output.materialIndex = child.materialIndices[b3MinInt(output.materialIndex,
+                                    B3_MAX_COMPOUND_MESH_MATERIALS - 1)];
+                            break;
+                        case b3_sphereShape:
+                            output = b3ShapeCastSphere(child.sphere, local);
+                            output.materialIndex = child.materialIndices[0];
+                            break;
+                        default:
+                            throw new IllegalStateException("invalid compound child type");
+                    }
+                    if (output.hit) {
+                        output.point = b3TransformPoint(child.transform, output.point);
+                        output.normal = b3RotateVector(child.transform.q, output.normal);
+                        output.childIndex = childIndex;
+                        result[0] = output;
+                        return output.fraction;
+                    }
+                    return castInput.maxFraction;
+                }, null);
         return result[0];
     }
 
-    static void queryCompound(b3CompoundData compound, b3AABB aabb, b3CompoundQueryFcn callback, Object context) {
-        if (callback == null) throw new IllegalArgumentException("compound query callback is required");
+    static void queryCompound(b3CompoundData compound, b3AABB aabb, b3CompoundQueryFcn callback,
+            Object context) {
+        if (callback == null) {
+            throw new IllegalArgumentException("compound query callback is required");
+        }
         b3DynamicTree_Query(compound.tree, aabb, -1L, false,
-            (proxyId,userData,treeContext) -> callback.invoke(compound, (int)userData, context), null);
+                (int proxyId, long userData, Object treeContext) -> callback.invoke(compound, (int) userData,
+                        context),
+                null);
     }
 
     static int collideMoverAndCompound(b3PlaneResult[] planes, int capacity,
-                                       b3CompoundData shape, b3Capsule mover) {
-        if (capacity <= 0) return 0;
-        if (planes == null || capacity > planes.length) throw new IllegalArgumentException("invalid plane output");
-        int[] planeCount = {0};
+            b3CompoundData shape, b3Capsule mover) {
+        if (capacity <= 0) {
+            return 0;
+        }
+        if (planes == null || capacity > planes.length) {
+            throw new IllegalArgumentException("invalid plane output");
+        }
+        int[] planeCount = { 0 };
         b3Vec3 radius = new b3Vec3(mover.radius, mover.radius, mover.radius);
         b3AABB bounds = new b3AABB(
-            b3Sub(b3Min(mover.center1, mover.center2), radius),
-            b3Add(b3Max(mover.center1, mover.center2), radius));
-        b3DynamicTree_Query(shape.tree, bounds, -1L, false, (proxyId,userData,context) -> {
-            int childIndex = (int)userData;
+                b3Sub(b3Min(mover.center1, mover.center2), radius),
+                b3Add(b3Max(mover.center1, mover.center2), radius));
+        b3DynamicTree_Query(shape.tree, bounds, -1L, false, (int proxyId, long userData, Object context) -> {
+            int childIndex = (int) userData;
             b3ChildShape child = getChild(shape, childIndex);
             b3Capsule localMover = new b3Capsule(
-                b3InvTransformPoint(child.transform, mover.center1),
-                b3InvTransformPoint(child.transform, mover.center2), mover.radius);
+                    b3InvTransformPoint(child.transform, mover.center1),
+                    b3InvTransformPoint(child.transform, mover.center2), mover.radius);
             int remaining = capacity - planeCount[0];
             b3PlaneResult[] local = new b3PlaneResult[remaining];
             int count;
@@ -401,7 +501,8 @@ final class B3CompoundPort {
                     local[0] = new b3PlaneResult();
                     count = b3CollideMoverAndSphere(local[0], child.sphere, localMover);
                     break;
-                default: throw new IllegalStateException("invalid compound child type");
+                default:
+                    throw new IllegalStateException("invalid compound child type");
             }
             for (int i = 0; i < count; ++i) {
                 local[i].plane.normal = b3RotateVector(child.transform.q, local[i].plane.normal);
@@ -427,11 +528,13 @@ final class B3CompoundPort {
     private static byte[] serialize(b3CompoundData compound, boolean invalidate) {
         if (compound != null && compound.version == B3CompoundFormat.VERSION) {
             byte[] bytes = B3CompoundFormat.write(compound);
-            if (invalidate) compound.tree.nodes = new b3TreeNode[0];
+            if (invalidate) {
+                compound.tree.nodes = new b3TreeNode[0];
+            }
             return bytes;
         }
         if (compound == null || compound.version != B3_COMPOUND_VERSION || compound.tree == null
-            || compound.byteCount < 144) {
+                || compound.byteCount < 144) {
             throw new IllegalArgumentException("invalid compound");
         }
         ByteBuffer bytes = ByteBuffer.allocate(compound.byteCount).order(ByteOrder.LITTLE_ENDIAN);
@@ -462,7 +565,7 @@ final class B3CompoundPort {
             bytes.putFloat(offset + 24, capsule.capsule.radius);
             bytes.putInt(offset + 28, capsule.materialIndex);
         }
-        IdentityHashMap<b3HullData,Integer> hullOffsets = new IdentityHashMap<>();
+        IdentityHashMap<b3HullData, Integer> hullOffsets = new IdentityHashMap<>();
         int hullBlobOffset = compound.hullOffset + 36 * compound.hullCount;
         for (b3CompoundHull hull : compound.hulls) {
             if (!hullOffsets.containsKey(hull.hull)) {
@@ -477,11 +580,11 @@ final class B3CompoundPort {
             bytes.putInt(offset + 28, hullOffsets.get(hull.hull));
             bytes.putInt(offset + 32, hull.materialIndex);
         }
-        for (Map.Entry<b3HullData,Integer> entry : hullOffsets.entrySet()) {
+        for (Map.Entry<b3HullData, Integer> entry : hullOffsets.entrySet()) {
             byte[] hullBytes = B3.b3SerializeHull(entry.getKey(), false);
             putBytes(bytes, entry.getValue(), hullBytes);
         }
-        IdentityHashMap<b3MeshData,Integer> meshOffsets = new IdentityHashMap<>();
+        IdentityHashMap<b3MeshData, Integer> meshOffsets = new IdentityHashMap<>();
         int meshBlobOffset = compound.meshOffset + 60 * compound.meshCount;
         for (b3CompoundMesh mesh : compound.meshes) {
             if (!meshOffsets.containsKey(mesh.meshData)) {
@@ -499,7 +602,7 @@ final class B3CompoundPort {
                 bytes.putInt(offset + 44 + 4 * j, mesh.materialIndices[j]);
             }
         }
-        for (Map.Entry<b3MeshData,Integer> entry : meshOffsets.entrySet()) {
+        for (Map.Entry<b3MeshData, Integer> entry : meshOffsets.entrySet()) {
             putBytes(bytes, entry.getValue(), B3MeshPort.serialize(entry.getKey(), false));
         }
         for (int i = 0; i < compound.sphereCount; ++i) {
@@ -518,22 +621,34 @@ final class B3CompoundPort {
 
     static b3CompoundData convertFromBytes(byte[] raw, int byteCount) {
         if (raw != null && byteCount == raw.length && byteCount >= B3CompoundFormat.HEADER_BYTES
-            && ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).getLong(0) == B3CompoundFormat.VERSION) {
-            try { return B3CompoundFormat.read(raw); }
-            catch (IllegalArgumentException error) { return null; }
+                && ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
+                        .getLong(0) == B3CompoundFormat.VERSION) {
+            try {
+                return B3CompoundFormat.read(raw);
+            } catch (IllegalArgumentException error) {
+                return null;
+            }
         }
-        if (raw == null || byteCount != raw.length || byteCount < 144) return null;
+        if (raw == null || byteCount != raw.length || byteCount < 144) {
+            return null;
+        }
         try {
             ByteBuffer bytes = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN);
-            if (bytes.getLong(0) != B3_COMPOUND_VERSION || bytes.getInt(8) != byteCount) return null;
+            if (bytes.getLong(0) != B3_COMPOUND_VERSION || bytes.getInt(8) != byteCount) {
+                return null;
+            }
             int nodeOffset = bytes.getInt(12);
-            if (nodeOffset <= 0) return null;
+            if (nodeOffset <= 0) {
+                return null;
+            }
             b3CompoundData compound = new b3CompoundData();
             compound.version = bytes.getLong(0);
             compound.byteCount = byteCount;
             compound.nodeOffset = nodeOffset;
             compound.tree = getTree(bytes, 16, nodeOffset, byteCount);
-            if (compound.tree == null) return null;
+            if (compound.tree == null) {
+                return null;
+            }
             compound.materialOffset = bytes.getInt(96);
             compound.materialCount = bytes.getInt(100);
             compound.capsuleOffset = bytes.getInt(104);
@@ -560,11 +675,11 @@ final class B3CompoundPort {
                 int offset = compound.capsuleOffset + 32 * i;
                 b3CompoundCapsule capsule = new b3CompoundCapsule();
                 capsule.capsule = new b3Capsule(getVec(bytes, offset), getVec(bytes, offset + 12),
-                    bytes.getFloat(offset + 24));
+                        bytes.getFloat(offset + 24));
                 capsule.materialIndex = bytes.getInt(offset + 28);
                 compound.capsules[i] = capsule;
             }
-            Map<Integer,b3HullData> hulls = new HashMap<>();
+            Map<Integer, b3HullData> hulls = new HashMap<>();
             compound.hulls = new b3CompoundHull[compound.hullCount];
             for (int i = 0; i < compound.hullCount; ++i) {
                 int offset = compound.hullOffset + 36 * i;
@@ -580,7 +695,7 @@ final class B3CompoundPort {
                 hull.materialIndex = bytes.getInt(offset + 32);
                 compound.hulls[i] = hull;
             }
-            Map<Integer,b3MeshData> meshes = new HashMap<>();
+            Map<Integer, b3MeshData> meshes = new HashMap<>();
             compound.meshes = new b3CompoundMesh[compound.meshCount];
             for (int i = 0; i < compound.meshCount; ++i) {
                 int offset = compound.meshOffset + 60 * i;
@@ -633,17 +748,19 @@ final class B3CompoundPort {
             putVec(bytes, nodePosition + 12, node.aabb.upperBound);
             bytes.putLong(nodePosition + 24, node.categoryBits);
             long union = node.isAllocated()
-                ? (node.isLeaf() ? node.userData : packChildren(node.child1, node.child2))
-                : node.unionData;
+                    ? (node.isLeaf() ? node.userData : packChildren(node.child1, node.child2))
+                    : node.unionData;
             bytes.putLong(nodePosition + 32, union);
             bytes.putInt(nodePosition + 40, node.isAllocated() ? node.parent : node.next);
-            bytes.putShort(nodePosition + 44, (short)node.height);
-            bytes.putShort(nodePosition + 46, (short)node.flags);
+            bytes.putShort(nodePosition + 44, (short) node.height);
+            bytes.putShort(nodePosition + 46, (short) node.flags);
         }
     }
 
     private static b3DynamicTree getTree(ByteBuffer bytes, int offset, int nodeOffset, int limit) {
-        if (bytes.getLong(offset) != B3_DYNAMIC_TREE_VERSION) return null;
+        if (bytes.getLong(offset) != B3_DYNAMIC_TREE_VERSION) {
+            return null;
+        }
         int capacity = bytes.getInt(offset + 24);
         requireRange(nodeOffset, 48, capacity, limit);
         b3DynamicTree tree = new b3DynamicTree();
@@ -665,9 +782,10 @@ final class B3CompoundPort {
             node.flags = Short.toUnsignedInt(bytes.getShort(position + 46));
             if (node.isAllocated()) {
                 node.parent = parentOrNext;
-                if (node.isLeaf()) node.userData = node.unionData;
-                else {
-                    node.setChildren((int)node.unionData, (int)(node.unionData >>> 32));
+                if (node.isLeaf()) {
+                    node.userData = node.unionData;
+                } else {
+                    node.setChildren((int) node.unionData, (int) (node.unionData >>> 32));
                 }
             } else {
                 node.next = parentOrNext;
@@ -679,7 +797,9 @@ final class B3CompoundPort {
 
     private static b3HullData getHullData(ByteBuffer bytes, int offset, int limit) {
         requireRange(offset, 1, 136, limit);
-        if (bytes.getLong(offset) != B3_HULL_VERSION) throw new IllegalArgumentException("invalid hull version");
+        if (bytes.getLong(offset) != B3_HULL_VERSION) {
+            throw new IllegalArgumentException("invalid hull version");
+        }
         int byteCount = bytes.getInt(offset + 8);
         requireRange(offset, 1, byteCount, limit);
         b3HullData hull = new b3HullData();
@@ -692,7 +812,7 @@ final class B3CompoundPort {
         hull.innerRadius = bytes.getFloat(offset + 48);
         hull.center = getVec(bytes, offset + 52);
         hull.centralInertia = new b3Matrix3(getVec(bytes, offset + 64),
-            getVec(bytes, offset + 76), getVec(bytes, offset + 88));
+                getVec(bytes, offset + 76), getVec(bytes, offset + 88));
         hull.vertexCount = bytes.getInt(offset + 100);
         hull.vertexOffset = bytes.getInt(offset + 104);
         hull.pointOffset = bytes.getInt(offset + 108);
@@ -710,15 +830,16 @@ final class B3CompoundPort {
         hull.vertices = new b3HullVertex[hull.vertexCount];
         hull.points = new b3Vec3[hull.vertexCount];
         for (int i = 0; i < hull.vertexCount; ++i) {
-            hull.vertices[i] = new b3HullVertex(Byte.toUnsignedInt(bytes.get(offset + hull.vertexOffset + i)));
+            hull.vertices[i] = new b3HullVertex(
+                    Byte.toUnsignedInt(bytes.get(offset + hull.vertexOffset + i)));
             hull.points[i] = getVec(bytes, offset + hull.pointOffset + 12 * i);
         }
         hull.edges = new b3HullHalfEdge[hull.edgeCount];
         for (int i = 0; i < hull.edgeCount; ++i) {
             int position = offset + hull.edgeOffset + 4 * i;
             hull.edges[i] = new b3HullHalfEdge(Byte.toUnsignedInt(bytes.get(position)),
-                Byte.toUnsignedInt(bytes.get(position + 1)), Byte.toUnsignedInt(bytes.get(position + 2)),
-                Byte.toUnsignedInt(bytes.get(position + 3)));
+                    Byte.toUnsignedInt(bytes.get(position + 1)), Byte.toUnsignedInt(bytes.get(position + 2)),
+                    Byte.toUnsignedInt(bytes.get(position + 3)));
         }
         hull.faces = new b3HullFace[hull.faceCount];
         hull.planes = new b3Plane[hull.faceCount];
@@ -731,7 +852,9 @@ final class B3CompoundPort {
     }
 
     static b3HullData convertHullFromBytes(byte[] raw) {
-        if (raw == null) return null;
+        if (raw == null) {
+            return null;
+        }
         try {
             return B3HullFormat.read(raw);
         } catch (IllegalArgumentException | IndexOutOfBoundsException failure) {
@@ -741,7 +864,9 @@ final class B3CompoundPort {
 
     private static b3MeshData getMeshData(ByteBuffer bytes, int offset, int limit) {
         requireRange(offset, 1, 88, limit);
-        if (bytes.getLong(offset) != B3_MESH_VERSION) throw new IllegalArgumentException("invalid mesh version");
+        if (bytes.getLong(offset) != B3_MESH_VERSION) {
+            throw new IllegalArgumentException("invalid mesh version");
+        }
         int byteCount = bytes.getInt(offset + 8);
         requireRange(offset, 1, byteCount, limit);
         b3MeshData mesh = new b3MeshData();
@@ -794,7 +919,7 @@ final class B3CompoundPort {
         for (int i = 0; i < mesh.triangleCount; ++i) {
             int position = offset + mesh.triangleOffset + 12 * i;
             mesh.triangles[i] = new b3MeshTriangle(bytes.getInt(position), bytes.getInt(position + 4),
-                bytes.getInt(position + 8));
+                    bytes.getInt(position + 8));
             mesh.materialIndices[i] = bytes.get(offset + mesh.materialOffset + i);
             mesh.flags[i] = bytes.get(offset + mesh.flagsOffset + i);
         }
@@ -802,7 +927,9 @@ final class B3CompoundPort {
     }
 
     static b3MeshData convertMeshFromBytes(byte[] raw) {
-        if (raw == null) return null;
+        if (raw == null) {
+            return null;
+        }
         try {
             return B3MeshFormat.read(raw);
         } catch (IllegalArgumentException | IndexOutOfBoundsException failure) {
@@ -840,7 +967,7 @@ final class B3CompoundPort {
 
     private static b3Transform getTransform(ByteBuffer bytes, int offset) {
         return new b3Transform(getVec(bytes, offset), new b3Quat(getVec(bytes, offset + 12),
-            bytes.getFloat(offset + 24)));
+                bytes.getFloat(offset + 24)));
     }
 
     private static void putVec(ByteBuffer bytes, int offset, b3Vec3 value) {
@@ -865,7 +992,7 @@ final class B3CompoundPort {
     }
 
     private static void requireRange(int offset, int stride, int count, int limit) {
-        if (offset < 0 || stride < 0 || count < 0 || (long)offset + (long)stride * count > limit) {
+        if (offset < 0 || stride < 0 || count < 0 || (long) offset + (long) stride * count > limit) {
             throw new IllegalArgumentException("compound blob range is invalid");
         }
     }
@@ -875,92 +1002,190 @@ final class B3CompoundPort {
     }
 
     private static void validateDefinition(b3CompoundDef def) {
-        if (def == null || def.capsuleCount < 0 || def.hullCount < 0 || def.meshCount < 0 || def.sphereCount < 0
-            || def.capsuleCount > length(def.capsules) || def.hullCount > length(def.hulls)
-            || def.meshCount > length(def.meshes) || def.sphereCount > length(def.spheres)) {
+        if (def == null || def.capsuleCount < 0 || def.hullCount < 0 || def.meshCount < 0
+                || def.sphereCount < 0
+                || def.capsuleCount > length(def.capsules) || def.hullCount > length(def.hulls)
+                || def.meshCount > length(def.meshes) || def.sphereCount > length(def.spheres)) {
             throw new IllegalArgumentException("invalid compound definition arrays");
         }
-        for (int i = 0; i < def.capsuleCount; ++i) if (def.capsules[i] == null || def.capsules[i].material == null) throw new IllegalArgumentException("invalid capsule definition");
-        for (int i = 0; i < def.hullCount; ++i) if (def.hulls[i] == null || def.hulls[i].hull == null || def.hulls[i].transform == null || def.hulls[i].material == null) throw new IllegalArgumentException("invalid hull definition");
-        for (int i = 0; i < def.meshCount; ++i) if (def.meshes[i] == null || def.meshes[i].meshData == null || def.meshes[i].transform == null || def.meshes[i].scale == null || def.meshes[i].materials == null || def.meshes[i].materialCount > def.meshes[i].materials.length) throw new IllegalArgumentException("invalid mesh definition");
-        for (int i = 0; i < def.sphereCount; ++i) if (def.spheres[i] == null || def.spheres[i].material == null) throw new IllegalArgumentException("invalid sphere definition");
+        for (int i = 0; i < def.capsuleCount; ++i) {
+            if (def.capsules[i] == null || def.capsules[i].material == null) {
+                throw new IllegalArgumentException("invalid capsule definition");
+            }
+        }
+        for (int i = 0; i < def.hullCount; ++i) {
+            if (def.hulls[i] == null || def.hulls[i].hull == null || def.hulls[i].transform == null
+                    || def.hulls[i].material == null) {
+                throw new IllegalArgumentException("invalid hull definition");
+            }
+        }
+        for (int i = 0; i < def.meshCount; ++i) {
+            if (def.meshes[i] == null || def.meshes[i].meshData == null || def.meshes[i].transform == null
+                    || def.meshes[i].scale == null || def.meshes[i].materials == null
+                    || def.meshes[i].materialCount > def.meshes[i].materials.length) {
+                throw new IllegalArgumentException("invalid mesh definition");
+            }
+        }
+        for (int i = 0; i < def.sphereCount; ++i) {
+            if (def.spheres[i] == null || def.spheres[i].material == null) {
+                throw new IllegalArgumentException("invalid sphere definition");
+            }
+        }
     }
 
-    private static int length(Object[] values) { return values == null ? 0 : values.length; }
+    private static int length(Object[] values) {
+        return values == null ? 0 : values.length;
+    }
 
     private static int materialIndex(List<b3SurfaceMaterial> materials, b3SurfaceMaterial material) {
-        for (int i = 0; i < materials.size(); ++i) if (sameMaterial(materials.get(i), material)) return i;
+        for (int i = 0; i < materials.size(); ++i) {
+            if (sameMaterial(materials.get(i), material)) {
+                return i;
+            }
+        }
         materials.add(material.copy());
         return materials.size() - 1;
     }
 
     private static boolean sameMaterial(b3SurfaceMaterial a, b3SurfaceMaterial b) {
         return bits(a.friction) == bits(b.friction) && bits(a.restitution) == bits(b.restitution)
-            && bits(a.rollingResistance) == bits(b.rollingResistance)
-            && bits(a.tangentVelocity.x) == bits(b.tangentVelocity.x)
-            && bits(a.tangentVelocity.y) == bits(b.tangentVelocity.y)
-            && bits(a.tangentVelocity.z) == bits(b.tangentVelocity.z)
-            && a.userMaterialId == b.userMaterialId && a.customColor == b.customColor && a.padding == b.padding;
+                && bits(a.rollingResistance) == bits(b.rollingResistance)
+                && bits(a.tangentVelocity.x) == bits(b.tangentVelocity.x)
+                && bits(a.tangentVelocity.y) == bits(b.tangentVelocity.y)
+                && bits(a.tangentVelocity.z) == bits(b.tangentVelocity.z)
+                && a.userMaterialId == b.userMaterialId && a.customColor == b.customColor
+                && a.padding == b.padding;
     }
 
     private static int findHull(List<b3HullData> hulls, b3HullData hull, boolean currentFormat) {
         if (currentFormat) {
             byte[] bytes = B3HullFormat.write(hull, false);
-            for (int i = 0; i < hulls.size(); i++) if (Arrays.equals(bytes, B3HullFormat.write(hulls.get(i), false))) return i;
+            for (int i = 0; i < hulls.size(); i++) {
+                if (Arrays.equals(bytes, B3HullFormat.write(hulls.get(i), false))) {
+                    return i;
+                }
+            }
             return -1;
         }
-        for (int i = 0; i < hulls.size(); ++i) if (b3CompareHullData(hulls.get(i), hull)) return i;
+        for (int i = 0; i < hulls.size(); ++i) {
+            if (b3CompareHullData(hulls.get(i), hull)) {
+                return i;
+            }
+        }
         return -1;
     }
 
     private static int findMesh(List<b3MeshData> meshes, b3MeshData mesh, boolean currentFormat) {
         if (currentFormat) {
             byte[] bytes = B3MeshFormat.write(mesh, false);
-            for (int i = 0; i < meshes.size(); i++) if (Arrays.equals(bytes, B3MeshFormat.write(meshes.get(i), false))) return i;
+            for (int i = 0; i < meshes.size(); i++) {
+                if (Arrays.equals(bytes, B3MeshFormat.write(meshes.get(i), false))) {
+                    return i;
+                }
+            }
             return -1;
         }
-        for (int i = 0; i < meshes.size(); ++i) if (sameMesh(meshes.get(i), mesh)) return i;
+        for (int i = 0; i < meshes.size(); ++i) {
+            if (sameMesh(meshes.get(i), mesh)) {
+                return i;
+            }
+        }
         return -1;
     }
 
     private static boolean sameMesh(b3MeshData a, b3MeshData b) {
-        if (a == b) return true;
-        if (a == null || b == null || a.version != b.version || a.byteCount != b.byteCount || a.hash != b.hash
-            || a.nodeCount != b.nodeCount || a.vertexCount != b.vertexCount || a.triangleCount != b.triangleCount
-            || !Arrays.equals(a.materialIndices, b.materialIndices) || !Arrays.equals(a.flags, b.flags)) return false;
-        for (int i = 0; i < a.nodeCount; ++i) {
-            b3MeshNode x = a.nodes[i], y = b.nodes[i];
-            if (!sameVec(x.lowerBound,y.lowerBound) || !sameVec(x.upperBound,y.upperBound)
-                || x.axis != y.axis || x.childOffset != y.childOffset || x.type != y.type
-                || x.triangleCount != y.triangleCount || x.triangleOffset != y.triangleOffset) return false;
+        if (a == b) {
+            return true;
         }
-        for (int i = 0; i < a.vertexCount; ++i) if (!sameVec(a.vertices[i],b.vertices[i])) return false;
+        if (a == null || b == null || a.version != b.version || a.byteCount != b.byteCount || a.hash != b.hash
+                || a.nodeCount != b.nodeCount || a.vertexCount != b.vertexCount
+                || a.triangleCount != b.triangleCount
+                || !Arrays.equals(a.materialIndices, b.materialIndices) || !Arrays.equals(a.flags, b.flags)) {
+            return false;
+        }
+        for (int i = 0; i < a.nodeCount; ++i) {
+            b3MeshNode x = a.nodes[i];
+            b3MeshNode y = b.nodes[i];
+            if (!sameVec(x.lowerBound, y.lowerBound) || !sameVec(x.upperBound, y.upperBound)
+                    || x.axis != y.axis || x.childOffset != y.childOffset || x.type != y.type
+                    || x.triangleCount != y.triangleCount || x.triangleOffset != y.triangleOffset) {
+                return false;
+            }
+        }
+        for (int i = 0; i < a.vertexCount; ++i) {
+            if (!sameVec(a.vertices[i], b.vertices[i])) {
+                return false;
+            }
+        }
         for (int i = 0; i < a.triangleCount; ++i) {
-            b3MeshTriangle x = a.triangles[i], y = b.triangles[i];
-            if (x.index1 != y.index1 || x.index2 != y.index2 || x.index3 != y.index3) return false;
+            b3MeshTriangle x = a.triangles[i];
+            b3MeshTriangle y = b.triangles[i];
+            if (x.index1 != y.index1 || x.index2 != y.index2 || x.index3 != y.index3) {
+                return false;
+            }
         }
         return true;
     }
 
     private static b3MeshData cloneMesh(b3MeshData source) {
         b3MeshData result = new b3MeshData();
-        result.version=source.version; result.byteCount=source.byteCount; result.hash=source.hash;
-        result.bounds=source.bounds.copy(); result.surfaceArea=source.surfaceArea; result.treeHeight=source.treeHeight;
-        result.degenerateCount=source.degenerateCount; result.nodeOffset=source.nodeOffset; result.nodeCount=source.nodeCount;
-        result.vertexOffset=source.vertexOffset; result.vertexCount=source.vertexCount; result.triangleOffset=source.triangleOffset;
-        result.triangleCount=source.triangleCount; result.materialOffset=source.materialOffset;
-        result.materialCount=source.materialCount; result.flagsOffset=source.flagsOffset;
-        result.nodes=new b3MeshNode[source.nodeCount];
-        for(int i=0;i<source.nodeCount;++i){ b3MeshNode s=source.nodes[i],d=new b3MeshNode(); d.lowerBound=s.lowerBound.copy();d.upperBound=s.upperBound.copy();d.data=s.data;d.axis=s.axis;d.childOffset=s.childOffset;d.type=s.type;d.triangleCount=s.triangleCount;d.triangleOffset=s.triangleOffset;result.nodes[i]=d; }
-        result.vertices=new b3Vec3[source.vertexCount]; for(int i=0;i<source.vertexCount;++i)result.vertices[i]=source.vertices[i].copy();
-        result.triangles=new b3MeshTriangle[source.triangleCount]; for(int i=0;i<source.triangleCount;++i){b3MeshTriangle t=source.triangles[i];result.triangles[i]=new b3MeshTriangle(t.index1,t.index2,t.index3);}
-        result.materialIndices=Arrays.copyOf(source.materialIndices,source.materialIndices.length);
-        result.flags=Arrays.copyOf(source.flags,source.flags.length);
+        result.version = source.version;
+        result.byteCount = source.byteCount;
+        result.hash = source.hash;
+        result.bounds = source.bounds.copy();
+        result.surfaceArea = source.surfaceArea;
+        result.treeHeight = source.treeHeight;
+        result.degenerateCount = source.degenerateCount;
+        result.nodeOffset = source.nodeOffset;
+        result.nodeCount = source.nodeCount;
+        result.vertexOffset = source.vertexOffset;
+        result.vertexCount = source.vertexCount;
+        result.triangleOffset = source.triangleOffset;
+        result.triangleCount = source.triangleCount;
+        result.materialOffset = source.materialOffset;
+        result.materialCount = source.materialCount;
+        result.flagsOffset = source.flagsOffset;
+        result.nodes = new b3MeshNode[source.nodeCount];
+        for (int i = 0; i < source.nodeCount; ++i) {
+            b3MeshNode s = source.nodes[i];
+            b3MeshNode d = new b3MeshNode();
+            d.lowerBound = s.lowerBound.copy();
+            d.upperBound = s.upperBound.copy();
+            d.data = s.data;
+            d.axis = s.axis;
+            d.childOffset = s.childOffset;
+            d.type = s.type;
+            d.triangleCount = s.triangleCount;
+            d.triangleOffset = s.triangleOffset;
+            result.nodes[i] = d;
+        }
+        result.vertices = new b3Vec3[source.vertexCount];
+        for (int i = 0; i < source.vertexCount; ++i) {
+            result.vertices[i] = source.vertices[i].copy();
+        }
+        result.triangles = new b3MeshTriangle[source.triangleCount];
+        for (int i = 0; i < source.triangleCount; ++i) {
+            b3MeshTriangle t = source.triangles[i];
+            result.triangles[i] = new b3MeshTriangle(t.index1, t.index2, t.index3);
+        }
+        result.materialIndices = Arrays.copyOf(source.materialIndices, source.materialIndices.length);
+        result.flags = Arrays.copyOf(source.flags, source.flags.length);
         return result;
     }
 
-    private static b3Capsule copyCapsule(b3Capsule value) { return new b3Capsule(value.center1,value.center2,value.radius); }
-    private static b3Sphere copySphere(b3Sphere value) { return new b3Sphere(value.center,value.radius); }
-    private static boolean sameVec(b3Vec3 a,b3Vec3 b){return bits(a.x)==bits(b.x)&&bits(a.y)==bits(b.y)&&bits(a.z)==bits(b.z);}
-    private static int bits(float value){return Float.floatToRawIntBits(value);}
+    private static b3Capsule copyCapsule(b3Capsule value) {
+        return new b3Capsule(value.center1, value.center2, value.radius);
+    }
+
+    private static b3Sphere copySphere(b3Sphere value) {
+        return new b3Sphere(value.center, value.radius);
+    }
+
+    private static boolean sameVec(b3Vec3 a, b3Vec3 b) {
+        return bits(a.x) == bits(b.x) && bits(a.y) == bits(b.y) && bits(a.z) == bits(b.z);
+    }
+
+    private static int bits(float value) {
+        return Float.floatToRawIntBits(value);
+    }
 }

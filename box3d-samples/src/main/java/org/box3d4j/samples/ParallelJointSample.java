@@ -1,12 +1,44 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3ComputeQuatBetweenUnitVectors;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateParallelJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultParallelJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3InvMulQuat;
+import static org.box3d4j.B3.b3Joint_WakeBodies;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3MakeTransformedBoxHull;
+import static org.box3d4j.B3.b3ParallelJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3ParallelJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Vec3_axisX;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3JointId;
+import org.box3d4j.b3ParallelJointDef;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct setup and controls port of Joints / Parallel Spring. */
+/**
+ * Direct setup and controls port of Joints / Parallel Spring.
+ */
 public final class ParallelJointSample {
     private ParallelJointSample() {
     }
@@ -17,7 +49,9 @@ public final class ParallelJointSample {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
         b3BodyDef groundDef = b3DefaultBodyDef();
@@ -36,7 +70,8 @@ public final class ParallelJointSample {
         b3BodyId body = b3CreateBody(world, bodyDef);
         b3CreateHullShape(body, b3DefaultShapeDef(), b3MakeBoxHull(0.5f, 1.5f, 0.25f).base);
 
-        float[] hertz = {10.0f}, damping = {0.7f};
+        float[] hertz = { 10.0f };
+        float[] damping = { 0.7f };
         b3ParallelJointDef jointDef = b3DefaultParallelJointDef();
         jointDef.base.bodyIdA = ground;
         jointDef.base.bodyIdB = body;
@@ -48,27 +83,32 @@ public final class ParallelJointSample {
         jointDef.dampingRatio = damping[0];
         b3JointId joint = b3CreateParallelJoint(world, jointDef);
         List<SampleControl> controls = List.of(
-            SampleControl.decimal("hertz", "Hertz", () -> hertz[0], value -> {
-                hertz[0] = value; b3ParallelJoint_SetSpringHertz(joint, value); b3Joint_WakeBodies(joint);
-            }, 0.0f, 5.0f, 0.5f, 1),
-            SampleControl.decimal("damping", "Damping", () -> damping[0], value -> {
-                damping[0] = value; b3ParallelJoint_SetSpringDampingRatio(joint, value); b3Joint_WakeBodies(joint);
-            }, 0.0f, 2.0f, 0.1f, 1)
-        );
+                SampleControl.decimal("hertz", "Hertz", () -> hertz[0], (Float value) -> {
+                    hertz[0] = value;
+                    b3ParallelJoint_SetSpringHertz(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }, 0.0f, 5.0f, 0.5f, 1),
+                SampleControl.decimal("damping", "Damping", () -> damping[0], (Float value) -> {
+                    damping[0] = value;
+                    b3ParallelJoint_SetSpringDampingRatio(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }, 0.0f, 2.0f, 0.1f, 1));
         return new SampleScene("parallel-joint", world, body, null, controls);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static b3HullData transformedBox(float hx, float hy, float hz,
-                                             float x, float y, float z) {
+            float x, float y, float z) {
         return b3MakeTransformedBoxHull(hx, hy, hz,
-            new b3Transform(new b3Vec3(x, y, z), b3Quat_identity)).base;
+                new b3Transform(new b3Vec3(x, y, z), b3Quat_identity)).base;
     }
 
     private static void addGround(b3WorldId world, float extent) {

@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Input for {@link B3#b3ShapeDistance}. */
+/**
+ * Input for {@link B3#b3ShapeDistance}.
+ */
 public class b3DistanceInput {
     public b3ShapeProxy proxyA;
     public b3ShapeProxy proxyB;

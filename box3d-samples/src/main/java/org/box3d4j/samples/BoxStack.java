@@ -1,10 +1,25 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Stacking / Box Stack from {@code sample_stacking.cpp}. */
+/**
+ * Direct setup port of Stacking / Box Stack from {@code sample_stacking.cpp}.
+ */
 public final class BoxStack {
     private BoxStack() {
     }
@@ -15,7 +30,9 @@ public final class BoxStack {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 40.0f);
 
@@ -31,14 +48,18 @@ public final class BoxStack {
             b3ShapeDef shapeDef = b3DefaultShapeDef();
             shapeDef.baseMaterial.rollingResistance = 0.1f;
             b3CreateHullShape(body, shapeDef, cube.base);
-            if (i == 0) focus = body;
+            if (i == 0) {
+                focus = body;
+            }
         }
         return new SampleScene("box-stack", world, focus);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

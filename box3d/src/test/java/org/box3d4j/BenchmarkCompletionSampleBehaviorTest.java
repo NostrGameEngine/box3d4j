@@ -1,28 +1,56 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
-
-import static org.box3d4j.B3.*;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3Distance;
+import static org.box3d4j.B3.b3MakeCubeHull;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.box3d4j.B3.b3World_GetSensorEvents;
+import static org.box3d4j.B3.b3World_SetCustomFilterCallback;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.box3d4j.samples.BenchmarkChains;
+import org.box3d4j.samples.BenchmarkDestruction;
+import org.box3d4j.samples.BenchmarkJunkyard;
+import org.box3d4j.samples.BenchmarkLargeWorld;
+import org.box3d4j.samples.BenchmarkSensor;
+import org.box3d4j.samples.SampleOverlay;
+import org.box3d4j.samples.SampleScene;
+import org.junit.jupiter.api.Test;
+
 final class BenchmarkCompletionSampleBehaviorTest {
-    @Test void sensorRetainsThePinnedReleaseGridAndThirtySecondStepSpawn() {
+    @Test
+    void sensorRetainsThePinnedReleaseGridAndThirtySecondStepSpawn() {
         try (SampleScene scene = BenchmarkSensor.createScene()) {
             assertTopology(scene, 1681, 1681, 0);
-            for (int i = 0; i < 32; ++i) scene.step();
+            for (int i = 0; i < 32; ++i) {
+                scene.step();
+            }
             assertTopology(scene, 1721, 1721, 0);
             assertTrue(b3Body_IsValid(scene.focusBody()));
         }
     }
 
-    @Test void customFilteringIsAppliedToSensorOverlapGeneration() {
+    @Test
+    void customFilteringIsAppliedToSensorOverlapGeneration() {
         assertEquals(0, overlapWithFilter(false));
         assertEquals(1, overlapWithFilter(true));
     }
 
-    @Test void chainsRetainsTheTwentyFiveSquaredFourLinkFixture() {
+    @Test
+    void chainsRetainsTheTwentyFiveSquaredFourLinkFixture() {
         try (SampleScene scene = BenchmarkChains.createScene()) {
             assertTopology(scene, 2501, 2501, 1875);
             scene.step();
@@ -30,12 +58,14 @@ final class BenchmarkCompletionSampleBehaviorTest {
         }
     }
 
-    @Test void destructionUsesThePinnedXorShiftReleaseSpawn() {
+    @Test
+    void destructionUsesThePinnedXorShiftReleaseSpawn() {
         try (SampleScene scene = BenchmarkDestruction.createScene()) {
             assertTopology(scene, 4027, 4027, 0);
-            int[] spheres = {0};
+            int[] spheres = { 0 };
             scene.overlay().draw(new EmptySink() {
-                @Override public void sphere(b3WorldTransform t, b3Sphere s, int c) {
+                @Override
+                public void sphere(b3WorldTransform t, b3Sphere s, int c) {
                     ++spheres[0];
                 }
             });
@@ -43,7 +73,8 @@ final class BenchmarkCompletionSampleBehaviorTest {
         }
     }
 
-    @Test void junkyardRetainsTheTwentyFourRockLayersAndPusher() {
+    @Test
+    void junkyardRetainsTheTwentyFourRockLayersAndPusher() {
         try (SampleScene scene = BenchmarkJunkyard.createScene()) {
             assertTopology(scene, 10586, 10590, 0);
             b3Pos before = b3Body_GetPosition(scene.focusBody());
@@ -53,10 +84,11 @@ final class BenchmarkCompletionSampleBehaviorTest {
         }
     }
 
-    @Test void largeWorldUsesTheReleaseMillionBodyConstants() {
+    @Test
+    void largeWorldUsesTheReleaseMillionBodyConstants() {
         assertEquals(1000, BenchmarkLargeWorld.GRID_COUNT);
         assertEquals(1_000_000,
-            BenchmarkLargeWorld.GRID_COUNT * BenchmarkLargeWorld.GRID_COUNT);
+                BenchmarkLargeWorld.GRID_COUNT * BenchmarkLargeWorld.GRID_COUNT);
         assertEquals(100, BenchmarkLargeWorld.SPHERE_COUNT);
         assertEquals(5, BenchmarkLargeWorld.DROP_INTERVAL);
         assertEquals(10.0f, BenchmarkLargeWorld.CELL_SIZE);
@@ -65,8 +97,9 @@ final class BenchmarkCompletionSampleBehaviorTest {
     private static int overlapWithFilter(boolean accept) {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
-            b3World_SetCustomFilterCallback(world, (a, b, context) -> (Boolean)context,
-                accept);
+            b3World_SetCustomFilterCallback(world,
+                    (b3ShapeId a, b3ShapeId b, Object context) -> (Boolean) context,
+                    accept);
             b3BodyId sensorBody = b3CreateBody(world, b3DefaultBodyDef());
             b3ShapeDef sensorDef = b3DefaultShapeDef();
             sensorDef.isSensor = true;
@@ -80,7 +113,7 @@ final class BenchmarkCompletionSampleBehaviorTest {
             b3ShapeDef visitorShapeDef = b3DefaultShapeDef();
             visitorShapeDef.enableSensorEvents = true;
             b3CreateSphereShape(visitor, visitorShapeDef,
-                new b3Sphere(b3Vec3_zero, 0.5f));
+                    new b3Sphere(b3Vec3_zero, 0.5f));
             b3World_Step(world, 1.0f / 60.0f, 4);
             return b3World_GetSensorEvents(world).beginCount;
         } finally {
@@ -96,11 +129,28 @@ final class BenchmarkCompletionSampleBehaviorTest {
     }
 
     private static class EmptySink implements SampleOverlay.Sink {
-        @Override public void capsule(b3WorldTransform t, b3Capsule s, int c) { }
-        @Override public void sphere(b3WorldTransform t, b3Sphere s, int c) { }
-        @Override public void hull(b3WorldTransform t, b3HullData h, int c) { }
-        @Override public void triangle(b3WorldTransform t, b3Triangle s, int c) { }
-        @Override public void line(b3Pos a, b3Pos b, int c) { }
-        @Override public void point(b3Pos p, float size, int c) { }
+        @Override
+        public void capsule(b3WorldTransform t, b3Capsule s, int c) {
+        }
+
+        @Override
+        public void sphere(b3WorldTransform t, b3Sphere s, int c) {
+        }
+
+        @Override
+        public void hull(b3WorldTransform t, b3HullData h, int c) {
+        }
+
+        @Override
+        public void triangle(b3WorldTransform t, b3Triangle s, int c) {
+        }
+
+        @Override
+        public void line(b3Pos a, b3Pos b, int c) {
+        }
+
+        @Override
+        public void point(b3Pos p, float size, int c) {
+        }
     }
 }

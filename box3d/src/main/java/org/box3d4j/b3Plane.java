@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Plane represented by {@code dot(normal, point) - offset}. */
+/**
+ * Plane represented by {@code dot(normal, point) - offset}.
+ */
 public class b3Plane {
     public b3Vec3 normal = new b3Vec3();
     public float offset;

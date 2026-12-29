@@ -1,12 +1,33 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateWaveMesh;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3World_GetBodyEvents;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct port of World / Far Mesh Drop and shared CreateMeshDrop fixture. */
+/**
+ * Direct port of World / Far Mesh Drop and shared CreateMeshDrop fixture.
+ */
 public final class FarMeshDrop {
     static final float OFFSET_KILOMETERS = 1000.0f;
     static final int GRID_COUNT = 20;
@@ -20,10 +41,12 @@ public final class FarMeshDrop {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         b3Pos base = new b3Pos(1000.0f * OFFSET_KILOMETERS, 0.0f,
-            1000.0f * OFFSET_KILOMETERS);
+                1000.0f * OFFSET_KILOMETERS);
 
         b3BodyDef bodyDef = b3DefaultBodyDef();
         bodyDef.position = base.copy();
@@ -47,28 +70,34 @@ public final class FarMeshDrop {
                 b3Vec3 linearVelocity = random.uniform(-1.0f, 1.0f);
                 b3Vec3 angularVelocity = random.uniform(-5.0f, 5.0f);
                 bodyDef.position = new b3Pos(base.x + 0.5f * (i - 0.5f * GRID_COUNT),
-                    base.y + 5.0f, base.z + 0.5f * (j - 0.5f * GRID_COUNT));
+                        base.y + 5.0f, base.z + 0.5f * (j - 0.5f * GRID_COUNT));
                 bodyDef.linearVelocity = linearVelocity;
                 bodyDef.angularVelocity = angularVelocity;
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateHullShape(body, shapeDef, box);
-                if (i == 0 && j == 0) copy(focus, body);
+                if (i == 0 && j == 0) {
+                    copy(focus, body);
+                }
             }
         }
 
         State state = new State();
-        SampleScene.StepHook afterStep = timeStep -> {
+        SampleScene.StepHook afterStep = (float timeStep) -> {
             ++state.stepCount;
             if (!state.failed && state.stepCount >= 300
-                && b3World_GetBodyEvents(world).moveCount > 0) state.failed = true;
+                    && b3World_GetBodyEvents(world).moveCount > 0) {
+                state.failed = true;
+            }
         };
         return new SampleScene("far-mesh-drop", world, focus, null, afterStep,
-            List.of(), true, () -> b3DestroyMesh(mesh));
+                List.of(), true, () -> b3DestroyMesh(mesh));
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

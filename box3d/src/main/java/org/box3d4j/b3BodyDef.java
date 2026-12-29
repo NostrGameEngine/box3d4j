@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Body creation parameters. Initialize with {@link B3#b3DefaultBodyDef()}. */
+/**
+ * Body creation parameters. Initialize with {@link B3#b3DefaultBodyDef()}.
+ */
 public class b3BodyDef {
     public int type;
     public b3Pos position = new b3Pos();

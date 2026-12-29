@@ -1,17 +1,48 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateGridMesh;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultExplosionDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3World_Explode;
+import static org.box3d4j.B3.b3_colorAqua;
+import static org.box3d4j.B3.b3_colorCornsilk;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3ExplosionDef;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-import static org.box3d4j.B3.*;
-
-/** Direct release-size port of Benchmark / Destruction. */
+/**
+ * Direct release-size port of Benchmark / Destruction.
+ */
 public final class BenchmarkDestruction {
     private static final int GRID_COUNT = 20;
     private static final float EXTENT = 2.5f;
 
-    private BenchmarkDestruction() { }
+    private BenchmarkDestruction() {
+    }
 
     public static SampleScene createScene() {
         return createScene(null);
@@ -22,18 +53,22 @@ public final class BenchmarkDestruction {
         worldDef.capacity.dynamicShapeCount = GRID_COUNT * GRID_COUNT * GRID_COUNT;
         worldDef.capacity.dynamicBodyCount = GRID_COUNT * GRID_COUNT * GRID_COUNT;
         worldDef.capacity.contactCount = 50000;
-        if (hooks != null) hooks.applyTo(worldDef);
+        if (hooks != null) {
+            hooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(world);
         state.create();
         SampleOverlay overlay = sink -> state.draw(sink);
         return new SampleScene("benchmark-destruction", world, state.focus,
-            null, timeStep -> state.afterStep(), List.of(), true, state::close, overlay);
+                null, (float timeStep) -> state.afterStep(), List.of(), true, state::close, overlay);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -74,11 +109,13 @@ public final class BenchmarkDestruction {
             for (int i = 0; i < GRID_COUNT; ++i) {
                 for (int j = 0; j < GRID_COUNT; ++j) {
                     for (int k = 0; k < GRID_COUNT; ++k) {
-                        if (random.intRange(1, 2) == 1) continue;
+                        if (random.intRange(1, 2) == 1) {
+                            continue;
+                        }
                         bodyDef.position = new b3Pos(
-                            (2.0f * i - GRID_COUNT + 1.0f) * a,
-                            (2.0f * j + 1.0f) * a,
-                            (2.0f * k - GRID_COUNT + 1.0f) * a);
+                                (2.0f * i - GRID_COUNT + 1.0f) * a,
+                                (2.0f * j + 1.0f) * a,
+                                (2.0f * k - GRID_COUNT + 1.0f) * a);
                         b3BodyId body = b3CreateBody(world, bodyDef);
                         b3CreateHullShape(body, shapeDef, box.base);
                         bodyIds[bodyCount++] = body;
@@ -91,7 +128,9 @@ public final class BenchmarkDestruction {
 
         void destroyBodies() {
             for (int i = 0; i < bodyCount; ++i) {
-                if (b3Body_IsValid(bodyIds[i])) b3DestroyBody(bodyIds[i]);
+                if (b3Body_IsValid(bodyIds[i])) {
+                    b3DestroyBody(bodyIds[i]);
+                }
                 bodyIds[i] = null;
             }
             bodyCount = 0;
@@ -107,10 +146,10 @@ public final class BenchmarkDestruction {
 
         void draw(SampleOverlay.Sink sink) {
             sink.sphere(new b3WorldTransform(explosion.position, b3Quat_identity),
-                new b3Sphere(b3Vec3_zero, explosion.radius), b3_colorAqua);
+                    new b3Sphere(b3Vec3_zero, explosion.radius), b3_colorAqua);
             sink.sphere(new b3WorldTransform(explosion.position, b3Quat_identity),
-                new b3Sphere(b3Vec3_zero, explosion.radius + explosion.falloff),
-                b3_colorCornsilk);
+                    new b3Sphere(b3Vec3_zero, explosion.radius + explosion.falloff),
+                    b3_colorCornsilk);
         }
 
         void close() {

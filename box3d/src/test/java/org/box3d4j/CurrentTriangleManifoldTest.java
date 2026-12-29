@@ -1,6 +1,14 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3CollideTriangleAndCapsule;
+import static org.box3d4j.B3.b3CollideTriangleAndHull;
+import static org.box3d4j.B3.b3CollideTriangleAndSphere;
+import static org.box3d4j.B3.b3MakeFeatureId;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -11,9 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.zip.GZIPInputStream;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class CurrentTriangleManifoldTest {
     @Test
@@ -27,8 +33,12 @@ final class CurrentTriangleManifoldTest {
         ExecutorService workers = Executors.newFixedThreadPool(4);
         try {
             List<Future<?>> futures = new ArrayList<>();
-            for (int i = 0; i < 4; i++) futures.add(workers.submit(() -> verify(fixture)));
-            for (Future<?> future : futures) future.get();
+            for (int i = 0; i < 4; i++) {
+                futures.add(workers.submit(() -> verify(fixture)));
+            }
+            for (Future<?> future : futures) {
+                future.get();
+            }
         } finally {
             workers.shutdownNow();
         }
@@ -48,7 +58,9 @@ final class CurrentTriangleManifoldTest {
         b3LocalManifold retained = null;
         int[] retainedBits = null;
         for (int sample = 0; sample < 1024; sample++) {
-            int hull = bytes.getInt(), flags = bytes.getInt(), initialAxis = bytes.getInt();
+            int hull = bytes.getInt();
+            int flags = bytes.getInt();
+            int initialAxis = bytes.getInt();
             boolean speculative = bytes.getInt() != 0;
             b3Sphere sphere = new b3Sphere(vector(bytes), bytes.getFloat());
             b3Capsule capsule = new b3Capsule(vector(bytes), vector(bytes), bytes.getFloat());
@@ -56,10 +68,12 @@ final class CurrentTriangleManifoldTest {
             b3SATCache sat = new b3SATCache();
             sat.type = initialAxis;
             for (int pass = 0; pass < 4; pass++) {
-                b3Vec3[] triangle = {vector(bytes), vector(bytes), vector(bytes)};
+                b3Vec3[] triangle = { vector(bytes), vector(bytes), vector(bytes) };
                 b3LocalManifold sphereResult = new b3LocalManifold(4);
                 b3CollideTriangleAndSphere(sphereResult, 4, triangle, sphere);
-                if (retained != null) assertArrayEquals(retainedBits, bits(retained));
+                if (retained != null) {
+                    assertArrayEquals(retainedBits, bits(retained));
+                }
                 totalPoints += assertManifold(bytes, sphereResult, sample, pass, "sphere");
                 int[] sphereBits = bits(sphereResult);
                 b3LocalManifold capsuleResult = new b3LocalManifold(4);
@@ -67,15 +81,23 @@ final class CurrentTriangleManifoldTest {
                 assertArrayEquals(sphereBits, bits(sphereResult));
                 totalPoints += assertManifold(bytes, capsuleResult, sample, pass, "capsule");
                 assertEquals(bytes.getInt(), gjk.count, "GJK count");
-                for (int i = 0; i < 3; i++) assertEquals(bytes.getInt(), gjk.indexA[i], "GJK index A");
-                for (int i = 0; i < 3; i++) assertEquals(bytes.getInt(), gjk.indexB[i], "GJK index B");
+                for (int i = 0; i < 3; i++) {
+                    assertEquals(bytes.getInt(), gjk.indexA[i], "GJK index A");
+                }
+                for (int i = 0; i < 3; i++) {
+                    assertEquals(bytes.getInt(), gjk.indexB[i], "GJK index B");
+                }
                 int[] capsuleBits = bits(capsuleResult);
                 b3LocalManifold hullResult = new b3LocalManifold(4);
-                b3CollideTriangleAndHull(hullResult, 4, triangle[0], triangle[1], triangle[2], flags, hulls[hull], sat, speculative);
+                b3CollideTriangleAndHull(hullResult, 4, triangle[0], triangle[1], triangle[2], flags,
+                        hulls[hull], sat, speculative);
                 assertArrayEquals(capsuleBits, bits(capsuleResult));
                 totalPoints += assertManifold(bytes, hullResult, sample, pass, "hull");
-                int[] cache = {Float.floatToRawIntBits(sat.separation), sat.type, sat.indexA, sat.indexB, sat.hit};
-                for (int actual : cache) assertEquals(bytes.getInt(), actual, "SAT cache, sample=" + sample + " pass=" + pass);
+                int[] cache = { Float.floatToRawIntBits(sat.separation), sat.type, sat.indexA, sat.indexB,
+                        sat.hit };
+                for (int actual : cache) {
+                    assertEquals(bytes.getInt(), actual, "SAT cache, sample=" + sample + " pass=" + pass);
+                }
                 retained = hullResult;
                 retainedBits = bits(hullResult);
             }
@@ -84,12 +106,16 @@ final class CurrentTriangleManifoldTest {
         assertEquals(10211, totalPoints);
     }
 
-    private static int assertManifold(ByteBuffer bytes, b3LocalManifold manifold, int sample, int pass, String kind) {
+    private static int assertManifold(ByteBuffer bytes, b3LocalManifold manifold, int sample, int pass,
+            String kind) {
         int[] actual = bits(manifold);
         for (int field = 0; field < actual.length; field++) {
             int expected = bytes.getInt();
-            if (expected != actual[field]) fail(kind + " sample=" + sample + " pass=" + pass + " field=" + field
-                + " expected=" + Integer.toHexString(expected) + " actual=" + Integer.toHexString(actual[field]));
+            if (expected != actual[field]) {
+                fail(kind + " sample=" + sample + " pass=" + pass + " field=" + field
+                        + " expected=" + Integer.toHexString(expected) + " actual="
+                        + Integer.toHexString(actual[field]));
+            }
         }
         return manifold.pointCount;
     }
@@ -124,7 +150,8 @@ final class CurrentTriangleManifoldTest {
     }
 
     private static byte[] fixture() throws Exception {
-        try (InputStream input = CurrentTriangleManifoldTest.class.getResourceAsStream("triangle-manifold-f36d061.bin.gz")) {
+        try (InputStream input = CurrentTriangleManifoldTest.class
+                .getResourceAsStream("triangle-manifold-f36d061.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 return gzip.readAllBytes();

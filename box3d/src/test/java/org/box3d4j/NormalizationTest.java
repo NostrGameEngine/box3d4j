@@ -1,17 +1,20 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3GetLengthAndNormalize;
+import static org.box3d4j.B3.b3Normalize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class NormalizationTest {
     @Test
-    void nativeLengthAndNormalizationMatchAcrossAllFloatExponentsAndTheSmallVectorBoundary() throws Exception {
+    void nativeLengthAndNormalizationMatchAcrossAllFloatExponentsAndTheSmallVectorBoundary()
+            throws Exception {
         ByteBuffer fixture;
         try (InputStream input = getClass().getResourceAsStream("normalization-f36d061.bin")) {
             assertNotNull(input);
@@ -22,7 +25,7 @@ final class NormalizationTest {
             b3Vec3 value = vec(fixture);
             float expectedLength = fixture.getFloat();
             b3Vec3 expected = vec(fixture);
-            float[] length = {-1};
+            float[] length = { -1 };
             b3Vec3 actual = b3GetLengthAndNormalize(length, value);
             assertFloat(expectedLength, length[0], sample);
             assertVec(expected, actual, sample);

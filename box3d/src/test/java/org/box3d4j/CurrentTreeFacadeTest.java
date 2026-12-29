@@ -1,18 +1,42 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.box3d4j.B3.b3DynamicTree_BoxCast;
+import static org.box3d4j.B3.b3DynamicTree_CreateProxy;
+import static org.box3d4j.B3.b3DynamicTree_Destroy;
+import static org.box3d4j.B3.b3DynamicTree_DestroyProxy;
+import static org.box3d4j.B3.b3DynamicTree_EnlargeProxy;
+import static org.box3d4j.B3.b3DynamicTree_GetAABB;
+import static org.box3d4j.B3.b3DynamicTree_GetAreaRatio;
+import static org.box3d4j.B3.b3DynamicTree_GetCategoryBits;
+import static org.box3d4j.B3.b3DynamicTree_GetHeight;
+import static org.box3d4j.B3.b3DynamicTree_GetRootBounds;
+import static org.box3d4j.B3.b3DynamicTree_GetUserData;
+import static org.box3d4j.B3.b3DynamicTree_Load;
+import static org.box3d4j.B3.b3DynamicTree_MoveProxy;
+import static org.box3d4j.B3.b3DynamicTree_Query;
+import static org.box3d4j.B3.b3DynamicTree_QueryClosest;
+import static org.box3d4j.B3.b3DynamicTree_RayCast;
+import static org.box3d4j.B3.b3DynamicTree_Rebuild;
+import static org.box3d4j.B3.b3DynamicTree_Save;
+import static org.box3d4j.B3.b3DynamicTree_SetCategoryBits;
+import static org.box3d4j.B3.b3DynamicTree_Validate;
+import static org.box3d4j.B3.b3DynamicTree_ValidateNoMoved;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 final class CurrentTreeFacadeTest {
-    @TempDir Path directory;
+    @TempDir
+    Path directory;
 
     @Test
     void proxyAccessUsesColdStorageAfterNodeReorderingAndCopiesBounds() throws Exception {
@@ -21,7 +45,9 @@ final class CurrentTreeFacadeTest {
         for (int i = 0; i < ids.length; i++) {
             ids[i] = b3DynamicTree_CreateProxy(tree, bounds(i), 1L << (i % 8), 0xfedcba9800000000L | i);
         }
-        for (int i = 0; i < ids.length; i += 2) b3DynamicTree_DestroyProxy(tree, ids[i]);
+        for (int i = 0; i < ids.length; i += 2) {
+            b3DynamicTree_DestroyProxy(tree, ids[i]);
+        }
         b3DynamicTree_Rebuild(tree, true);
         for (int i = 1; i < ids.length; i += 2) {
             assertEquals(0xfedcba9800000000L | i, b3DynamicTree_GetUserData(tree, ids[i]));
@@ -35,7 +61,7 @@ final class CurrentTreeFacadeTest {
         b3DynamicTree_SetCategoryBits(tree, proxy, 1L << 63);
         List<Integer> selected = new ArrayList<>();
         b3DynamicTree_Query(tree, new b3AABB(new b3Vec3(-100, -100, -100), new b3Vec3(100, 100, 100)),
-            1L << 63, true, (id, user, context) -> selected.add(id), null);
+                1L << 63, true, (int id, long user, Object context) -> selected.add(id), null);
         assertEquals(List.of(proxy), selected);
         b3DynamicTree_MoveProxy(tree, proxy, bounds(100));
         assertEquals(200, b3DynamicTree_GetAABB(tree, proxy).lowerBound.x);
@@ -64,11 +90,15 @@ final class CurrentTreeFacadeTest {
         assertEquals(0, b3DynamicTree_GetHeight(tree));
         assertEquals(0, b3DynamicTree_GetAreaRatio(tree));
         assertEquals(0, b3DynamicTree_GetRootBounds(tree).lowerBound.x);
-        assertThrows(IllegalArgumentException.class, () -> b3DynamicTree_Query(tree, bounds(0), -1L, false, null, null));
-        assertThrows(IllegalArgumentException.class, () -> b3DynamicTree_QueryClosest(tree, b3Vec3_zero, -1L, false,
-            (distance, id, user, context) -> distance, null, new float[0]));
-        assertThrows(IllegalArgumentException.class, () -> b3DynamicTree_RayCast(tree, new b3RayCastInput(), -1L, false, null, null));
-        assertThrows(IllegalArgumentException.class, () -> b3DynamicTree_BoxCast(tree, new b3BoxCastInput(), -1L, false, null, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> b3DynamicTree_Query(tree, bounds(0), -1L, false, null, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> b3DynamicTree_QueryClosest(tree, b3Vec3_zero, -1L, false,
+                        (float distance, int id, long user, Object context) -> distance, null, new float[0]));
+        assertThrows(IllegalArgumentException.class,
+                () -> b3DynamicTree_RayCast(tree, new b3RayCastInput(), -1L, false, null, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> b3DynamicTree_BoxCast(tree, new b3BoxCastInput(), -1L, false, null, null));
     }
 
     private static b3AABB bounds(int index) {

@@ -1,6 +1,29 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_SetAngularVelocity;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3Body_SetMassData;
+import static org.box3d4j.B3.b3Body_SetTransform;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeCubeHull;
+import static org.box3d4j.B3.b3MakeOffsetBoxHull;
+import static org.box3d4j.B3.b3Mat3_identity;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3World_GetBodyEvents;
+import static org.box3d4j.B3.b3World_SetCustomFilterCallback;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -9,9 +32,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class CurrentContinuousCollisionTest {
     @Test
@@ -57,17 +78,23 @@ final class CurrentContinuousCollisionTest {
                 body.motionLocks.linearZ = bytes.getInt() != 0;
                 int kind = bytes.getInt();
                 b3BodyId id = b3CreateBody(world, body);
-                if (kind == 0) b3CreateSphereShape(id, shape, new b3Sphere(new b3Vec3(-.5f, 0, .25f), .25f));
-                else if (kind == 1) b3CreateCapsuleShape(id, shape,
-                    new b3Capsule(new b3Vec3(-.5f, -.5f, .25f), new b3Vec3(-.5f, .5f, .25f), .25f));
-                else b3CreateHullShape(id, shape, b3MakeOffsetBoxHull(.5f, .25f, .375f, new b3Vec3(-.5f, 0, .25f)).base);
+                if (kind == 0) {
+                    b3CreateSphereShape(id, shape, new b3Sphere(new b3Vec3(-.5f, 0, .25f), .25f));
+                } else if (kind == 1) {
+                    b3CreateCapsuleShape(id, shape,
+                            new b3Capsule(new b3Vec3(-.5f, -.5f, .25f), new b3Vec3(-.5f, .5f, .25f), .25f));
+                } else {
+                    b3CreateHullShape(id, shape,
+                            b3MakeOffsetBoxHull(.5f, .25f, .375f, new b3Vec3(-.5f, 0, .25f)).base);
+                }
                 float dt = bytes.getFloat();
                 int substeps = bytes.getInt();
                 for (int frame = 0; frame < 2; frame++) {
                     b3World_Step(world, dt, substeps);
                     int[] state = B3WorldPort.getBodyStateBitsForTest(world, 1);
                     for (int field = 0; field < state.length; field++) {
-                        assertEquals(bytes.getInt(), state[field], "sample=" + sample + " frame=" + frame + " field=" + field);
+                        assertEquals(bytes.getInt(), state[field],
+                                "sample=" + sample + " frame=" + frame + " field=" + field);
                     }
                     int[] flags = B3WorldPort.getBodyFlagsForTest(id);
                     assertEquals(bytes.getInt(), flags[0], "cold body flags");
@@ -100,8 +127,8 @@ final class CurrentContinuousCollisionTest {
             b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
             try {
                 List<Long> calls = Collections.synchronizedList(new ArrayList<>());
-                b3World_SetCustomFilterCallback(world, (a, b, context) -> {
-                    calls.add(((long)a.index1 << 32) | b.index1);
+                b3World_SetCustomFilterCallback(world, (b3ShapeId a, b3ShapeId b, Object context) -> {
+                    calls.add(((long) a.index1 << 32) | b.index1);
                     return false;
                 }, null);
                 b3ShapeDef shape = b3DefaultShapeDef();
@@ -124,8 +151,13 @@ final class CurrentContinuousCollisionTest {
                 b3World_Step(world, 1f / 20, 4);
                 int count = bytes.getInt();
                 List<Long> expected = new ArrayList<>();
-                for (int i = 0; i < count; i++) expected.add(((long)bytes.getInt() << 32) | bytes.getInt());
-                if (workers > 1) { Collections.sort(expected); Collections.sort(calls); }
+                for (int i = 0; i < count; i++) {
+                    expected.add(((long) bytes.getInt() << 32) | bytes.getInt());
+                }
+                if (workers > 1) {
+                    Collections.sort(expected);
+                    Collections.sort(calls);
+                }
                 assertEquals(expected, calls, "per-shape CCD filter, sample=" + sample);
             } finally {
                 b3DestroyWorld(world);

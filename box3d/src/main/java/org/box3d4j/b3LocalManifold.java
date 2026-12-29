@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Geometry-only contact manifold used by the low-level collision functions. */
+/**
+ * Geometry-only contact manifold used by the low-level collision functions.
+ */
 public class b3LocalManifold {
     public b3Vec3 normal = new b3Vec3();
     public b3Vec3 triangleNormal = new b3Vec3();

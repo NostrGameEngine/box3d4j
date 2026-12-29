@@ -7,7 +7,10 @@ public final class BenchmarkSpinner {
     private BenchmarkSpinner() {
     }
 
-    public static SampleScene createScene() { return createScene(null); }
+    public static SampleScene createScene() {
+        return createScene(null);
+    }
+
     public static SampleScene createScene(WorldDebugHooks hooks) {
         return CurrentBenchmarkSupport.create(CurrentBenchmarkSupport.Kind.SPINNER, hooks);
     }

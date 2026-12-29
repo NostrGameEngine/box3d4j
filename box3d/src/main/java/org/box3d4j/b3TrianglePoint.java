@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Closest point and Voronoi feature on a triangle. */
+/**
+ * Closest point and Voronoi feature on a triangle.
+ */
 public class b3TrianglePoint {
     public b3Vec3 point = new b3Vec3();
     public int feature;

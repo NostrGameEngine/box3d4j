@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** A convex-hull vertex, identified by one outgoing half-edge. */
+/**
+ * A convex-hull vertex, identified by one outgoing half-edge.
+ */
 public class b3HullVertex {
     public int edge;
 

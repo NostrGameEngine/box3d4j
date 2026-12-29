@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Solid sphere primitive. */
+/**
+ * Solid sphere primitive.
+ */
 public class b3Sphere {
     public b3Vec3 center = new b3Vec3();
     public float radius;

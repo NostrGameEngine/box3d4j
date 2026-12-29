@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Three vertex indices for a mesh triangle. */
+/**
+ * Three vertex indices for a mesh triangle.
+ */
 public class b3MeshTriangle {
     public int index1;
     public int index2;

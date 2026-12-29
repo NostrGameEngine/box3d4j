@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Wheel joint creation parameters. Initialize with {@link B3#b3DefaultWheelJointDef()}. */
+/**
+ * Wheel joint creation parameters. Initialize with {@link B3#b3DefaultWheelJointDef()}.
+ */
 public class b3WheelJointDef {
     public b3JointDef base = new b3JointDef();
     public boolean enableSuspensionSpring;

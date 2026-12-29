@@ -1,7 +1,8 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3World_GetBounds;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -11,13 +12,20 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import org.box3d4j.samples.FarMeshDrop;
+import org.box3d4j.samples.FarPyramid;
+import org.box3d4j.samples.FarRagdolls;
+import org.box3d4j.samples.FarStack;
+import org.box3d4j.samples.SampleControl;
+import org.box3d4j.samples.SampleScene;
+import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-/** Native setup, far-coordinate, rebuild, and contact-topology oracle for World samples. */
+/**
+ * Native setup, far-coordinate, rebuild, and contact-topology oracle for World samples.
+ */
 final class WorldSampleSetupParityTest {
-    @Test void worldSamplesMatchPinnedNativeSetupsAndControls() throws Exception {
+    @Test
+    void worldSamplesMatchPinnedNativeSetupsAndControls() throws Exception {
         List<String> lines = new ArrayList<>();
         try (SampleScene scene = FarStack.createScene()) {
             addWorld(lines, "far-stack-origin", scene);
@@ -53,31 +61,33 @@ final class WorldSampleSetupParityTest {
     }
 
     private static void step(SampleScene scene, int count) {
-        for (int i = 0; i < count; ++i) scene.step();
+        for (int i = 0; i < count; ++i) {
+            scene.step();
+        }
     }
 
     private static SampleControl control(SampleScene scene, String id) {
         return scene.controls().stream().filter(value -> id.equals(value.id))
-            .findFirst().orElseThrow();
+                .findFirst().orElseThrow();
     }
 
     private static void addWorld(List<String> lines, String name, SampleScene scene) {
         b3Counters counters = b3World_GetCounters(scene.worldId());
         b3AABB bounds = b3World_GetBounds(scene.worldId());
         lines.add(String.format(Locale.ROOT,
-            "world %s %016x %d %d %d %d %08x %08x %08x %08x %08x %08x",
-            name, B3WorldPort.getWorldStateHashForTest(scene.worldId()),
-            counters.bodyCount, counters.shapeCount, counters.contactCount,
-            counters.jointCount, bits(bounds.lowerBound.x), bits(bounds.lowerBound.y),
-            bits(bounds.lowerBound.z), bits(bounds.upperBound.x),
-            bits(bounds.upperBound.y), bits(bounds.upperBound.z)));
+                "world %s %016x %d %d %d %d %08x %08x %08x %08x %08x %08x",
+                name, B3WorldPort.getWorldStateHashForTest(scene.worldId()),
+                counters.bodyCount, counters.shapeCount, counters.contactCount,
+                counters.jointCount, bits(bounds.lowerBound.x), bits(bounds.lowerBound.y),
+                bits(bounds.lowerBound.z), bits(bounds.upperBound.x),
+                bits(bounds.upperBound.y), bits(bounds.upperBound.z)));
     }
 
     private static void addStep(List<String> lines, String name, SampleScene scene) {
         b3Counters counters = b3World_GetCounters(scene.worldId());
         lines.add(String.format(Locale.ROOT, "step %s %d %d %d %d", name,
-            counters.bodyCount, counters.shapeCount, counters.contactCount,
-            counters.jointCount));
+                counters.bodyCount, counters.shapeCount, counters.contactCount,
+                counters.jointCount));
     }
 
     private static int bits(float value) {
@@ -99,8 +109,8 @@ final class WorldSampleSetupParityTest {
         command.add("-I" + root.resolve("vendor/box3d/src"));
         command.add("-I" + root.resolve("vendor/box3d/shared"));
         try (java.util.stream.Stream<Path> sources = Files.list(root.resolve("vendor/box3d/src"))) {
-            sources.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted(Comparator.naturalOrder()).map(Path::toString).forEach(command::add);
+            sources.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted(Comparator.naturalOrder()).map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("vendor/box3d/shared/utils.c").toString());
         command.add(root.resolve("vendor/box3d/shared/human.c").toString());
@@ -111,11 +121,11 @@ final class WorldSampleSetupParityTest {
         command.add("-o");
         command.add(executable.toString());
         Process compile = new ProcessBuilder(command).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         String text = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, compile.waitFor(), text);
         Process run = new ProcessBuilder(executable.toString()).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         text = new String(run.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, run.waitFor(), text);
         return text;

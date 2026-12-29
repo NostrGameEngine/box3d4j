@@ -1,13 +1,31 @@
 package org.box3d4j.debugger;
 
+import static org.box3d4j.B3.b3CreateRecording;
+import static org.box3d4j.B3.b3DestroyRecording;
+import static org.box3d4j.B3.b3RecPlayer_Create;
+import static org.box3d4j.B3.b3RecPlayer_Destroy;
+import static org.box3d4j.B3.b3RecPlayer_GetFrame;
+import static org.box3d4j.B3.b3RecPlayer_GetFrameCount;
+import static org.box3d4j.B3.b3RecPlayer_GetInfo;
+import static org.box3d4j.B3.b3RecPlayer_GetWorldId;
+import static org.box3d4j.B3.b3RecPlayer_HasDiverged;
+import static org.box3d4j.B3.b3RecPlayer_IsAtEnd;
+import static org.box3d4j.B3.b3RecPlayer_SeekFrame;
+import static org.box3d4j.B3.b3RecPlayer_StepFrame;
+import static org.box3d4j.B3.b3Recording_GetData;
+import static org.box3d4j.B3.b3Recording_GetSize;
+import static org.box3d4j.B3.b3World_IsValid;
+import static org.box3d4j.B3.b3World_StartRecording;
+import static org.box3d4j.B3.b3World_StopRecording;
+
 import org.box3d4j.b3RecPlayer;
 import org.box3d4j.b3RecPlayerInfo;
 import org.box3d4j.b3Recording;
 import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Owns debugger capture and replay resources independently from the live sample scene. */
+/**
+ * Owns debugger capture and replay resources independently from the live sample scene.
+ */
 final class RecordingPlaybackController implements AutoCloseable {
     private static final int INITIAL_RECORDING_CAPACITY = 1024 * 1024;
 
@@ -33,7 +51,9 @@ final class RecordingPlaybackController implements AutoCloseable {
     }
 
     void startCapture(b3WorldId worldId) {
-        if (!b3World_IsValid(worldId)) return;
+        if (!b3World_IsValid(worldId)) {
+            return;
+        }
         clear(worldId);
         recording = b3CreateRecording(INITIAL_RECORDING_CAPACITY);
         captureWorld = copy(worldId);
@@ -42,8 +62,12 @@ final class RecordingPlaybackController implements AutoCloseable {
     }
 
     void stopCapture() {
-        if (!capturing) return;
-        if (b3World_IsValid(captureWorld)) b3World_StopRecording(captureWorld);
+        if (!capturing) {
+            return;
+        }
+        if (b3World_IsValid(captureWorld)) {
+            b3World_StopRecording(captureWorld);
+        }
         capturing = false;
         captureWorld = new b3WorldId();
     }
@@ -51,7 +75,9 @@ final class RecordingPlaybackController implements AutoCloseable {
     boolean enterPlayback(int workerCount) {
         stopCapture();
         destroyPlayer();
-        if (!hasRecording()) return false;
+        if (!hasRecording()) {
+            return false;
+        }
         byte[] data = b3Recording_GetData(recording);
         player = b3RecPlayer_Create(data, data.length, workerCount);
         return player != null;
@@ -66,7 +92,9 @@ final class RecordingPlaybackController implements AutoCloseable {
     }
 
     void seekFrame(int frame) {
-        if (player == null) return;
+        if (player == null) {
+            return;
+        }
         b3RecPlayer_SeekFrame(player, Math.max(0, Math.min(frame, frameCount())));
     }
 
@@ -96,8 +124,11 @@ final class RecordingPlaybackController implements AutoCloseable {
 
     void clear(b3WorldId liveWorld) {
         if (capturing) {
-            if (b3World_IsValid(captureWorld)) b3World_StopRecording(captureWorld);
-            else if (b3World_IsValid(liveWorld)) b3World_StopRecording(liveWorld);
+            if (b3World_IsValid(captureWorld)) {
+                b3World_StopRecording(captureWorld);
+            } else if (b3World_IsValid(liveWorld)) {
+                b3World_StopRecording(liveWorld);
+            }
         }
         capturing = false;
         captureWorld = new b3WorldId();

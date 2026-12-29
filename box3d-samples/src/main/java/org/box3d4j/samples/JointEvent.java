@@ -1,10 +1,44 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_GetLocalPoint;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateDistanceJoint;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreatePrismaticJoint;
+import static org.box3d4j.B3.b3CreateRevoluteJoint;
+import static org.box3d4j.B3.b3CreateWeldJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultDistanceJointDef;
+import static org.box3d4j.B3.b3DefaultPrismaticJointDef;
+import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWeldJointDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyJoint;
+import static org.box3d4j.B3.b3Joint_IsValid;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3World_GetJointEvents;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3DistanceJointDef;
+import org.box3d4j.b3JointDef;
+import org.box3d4j.b3JointEvent;
+import org.box3d4j.b3JointEvents;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3PrismaticJointDef;
+import org.box3d4j.b3RevoluteJointDef;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WeldJointDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup and threshold-event joint destruction port of Events / Joint. */
+/**
+ * Direct setup and threshold-event joint destruction port of Events / Joint.
+ */
 public final class JointEvent {
     private JointEvent() {
     }
@@ -15,7 +49,9 @@ public final class JointEvent {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
         b3BodyId ground = b3CreateBody(world, b3DefaultBodyDef());
@@ -40,9 +76,9 @@ public final class JointEvent {
         distance.base.bodyIdA = ground;
         distance.base.bodyIdB = body;
         distance.base.localFrameA.p = b3Body_GetLocalPoint(ground,
-            new b3Pos(x, y + 3.0f, 0.0f));
+                new b3Pos(x, y + 3.0f, 0.0f));
         distance.base.localFrameB.p = b3Body_GetLocalPoint(body,
-            new b3Pos(x, y + 1.0f, 0.0f));
+                new b3Pos(x, y + 1.0f, 0.0f));
         distance.length = 2.0f;
         configureThreshold(distance.base, forceThreshold, torqueThreshold, 0);
         b3CreateDistanceJoint(world, distance);
@@ -88,26 +124,30 @@ public final class JointEvent {
         configureThreshold(weld.base, forceThreshold, torqueThreshold, 4);
         b3CreateWeldJoint(world, weld);
 
-        SampleScene.StepHook afterStep = timeStep -> {
+        SampleScene.StepHook afterStep = (float timeStep) -> {
             b3JointEvents events = b3World_GetJointEvents(world);
             for (int i = 0; i < events.count; ++i) {
                 b3JointEvent event = events.jointEvents[i];
-                if (b3Joint_IsValid(event.jointId)) b3DestroyJoint(event.jointId, true);
+                if (b3Joint_IsValid(event.jointId)) {
+                    b3DestroyJoint(event.jointId, true);
+                }
             }
         };
         return new SampleScene("joint-event", world, focus, null, afterStep,
-            java.util.List.of());
+                java.util.List.of());
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static void configureThreshold(b3JointDef joint, float force, float torque,
-                                           int index) {
+            int index) {
         joint.forceThreshold = force;
         joint.torqueThreshold = torque;
         joint.collideConnected = true;

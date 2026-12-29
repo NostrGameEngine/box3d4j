@@ -1,11 +1,31 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_IS_NULL;
+import static org.box3d4j.B3.b3LoadBodyId;
+import static org.box3d4j.B3.b3LoadContactId;
+import static org.box3d4j.B3.b3LoadJointId;
+import static org.box3d4j.B3.b3LoadShapeId;
+import static org.box3d4j.B3.b3LoadWorldId;
+import static org.box3d4j.B3.b3StoreBodyId;
+import static org.box3d4j.B3.b3StoreContactId;
+import static org.box3d4j.B3.b3StoreJointId;
+import static org.box3d4j.B3.b3StoreShapeId;
+import static org.box3d4j.B3.b3StoreWorldId;
+import static org.box3d4j.B3.b3_nullBodyId;
+import static org.box3d4j.B3.b3_nullContactId;
+import static org.box3d4j.B3.b3_nullJointId;
+import static org.box3d4j.B3.b3_nullShapeId;
+import static org.box3d4j.B3.b3_nullWorldId;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct translation of upstream test_id.c plus world/contact coverage. */
+/**
+ * Direct translation of upstream test_id.c plus world/contact coverage.
+ */
 final class IdTest {
     @Test
     void packedIdsRoundTrip() {
@@ -17,7 +37,7 @@ final class IdTest {
         int worldValue = 0x89ABCDEF;
         assertEquals(worldValue, b3StoreWorldId(b3LoadWorldId(worldValue)));
 
-        int[] contactValues = {0x89ABCDEF, 0x0000FEDC, 0x76543210};
+        int[] contactValues = { 0x89ABCDEF, 0x0000FEDC, 0x76543210 };
         int[] roundTrip = new int[3];
         b3StoreContactId(b3LoadContactId(contactValues), roundTrip);
         assertArrayEquals(contactValues, roundTrip);

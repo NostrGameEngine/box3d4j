@@ -1,5 +1,11 @@
 package org.box3d4j.debugger;
 
+import static org.box3d4j.B3.b3IsValidAABB;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.box3d4j.B3.b3World_GetProfile;
+import static org.box3d4j.B3.b3World_GetWorkerCount;
+import static org.box3d4j.B3.b3World_SetWorkerCount;
+
 import com.jme3.app.SimpleApplication;
 import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
@@ -14,12 +20,12 @@ import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.light.AmbientLight;
 import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
-import com.jme3.post.FilterPostProcessor;
-import com.jme3.post.filters.FXAAFilter;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
+import com.jme3.post.FilterPostProcessor;
+import com.jme3.post.filters.FXAAFilter;
 import com.jme3.renderer.Caps;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
@@ -33,6 +39,11 @@ import com.jme3.texture.Texture2D;
 import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.SkyFactory;
+import java.nio.ByteBuffer;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import org.box3d4j.b3AABB;
 import org.box3d4j.b3Counters;
 import org.box3d4j.b3DebugDraw;
@@ -45,15 +56,9 @@ import org.box3d4j.samples.SampleControl;
 import org.box3d4j.samples.SampleOverlay;
 import org.box3d4j.samples.SampleScene;
 
-import java.util.ArrayList;
-import java.util.ArrayDeque;
-import java.util.List;
-import java.util.Locale;
-import java.nio.ByteBuffer;
-
-import static org.box3d4j.B3.*;
-
-/** Interactive jMonkeyEngine sample browser and physics debugger for Box3D4J. */
+/**
+ * Interactive jMonkeyEngine sample browser and physics debugger for Box3D4J.
+ */
 public final class Box3D4JDebugger extends SimpleApplication {
     private static final float SIDEBAR_WIDTH = 360.0f;
     private static final float TOOLBAR_HEIGHT = 58.0f;
@@ -164,14 +169,18 @@ public final class Box3D4JDebugger extends SimpleApplication {
         boolean meshInstancing = renderManager.getRenderer().getCaps().contains(Caps.MeshInstancing);
         renderer = new DebugSceneRenderer(assetManager, rootNode, meshInstancing);
         System.out.println("box3d4j viewer: renderer=" + settings.getRenderer()
-            + ", meshInstancing=" + meshInstancing);
+                + ", meshInstancing=" + meshInstancing);
         workerCount = configuredWorkerCount(Runtime.getRuntime().availableProcessors());
         taskScheduler = new ViewerTaskScheduler(workerCount);
         physicsLoop = new ViewerPhysicsLoop();
         for (SampleCatalog.Entry entry : SampleCatalog.entries()) {
-            if (entry.hasLiveScene()) liveSamples.add(entry);
+            if (entry.hasLiveScene()) {
+                liveSamples.add(entry);
+            }
         }
-        if (liveSamples.isEmpty()) throw new IllegalStateException("sample catalog has no live scenes");
+        if (liveSamples.isEmpty()) {
+            throw new IllegalStateException("sample catalog has no live scenes");
+        }
 
         font = assetManager.loadFont("Interface/Fonts/Default.fnt");
         guiNode.attachChild(uiNode);
@@ -179,7 +188,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
         viewportHeight = cam.getHeight();
         configureInput();
         startSample(Math.max(0, Math.min(liveSamples.size() - 1,
-            Integer.getInteger("box3d4j.debugger.sample", 0))));
+                Integer.getInteger("box3d4j.debugger.sample", 0))));
     }
 
     @Override
@@ -190,20 +199,27 @@ public final class Box3D4JDebugger extends SimpleApplication {
             uiDirty = true;
         }
         updateOrbit();
-        if (dragRequested) updateMouseDrag();
+        if (dragRequested) {
+            updateMouseDrag();
+        }
 
         if (scene != null && (!paused || singleStep)) {
             accumulator = Math.min(accumulator + Math.min(tpf, 0.1f) * targetHz / 60.0f,
-                0.25f);
+                    0.25f);
         } else if (!singleStep) {
             accumulator = 0.0f;
         }
 
         ViewerPhysicsLoop.BatchResult completed = physicsLoop.poll();
         if (completed != null) {
-            if (completed.playback) stepCount = playback.frame();
-            else stepCount += completed.advancedSteps;
-            if (completed.atEnd) paused = true;
+            if (completed.playback) {
+                stepCount = playback.frame();
+            } else {
+                stepCount += completed.advancedSteps;
+            }
+            if (completed.atEnd) {
+                paused = true;
+            }
             snapshotDirty = true;
             uiDirty |= completed.atEnd || completed.hadCommands;
         }
@@ -235,7 +251,9 @@ public final class Box3D4JDebugger extends SimpleApplication {
 
     @Override
     public void destroy() {
-        if (physicsLoop != null) physicsLoop.awaitIdle();
+        if (physicsLoop != null) {
+            physicsLoop.awaitIdle();
+        }
         closeScene();
         if (physicsLoop != null) {
             physicsLoop.close();
@@ -251,11 +269,11 @@ public final class Box3D4JDebugger extends SimpleApplication {
     static int configuredWorkerCount(int availableProcessors) {
         int upstreamDefault = Math.max(1, Math.min(MAX_VIEWER_WORKERS, availableProcessors / 2));
         return Math.max(1, Math.min(MAX_VIEWER_WORKERS,
-            Integer.getInteger("box3d4j.debugger.workers", upstreamDefault)));
+                Integer.getInteger("box3d4j.debugger.workers", upstreamDefault)));
     }
 
     static int maxPhysicsStepsPerFrame(float targetHz) {
-        return Math.max(1, (int)Math.ceil(targetHz / 60.0f));
+        return Math.max(1, (int) Math.ceil(targetHz / 60.0f));
     }
 
     private void processBoundaryRequests() {
@@ -278,7 +296,9 @@ public final class Box3D4JDebugger extends SimpleApplication {
     }
 
     private void captureSnapshotIfNeeded() {
-        if (!snapshotDirty || scene == null) return;
+        if (!snapshotDirty || scene == null) {
+            return;
+        }
         b3WorldId worldId = activeWorldId();
         long drawStart = System.nanoTime();
         renderer.capture(worldId, playback.isPlayingBack() ? SampleOverlay.EMPTY : scene.overlay());
@@ -296,13 +316,17 @@ public final class Box3D4JDebugger extends SimpleApplication {
     }
 
     private float interpolationAlpha() {
-        if (snapshotNanos == 0L) return 1.0f;
+        if (snapshotNanos == 0L) {
+            return 1.0f;
+        }
         double elapsed = (System.nanoTime() - snapshotNanos) * 1.0e-9;
-        return (float)Math.min(1.0, elapsed / FIXED_STEP);
+        return (float) Math.min(1.0, elapsed / FIXED_STEP);
     }
 
     private void schedulePhysicsBatch() {
-        if (scene == null) return;
+        if (scene == null) {
+            return;
+        }
         if (pendingDragUpdate != null) {
             physicsCommands.addLast(pendingDragUpdate);
             pendingDragUpdate = null;
@@ -315,30 +339,36 @@ public final class Box3D4JDebugger extends SimpleApplication {
             accumulator = Math.max(0.0f, accumulator - FIXED_STEP);
         } else if (!paused && accumulator >= FIXED_STEP) {
             int maxBatchSteps = Math.max(2, 2 * maxPhysicsStepsPerFrame(targetHz));
-            requestedSteps = Math.min((int)(accumulator / FIXED_STEP), maxBatchSteps);
+            requestedSteps = Math.min((int) (accumulator / FIXED_STEP), maxBatchSteps);
             accumulator -= requestedSteps * FIXED_STEP;
         }
 
-        if (requestedSteps == 0 && physicsCommands.isEmpty()) return;
+        if (requestedSteps == 0 && physicsCommands.isEmpty()) {
+            return;
+        }
         List<Runnable> commands = new ArrayList<>(physicsCommands);
         physicsCommands.clear();
         SampleScene taskScene = scene;
         int steps = requestedSteps;
         int taskSubSteps = subSteps;
         physicsLoop.submit(() -> {
-            for (Runnable command : commands) command.run();
+            for (Runnable command : commands) {
+                command.run();
+            }
             boolean replay = playback.isPlayingBack();
             int advanced = 0;
             for (int i = 0; i < steps; ++i) {
                 if (replay) {
-                    if (!playback.stepFrame()) break;
+                    if (!playback.stepFrame()) {
+                        break;
+                    }
                 } else {
                     taskScene.step(FIXED_STEP, taskSubSteps);
                 }
                 advanced++;
             }
             return new ViewerPhysicsLoop.BatchResult(steps, advanced, replay,
-                replay && playback.isAtEnd(), !commands.isEmpty());
+                    replay && playback.isAtEnd(), !commands.isEmpty());
         });
     }
 
@@ -370,24 +400,24 @@ public final class Box3D4JDebugger extends SimpleApplication {
         ColorRGBA horizon = color(0x46758C);
         ColorRGBA ground = color(0x17242A);
         for (int y = 0; y < height; ++y) {
-            float latitude = y / (float)(height - 1);
+            float latitude = y / (float) (height - 1);
             ColorRGBA row = latitude < 0.5f
-                ? zenith.clone().interpolateLocal(horizon, latitude * 2.0f)
-                : horizon.clone().interpolateLocal(ground, (latitude - 0.5f) * 2.0f);
+                    ? zenith.clone().interpolateLocal(horizon, latitude * 2.0f)
+                    : horizon.clone().interpolateLocal(ground, (latitude - 0.5f) * 2.0f);
             for (int x = 0; x < width; ++x) {
-                pixels.put((byte)Math.round(255.0f * row.r));
-                pixels.put((byte)Math.round(255.0f * row.g));
-                pixels.put((byte)Math.round(255.0f * row.b));
-                pixels.put((byte)0xFF);
+                pixels.put((byte) Math.round(255.0f * row.r));
+                pixels.put((byte) Math.round(255.0f * row.g));
+                pixels.put((byte) Math.round(255.0f * row.b));
+                pixels.put((byte) 0xFF);
             }
         }
         pixels.flip();
         Texture2D texture = new Texture2D(new Image(Image.Format.RGBA8, width, height,
-            pixels, ColorSpace.Linear));
+                pixels, ColorSpace.Linear));
         texture.setMagFilter(Texture.MagFilter.Bilinear);
         texture.setMinFilter(Texture.MinFilter.BilinearNoMipMaps);
         Spatial sky = SkyFactory.createSky(assetManager, texture, Vector3f.UNIT_XYZ,
-            SkyFactory.EnvMapType.EquirectMap);
+                SkyFactory.EnvMapType.EquirectMap);
         sky.setName("viewer-sky");
         rootNode.attachChild(sky);
     }
@@ -396,8 +426,8 @@ public final class Box3D4JDebugger extends SimpleApplication {
         rootNode.attachChild(createReferenceGrid(assetManager));
     }
 
-    private void configureAntialiasing(){
-        FilterPostProcessor processor=new FilterPostProcessor(assetManager);
+    private void configureAntialiasing() {
+        FilterPostProcessor processor = new FilterPostProcessor(assetManager);
         processor.addFilter(new FXAAFilter());
         viewPort.addProcessor(processor);
     }
@@ -417,7 +447,8 @@ public final class Box3D4JDebugger extends SimpleApplication {
     }
 
     private void configureInput() {
-        inputManager.addMapping("TogglePlay", new KeyTrigger(KeyInput.KEY_P), new KeyTrigger(KeyInput.KEY_SPACE));
+        inputManager.addMapping("TogglePlay", new KeyTrigger(KeyInput.KEY_P),
+                new KeyTrigger(KeyInput.KEY_SPACE));
         inputManager.addMapping("Step", new KeyTrigger(KeyInput.KEY_PERIOD), new KeyTrigger(KeyInput.KEY_N));
         inputManager.addMapping("Reset", new KeyTrigger(KeyInput.KEY_R));
         inputManager.addMapping("Fit", new KeyTrigger(KeyInput.KEY_F));
@@ -429,11 +460,13 @@ public final class Box3D4JDebugger extends SimpleApplication {
         inputManager.addMapping("ZoomIn", new MouseAxisTrigger(MouseInput.AXIS_WHEEL, false));
         inputManager.addMapping("ZoomOut", new MouseAxisTrigger(MouseInput.AXIS_WHEEL, true));
 
-        ActionListener actions = (name, pressed, tpf) -> {
+        ActionListener actions = (String name, boolean pressed, float tpf) -> {
             if ("Primary".equals(name)) {
                 handlePrimary(pressed);
             } else if ("Shoot".equals(name)) {
-                if (pressed) handleShoot();
+                if (pressed) {
+                    handleShoot();
+                }
             } else if ("Orbit".equals(name)) {
                 handleOrbit(pressed);
             } else if (!pressed) {
@@ -441,13 +474,13 @@ public final class Box3D4JDebugger extends SimpleApplication {
             }
         };
         inputManager.addListener(actions, "TogglePlay", "Step", "Reset", "Fit",
-            "PreviousSample", "NextSample", "Primary", "Shoot", "Orbit");
+                "PreviousSample", "NextSample", "Primary", "Shoot", "Orbit");
 
-        AnalogListener wheel = (name, value, tpf) -> {
+        AnalogListener wheel = (String name, float value, float tpf) -> {
             Vector2f cursor = inputManager.getCursorPosition();
             if (cursor.x >= contentWidth()) {
                 scrollSidebar("ZoomIn".equals(name) ? -2.0f * LIST_ROW_HEIGHT
-                    : 2.0f * LIST_ROW_HEIGHT);
+                        : 2.0f * LIST_ROW_HEIGHT);
             } else {
                 zoomCamera("ZoomIn".equals(name) ? 0.88f : 1.14f);
             }
@@ -468,8 +501,11 @@ public final class Box3D4JDebugger extends SimpleApplication {
                 uiDirty = true;
                 break;
             case "Reset":
-                if (displayedPlayback) seekPlayback(0);
-                else startSample(sampleIndex);
+                if (displayedPlayback) {
+                    seekPlayback(0);
+                } else {
+                    startSample(sampleIndex);
+                }
                 break;
             case "Fit":
                 fitView();
@@ -495,17 +531,17 @@ public final class Box3D4JDebugger extends SimpleApplication {
                 return;
             }
             if (scene != null && !displayedPlayback && cursor.x < contentWidth()
-                && cursor.y > STATUS_HEIGHT
-                && cursor.y < viewportHeight - TOOLBAR_HEIGHT) {
+                    && cursor.y > STATUS_HEIGHT
+                    && cursor.y < viewportHeight - TOOLBAR_HEIGHT) {
                 Ray ray = ray(cursor);
                 SampleScene expected = scene;
                 b3Vec3 viewDirection = new b3Vec3(cam.getDirection().x,
-                    cam.getDirection().y, cam.getDirection().z);
+                        cam.getDirection().y, cam.getDirection().z);
                 dragRequested = true;
                 enqueuePhysicsCommand(() -> {
                     if (scene == expected && !playback.isPlayingBack()) {
                         mouseDrag.begin(expected.worldId(), ray.origin, ray.translation,
-                            viewDirection);
+                                viewDirection);
                     }
                 });
             }
@@ -530,10 +566,14 @@ public final class Box3D4JDebugger extends SimpleApplication {
     }
 
     private void handleShoot() {
-        if (scene == null || displayedPlayback) return;
+        if (scene == null || displayedPlayback) {
+            return;
+        }
         Vector2f cursor = inputManager.getCursorPosition();
         if (cursor.x >= contentWidth() || cursor.y <= STATUS_HEIGHT
-            || cursor.y >= viewportHeight - TOOLBAR_HEIGHT) return;
+                || cursor.y >= viewportHeight - TOOLBAR_HEIGHT) {
+            return;
+        }
         Ray ray = ray(cursor);
         SampleScene expected = scene;
         enqueuePhysicsCommand(() -> {
@@ -544,20 +584,26 @@ public final class Box3D4JDebugger extends SimpleApplication {
     }
 
     private void updateOrbit() {
-        if (!orbiting) return;
+        if (!orbiting) {
+            return;
+        }
         Vector2f cursor = inputManager.getCursorPosition();
         float dx = cursor.x - previousMouseX;
         float dy = cursor.y - previousMouseY;
         previousMouseX = cursor.x;
         previousMouseY = cursor.y;
-        if (dx == 0.0f && dy == 0.0f) return;
+        if (dx == 0.0f && dy == 0.0f) {
+            return;
+        }
 
         Vector3f offset = cam.getLocation().subtract(cameraTarget);
         Quaternion yaw = new Quaternion().fromAngleAxis(-dx * 0.0075f, Vector3f.UNIT_Y);
         offset = yaw.mult(offset);
         Vector3f right = Vector3f.UNIT_Y.cross(offset).normalizeLocal();
         Vector3f candidate = new Quaternion().fromAngleAxis(-dy * 0.006f, right).mult(offset);
-        if (Math.abs(candidate.normalize().dot(Vector3f.UNIT_Y)) < 0.97f) offset = candidate;
+        if (Math.abs(candidate.normalize().dot(Vector3f.UNIT_Y)) < 0.97f) {
+            offset = candidate;
+        }
         cam.setLocation(cameraTarget.add(offset));
         cam.lookAt(cameraTarget, Vector3f.UNIT_Y);
         updateCameraDepthRange();
@@ -573,7 +619,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
         Vector3f far = cam.getWorldCoordinates(screen, 1.0f);
         Vector3f direction = far.subtract(near).normalizeLocal().multLocal(2500.0f);
         return new Ray(renderer.viewToWorld(near),
-            new b3Vec3(direction.x, direction.y, direction.z));
+                new b3Vec3(direction.x, direction.y, direction.z));
     }
 
     private void zoomCamera(float factor) {
@@ -625,7 +671,9 @@ public final class Box3D4JDebugger extends SimpleApplication {
             scene.close();
             scene = null;
         }
-        if (renderer != null) renderer.clear();
+        if (renderer != null) {
+            renderer.clear();
+        }
     }
 
     private void fitView() {
@@ -637,19 +685,23 @@ public final class Box3D4JDebugger extends SimpleApplication {
     }
 
     private void fitViewNow() {
-        if (scene == null) return;
+        if (scene == null) {
+            return;
+        }
         b3AABB bounds = playback.isPlayingBack() ? playback.info().bounds
-            : renderer.recommendedViewBounds(scene.worldId(), scene.viewBounds());
-        if (!b3IsValidAABB(bounds)) return;
+                : renderer.recommendedViewBounds(scene.worldId(), scene.viewBounds());
+        if (!b3IsValidAABB(bounds)) {
+            return;
+        }
         b3Pos worldCenter = new b3Pos(
-            0.5f * (bounds.lowerBound.x + bounds.upperBound.x),
-            0.5f * (bounds.lowerBound.y + bounds.upperBound.y),
-            0.5f * (bounds.lowerBound.z + bounds.upperBound.z));
+                0.5f * (bounds.lowerBound.x + bounds.upperBound.x),
+                0.5f * (bounds.lowerBound.y + bounds.upperBound.y),
+                0.5f * (bounds.lowerBound.z + bounds.upperBound.z));
         cameraTarget = renderer.worldToView(worldCenter);
         Vector3f extent = new Vector3f(
-            bounds.upperBound.x - bounds.lowerBound.x,
-            bounds.upperBound.y - bounds.lowerBound.y,
-            bounds.upperBound.z - bounds.lowerBound.z);
+                bounds.upperBound.x - bounds.lowerBound.x,
+                bounds.upperBound.y - bounds.lowerBound.y,
+                bounds.upperBound.z - bounds.lowerBound.z);
         cameraSceneRadius = Math.max(1.0f, 0.5f * extent.length());
         float distance = Math.max(7.0f, 1.45f * extent.length());
         Vector3f direction = fitDirection(extent);
@@ -661,8 +713,8 @@ public final class Box3D4JDebugger extends SimpleApplication {
     private void updateCameraDepthRange() {
         float distance = cam.getLocation().distance(cameraTarget);
         Vector2f range = depthRange(distance, cameraSceneRadius);
-        cam.setFrustumPerspective(45.0f, cam.getWidth() / (float)cam.getHeight(),
-            range.x, range.y);
+        cam.setFrustumPerspective(45.0f, cam.getWidth() / (float) cam.getHeight(),
+                range.x, range.y);
     }
 
     static Vector2f depthRange(float cameraDistance, float sceneRadius) {
@@ -686,12 +738,13 @@ public final class Box3D4JDebugger extends SimpleApplication {
     private void rebuildUi() {
         uiNode.detachAllChildren();
         hitTargets.clear();
-        uiParent=uiNode;
-        uiYOffset=0.0f;
+        uiParent = uiNode;
+        uiYOffset = 0.0f;
         float content = contentWidth();
         float toolbarY = viewportHeight - TOOLBAR_HEIGHT;
         List<SampleControl> controls = scene == null || playback.isPlayingBack()
-            ? java.util.Collections.emptyList() : scene.controls();
+                ? java.util.Collections.emptyList()
+                : scene.controls();
         sidebarMaxScroll = Math.max(0.0f, 14.0f - sidebarLastRowY(controls.size()));
         sidebarScroll = Math.max(0.0f, Math.min(sidebarMaxScroll, sidebarScroll));
         addRect(0.0f, toolbarY, content, TOOLBAR_HEIGHT, PANEL, 10.0f);
@@ -699,22 +752,22 @@ public final class Box3D4JDebugger extends SimpleApplication {
         addRect(content, 0.0f, SIDEBAR_WIDTH, viewportHeight, PANEL, 10.0f);
 
         addButton(14.0f, toolbarY + 9.0f, 42.0f, 40.0f, paused ? ">" : "II",
-            "Play / Pause", () -> handleCommand("TogglePlay"), CYAN);
+                "Play / Pause", () -> handleCommand("TogglePlay"), CYAN);
         addButton(62.0f, toolbarY + 9.0f, 42.0f, 40.0f, ">|",
-            "Single Step", () -> handleCommand("Step"), GREEN);
+                "Single Step", () -> handleCommand("Step"), GREEN);
         addButton(110.0f, toolbarY + 9.0f, 42.0f, 40.0f, "R",
-            "Reset Sample", () -> handleCommand("Reset"), AMBER);
+                "Reset Sample", () -> handleCommand("Reset"), AMBER);
         addButton(158.0f, toolbarY + 9.0f, 42.0f, 40.0f, "F",
-            "Fit World", () -> handleCommand("Fit"), TEXT);
+                "Fit World", () -> handleCommand("Fit"), TEXT);
         addButton(214.0f, toolbarY + 9.0f, 32.0f, 40.0f, "-",
-            "Slower", () -> changeSpeed(-15.0f), MUTED);
+                "Slower", () -> changeSpeed(-15.0f), MUTED);
         addButton(314.0f, toolbarY + 9.0f, 32.0f, 40.0f, "+",
-            "Faster", () -> changeSpeed(15.0f), MUTED);
+                "Faster", () -> changeSpeed(15.0f), MUTED);
         addText(Math.round(targetHz) + " Hz", 255.0f, toolbarY + 19.0f, 15.0f, TEXT, 20.0f);
         addText(liveSamples.get(sampleIndex).qualifiedName(), 368.0f, toolbarY + 20.0f,
-            17.0f, TEXT, 20.0f);
+                17.0f, TEXT, 20.0f);
         tooltipText = addText("", Math.max(650.0f, content - 255.0f), toolbarY + 20.0f,
-            13.0f, MUTED, 20.0f);
+                13.0f, MUTED, 20.0f);
 
         stateText = addText("", 14.0f, 8.0f, 14.0f, GREEN, 20.0f);
         statsText = addText("", 126.0f, 8.0f, 14.0f, TEXT, 20.0f);
@@ -722,28 +775,28 @@ public final class Box3D4JDebugger extends SimpleApplication {
         Node sidebarContent = new Node("Scrollable sidebar content");
         sidebarContent.setLocalTranslation(0.0f, sidebarScroll, 0.0f);
         uiNode.attachChild(sidebarContent);
-        uiParent=sidebarContent;
-        uiYOffset=sidebarScroll;
+        uiParent = sidebarContent;
+        uiYOffset = sidebarScroll;
 
         float y = viewportHeight - 98.0f;
         addText("THREADING", content + 16.0f, y, 11.0f, CYAN, 20.0f);
         y -= 38.0f;
         addButton(content + 16.0f, y, 48.0f, 32.0f, "-",
-            "Use fewer workers in place", () -> changeWorkerCount(-1), MUTED);
+                "Use fewer workers in place", () -> changeWorkerCount(-1), MUTED);
         addText(workerCount + " WORKERS", content + 75.0f, y + 8.0f, 13.0f, TEXT, 20.0f);
         addButton(content + 294.0f, y, 48.0f, 32.0f, "+",
-            "Use more workers in place", () -> changeWorkerCount(1), MUTED);
+                "Use more workers in place", () -> changeWorkerCount(1), MUTED);
         y -= 42.0f;
         addText("CAPTURE / PLAYBACK", content + 16.0f, y, 11.0f, CYAN, 20.0f);
         y -= 42.0f;
         addButton(content + 16.0f, y, 158.0f, 34.0f,
-            playback.isCapturing() ? "STOP REC" : "REC",
-            playback.isCapturing() ? "Finish recording" : "Record the live sample",
-            this::toggleCapture, playback.isCapturing() ? AMBER : GREEN);
+                playback.isCapturing() ? "STOP REC" : "REC",
+                playback.isCapturing() ? "Finish recording" : "Record the live sample",
+                this::toggleCapture, playback.isCapturing() ? AMBER : GREEN);
         addButton(content + 184.0f, y, 158.0f, 34.0f,
-            playback.isPlayingBack() ? "LIVE" : "REPLAY",
-            playback.isPlayingBack() ? "Return to the live sample" : "Replay the last capture",
-            this::togglePlayback, playback.hasRecording() || playback.isPlayingBack() ? CYAN : MUTED);
+                playback.isPlayingBack() ? "LIVE" : "REPLAY",
+                playback.isPlayingBack() ? "Return to the live sample" : "Replay the last capture",
+                this::togglePlayback, playback.hasRecording() || playback.isPlayingBack() ? CYAN : MUTED);
 
         if (playback.isPlayingBack()) {
             y -= 42.0f;
@@ -753,39 +806,39 @@ public final class Box3D4JDebugger extends SimpleApplication {
         b3DebugDraw options = renderer.options();
         y -= 46.0f;
         addToggle(content + 16.0f, y, 158.0f, "Shapes", options.drawShapes,
-            () -> toggle("shapes"));
+                () -> toggle("shapes"));
         addToggle(content + 184.0f, y, 158.0f, "Phong", renderer.usesLighting(),
-            () -> toggle("lighting"));
+                () -> toggle("lighting"));
         y -= 32.0f;
         addToggle(content + 16.0f, y, 158.0f, "Joints", options.drawJoints,
-            () -> toggle("joints"));
+                () -> toggle("joints"));
         addToggle(content + 184.0f, y, 158.0f, "Contacts", options.drawContacts,
-            () -> toggle("contacts"));
+                () -> toggle("contacts"));
         y -= 32.0f;
         addToggle(content + 16.0f, y, 158.0f, "AABBs", options.drawBounds,
-            () -> toggle("bounds"));
+                () -> toggle("bounds"));
         addToggle(content + 184.0f, y, 158.0f, "Mass axes", options.drawMass,
-            () -> toggle("mass"));
+                () -> toggle("mass"));
         y -= 32.0f;
         addToggle(content + 16.0f, y, 158.0f, "Normals", options.drawContactNormals,
-            () -> toggle("normals"));
+                () -> toggle("normals"));
         addToggle(content + 184.0f, y, 158.0f, "Forces", options.drawContactForces,
-            () -> toggle("forces"));
+                () -> toggle("forces"));
         y -= 32.0f;
         addToggle(content + 16.0f, y, 158.0f, "Islands", options.drawIslands,
-            () -> toggle("islands"));
+                () -> toggle("islands"));
         addToggle(content + 184.0f, y, 158.0f, "Graph colors", options.drawGraphColors,
-            () -> toggle("graph"));
+                () -> toggle("graph"));
         y -= 32.0f;
         addToggle(content + 16.0f, y, 158.0f, "Wireframe", renderer.isWireframe(),
-            () -> toggle("wireframe"));
+                () -> toggle("wireframe"));
         addToggle(content + 184.0f, y, 158.0f, "Joint extras", options.drawJointExtras,
-            () -> toggle("jointExtras"));
+                () -> toggle("jointExtras"));
         y -= 32.0f;
         addToggle(content + 16.0f, y, 158.0f, "Sleep velocity", options.drawSleep,
-            () -> toggle("sleep"));
+                () -> toggle("sleep"));
         addToggle(content + 184.0f, y, 158.0f, "Body names", options.drawBodyNames,
-            () -> toggle("bodyNames"));
+                () -> toggle("bodyNames"));
 
         if (!controls.isEmpty()) {
             y -= 28.0f;
@@ -798,79 +851,94 @@ public final class Box3D4JDebugger extends SimpleApplication {
 
         float listTop = y - 18.0f;
         addText("LIVE SAMPLES  " + (sampleIndex + 1) + " / " + liveSamples.size(),
-            content + 16.0f, listTop, 11.0f, CYAN, 20.0f);
+                content + 16.0f, listTop, 11.0f, CYAN, 20.0f);
         listTop -= 10.0f;
         float rowY = listTop - LIST_ROW_HEIGHT;
         for (int index = 0; index < liveSamples.size(); ++index) {
             SampleCatalog.Entry entry = liveSamples.get(index);
             boolean selected = index == sampleIndex;
-            float screenY=rowY+sidebarScroll;
-            if(screenY>-LIST_ROW_HEIGHT&&screenY<viewportHeight-72.0f){
+            float screenY = rowY + sidebarScroll;
+            if (screenY > -LIST_ROW_HEIGHT && screenY < viewportHeight - 72.0f) {
                 addRect(content + 8.0f, rowY, SIDEBAR_WIDTH - 16.0f,
-                    LIST_ROW_HEIGHT - 2.0f,
-                    selected ? PANEL_HOVER : (index % 2 == 0 ? PANEL : PANEL_ALT), 11.0f);
-                if (selected) addRect(content + 8.0f, rowY, 4.0f,
-                    LIST_ROW_HEIGHT - 2.0f, GREEN, 12.0f);
+                        LIST_ROW_HEIGHT - 2.0f,
+                        selected ? PANEL_HOVER : (index % 2 == 0 ? PANEL : PANEL_ALT), 11.0f);
+                if (selected) {
+                    addRect(content + 8.0f, rowY, 4.0f,
+                            LIST_ROW_HEIGHT - 2.0f, GREEN, 12.0f);
+                }
                 addText(truncate(entry.category + " / " + entry.name, 42), content + 20.0f,
-                    rowY + 7.0f, 13.5f, selected ? TEXT : MUTED, 20.0f);
+                        rowY + 7.0f, 13.5f, selected ? TEXT : MUTED, 20.0f);
                 final int selectedIndex = index;
                 addHitTarget(content + 8.0f, rowY, SIDEBAR_WIDTH - 16.0f,
-                    LIST_ROW_HEIGHT - 2.0f, entry.qualifiedName(),
-                    () -> startSample(selectedIndex));
+                        LIST_ROW_HEIGHT - 2.0f, entry.qualifiedName(),
+                        () -> startSample(selectedIndex));
             }
             rowY -= LIST_ROW_HEIGHT;
         }
 
-        uiParent=uiNode;
-        uiYOffset=0.0f;
+        uiParent = uiNode;
+        uiYOffset = 0.0f;
         // This fixed opaque cap masks scrolled controls and keeps the product title readable.
         addRect(content, viewportHeight - 72.0f, SIDEBAR_WIDTH, 72.0f, PANEL_ALT, 30.0f);
         addText("box3d4j", content + 18.0f, viewportHeight - 32.0f, 22.0f, TEXT, 40.0f);
         addText("3D PHYSICS DEBUGGER", content + 18.0f, viewportHeight - 54.0f,
-            12.0f, CYAN, 40.0f);
+                12.0f, CYAN, 40.0f);
     }
 
     private void updateStatus() {
-        if (scene == null || stateText == null || statsText == null) return;
-        String mode = displayedPlayback ? "REPLAY" : displayedCapturing ? "RECORDING" :
-            paused ? "PAUSED" : "RUNNING";
+        if (scene == null || stateText == null || statsText == null) {
+            return;
+        }
+        String mode = displayedPlayback ? "REPLAY"
+                : displayedCapturing ? "RECORDING" : paused ? "PAUSED" : "RUNNING";
         stateText.setText(mode);
         stateText.setColor(displayedCapturing ? AMBER : paused ? AMBER : GREEN);
         statsText.setText(String.format(Locale.ROOT,
-            "Step %,d   Bodies %d   Shapes %d   Contacts %d   Joints %d   Physics %.1f ms   Solve %.1f ms   Draw %.1f ms   FPS %d   Substeps %d   Workers %d%s%s",
-            stepCount, displayedCounters.bodyCount, displayedCounters.shapeCount,
-            displayedCounters.contactCount, displayedCounters.jointCount,
-            displayedProfile.step, displayedProfile.solve, drawMilliseconds,
-            Math.round(timer.getFrameRate()), subSteps,
-            displayedWorkerCount,
-            displayedDragging ? "   GRABBING" : "",
-            displayedDiverged ? "   DIVERGED" : ""));
+                "Step %,d   Bodies %d   Shapes %d   Contacts %d   Joints %d   Physics %.1f ms   Solve %.1f ms   Draw %.1f ms   FPS %d   Substeps %d   Workers %d%s%s",
+                stepCount, displayedCounters.bodyCount, displayedCounters.shapeCount,
+                displayedCounters.contactCount, displayedCounters.jointCount,
+                displayedProfile.step, displayedProfile.solve, drawMilliseconds,
+                Math.round(timer.getFrameRate()), subSteps,
+                displayedWorkerCount,
+                displayedDragging ? "   GRABBING" : "",
+                displayedDiverged ? "   DIVERGED" : ""));
     }
 
     private b3WorldId activeWorldId() {
         return playback.isPlayingBack() ? playback.worldId()
-            : scene == null ? new b3WorldId() : scene.worldId();
+                : scene == null ? new b3WorldId() : scene.worldId();
     }
 
     private void toggleCapture() {
-        if (scene == null || displayedPlayback) return;
+        if (scene == null || displayedPlayback) {
+            return;
+        }
         SampleScene expected = scene;
         enqueuePhysicsCommand(() -> {
-            if (scene != expected || playback.isPlayingBack()) return;
-            if (playback.isCapturing()) playback.stopCapture();
-            else playback.startCapture(expected.worldId());
+            if (scene != expected || playback.isPlayingBack()) {
+                return;
+            }
+            if (playback.isCapturing()) {
+                playback.stopCapture();
+            } else {
+                playback.startCapture(expected.worldId());
+            }
         });
         uiDirty = true;
     }
 
     private void togglePlayback() {
         pendingPlaybackToggle = !pendingPlaybackToggle;
-        if (physicsLoop.isRunning()) return;
+        if (physicsLoop.isRunning()) {
+            return;
+        }
         processBoundaryRequests();
     }
 
     private void togglePlaybackNow() {
-        if (scene == null) return;
+        if (scene == null) {
+            return;
+        }
         dragRequested = false;
         pendingDragUpdate = null;
         mouseDrag.end();
@@ -904,12 +972,16 @@ public final class Box3D4JDebugger extends SimpleApplication {
 
     private void seekPlayback(int frame) {
         pendingPlaybackSeek = frame;
-        if (physicsLoop.isRunning()) return;
+        if (physicsLoop.isRunning()) {
+            return;
+        }
         processBoundaryRequests();
     }
 
     private void seekPlaybackNow(int frame) {
-        if (!playback.isPlayingBack()) return;
+        if (!playback.isPlayingBack()) {
+            return;
+        }
         playback.seekFrame(frame);
         stepCount = playback.frame();
         paused = true;
@@ -924,7 +996,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
         int frameCount = playback.frameCount();
         addButton(x, y, 36.0f, 30.0f, "|<", "First frame", () -> seekPlayback(0), MUTED);
         addButton(x + 40.0f, y, 42.0f, 30.0f, "-60", "Back 60 frames",
-            () -> seekPlayback(frame - 60), MUTED);
+                () -> seekPlayback(frame - 60), MUTED);
 
         float trackX = x + 86.0f;
         float trackWidth = width - 172.0f;
@@ -932,7 +1004,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
         float progress = frameCount == 0 ? 0.0f : frame / (float) frameCount;
         addRect(trackX, y, trackWidth * progress, 3.0f, CYAN, 12.0f);
         BitmapText label = addText(frame + " / " + frameCount, trackX + 0.5f * trackWidth,
-            y + 7.0f, 12.0f, TEXT, 20.0f);
+                y + 7.0f, 12.0f, TEXT, 20.0f);
         label.setBox(new com.jme3.font.Rectangle(-0.5f * trackWidth, 0.0f, trackWidth, 22.0f));
         label.setAlignment(BitmapFont.Align.Center);
         addHitTarget(trackX, y, trackWidth, 30.0f, "Seek recording", () -> {
@@ -942,9 +1014,9 @@ public final class Box3D4JDebugger extends SimpleApplication {
         });
 
         addButton(x + width - 82.0f, y, 42.0f, 30.0f, "+60", "Forward 60 frames",
-            () -> seekPlayback(frame + 60), MUTED);
+                () -> seekPlayback(frame + 60), MUTED);
         addButton(x + width - 36.0f, y, 36.0f, 30.0f, ">|", "Last frame",
-            () -> seekPlayback(frameCount), MUTED);
+                () -> seekPlayback(frameCount), MUTED);
     }
 
     private void addSampleControl(float x, float y, float width, SampleControl control) {
@@ -961,7 +1033,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
             addRect(x + 10.0f, y + 10.0f, 14.0f, 14.0f, enabled ? GREEN : MUTED, 12.0f);
             addText(control.label, x + 34.0f, y + 9.0f, 14.0f, enabled ? TEXT : MUTED, 20.0f);
             addText(control.valueLabel(), x + width - 44.0f, y + 10.0f, 11.0f,
-                enabled ? GREEN : MUTED, 20.0f);
+                    enabled ? GREEN : MUTED, 20.0f);
             addHitTarget(x, y, width, 34.0f, control.label, () -> activate(control));
             return;
         }
@@ -969,21 +1041,23 @@ public final class Box3D4JDebugger extends SimpleApplication {
         addRect(x, y, width, 34.0f, PANEL_ALT, 11.0f);
         addText(control.label, x + 12.0f, y + 9.0f, 13.5f, TEXT, 20.0f);
         addText(truncate(control.valueLabel(), 15), x + width - 174.0f, y + 9.0f,
-            13.0f, CYAN, 20.0f);
+                13.0f, CYAN, 20.0f);
         addRect(x + width - 70.0f, y + 3.0f, 30.0f, 28.0f, PANEL_HOVER, 12.0f);
         addText("-", x + width - 59.0f, y + 8.0f, 16.0f, TEXT, 20.0f);
         addRect(x + width - 34.0f, y + 3.0f, 30.0f, 28.0f, PANEL_HOVER, 12.0f);
         addText("+", x + width - 25.0f, y + 8.0f, 16.0f, TEXT, 20.0f);
         addHitTarget(x + width - 70.0f, y + 3.0f, 30.0f, 28.0f,
-            "Previous " + control.label, () -> adjust(control, -1));
+                "Previous " + control.label, () -> adjust(control, -1));
         addHitTarget(x + width - 34.0f, y + 3.0f, 30.0f, 28.0f,
-            "Next " + control.label, () -> adjust(control, 1));
+                "Next " + control.label, () -> adjust(control, 1));
     }
 
     private void activate(SampleControl control) {
         SampleScene expected = scene;
         enqueuePhysicsCommand(() -> {
-            if (scene == expected && !playback.isPlayingBack()) control.activate();
+            if (scene == expected && !playback.isPlayingBack()) {
+                control.activate();
+            }
         });
         uiDirty = true;
     }
@@ -991,7 +1065,9 @@ public final class Box3D4JDebugger extends SimpleApplication {
     private void adjust(SampleControl control, int direction) {
         SampleScene expected = scene;
         enqueuePhysicsCommand(() -> {
-            if (scene == expected && !playback.isPlayingBack()) control.adjust(direction);
+            if (scene == expected && !playback.isPlayingBack()) {
+                control.adjust(direction);
+            }
         });
         uiDirty = true;
     }
@@ -999,14 +1075,30 @@ public final class Box3D4JDebugger extends SimpleApplication {
     private void toggle(String option) {
         b3DebugDraw draw = renderer.options();
         switch (option) {
-            case "shapes": draw.drawShapes = !draw.drawShapes; break;
-            case "lighting": renderer.setLighting(!renderer.usesLighting()); break;
-            case "joints": draw.drawJoints = !draw.drawJoints; break;
-            case "contacts": draw.drawContacts = !draw.drawContacts; break;
-            case "bounds": draw.drawBounds = !draw.drawBounds; break;
-            case "mass": draw.drawMass = !draw.drawMass; break;
-            case "sleep": draw.drawSleep = !draw.drawSleep; break;
-            case "bodyNames": draw.drawBodyNames = !draw.drawBodyNames; break;
+            case "shapes":
+                draw.drawShapes = !draw.drawShapes;
+                break;
+            case "lighting":
+                renderer.setLighting(!renderer.usesLighting());
+                break;
+            case "joints":
+                draw.drawJoints = !draw.drawJoints;
+                break;
+            case "contacts":
+                draw.drawContacts = !draw.drawContacts;
+                break;
+            case "bounds":
+                draw.drawBounds = !draw.drawBounds;
+                break;
+            case "mass":
+                draw.drawMass = !draw.drawMass;
+                break;
+            case "sleep":
+                draw.drawSleep = !draw.drawSleep;
+                break;
+            case "bodyNames":
+                draw.drawBodyNames = !draw.drawBodyNames;
+                break;
             case "normals":
                 draw.drawContactNormals = !draw.drawContactNormals;
                 draw.drawContacts |= draw.drawContactNormals;
@@ -1015,17 +1107,22 @@ public final class Box3D4JDebugger extends SimpleApplication {
                 draw.drawContactForces = !draw.drawContactForces;
                 draw.drawContacts |= draw.drawContactForces;
                 break;
-            case "islands": draw.drawIslands = !draw.drawIslands; break;
+            case "islands":
+                draw.drawIslands = !draw.drawIslands;
+                break;
             case "graph":
                 draw.drawGraphColors = !draw.drawGraphColors;
                 draw.drawContacts |= draw.drawGraphColors;
                 break;
-            case "wireframe": renderer.setWireframe(!renderer.isWireframe()); break;
+            case "wireframe":
+                renderer.setWireframe(!renderer.isWireframe());
+                break;
             case "jointExtras":
                 draw.drawJointExtras = !draw.drawJointExtras;
                 draw.drawJoints |= draw.drawJointExtras;
                 break;
-            default: break;
+            default:
+                break;
         }
         snapshotDirty = true;
         uiDirty = true;
@@ -1038,14 +1135,22 @@ public final class Box3D4JDebugger extends SimpleApplication {
 
     private void changeWorkerCount(int delta) {
         int next = Math.max(1, Math.min(MAX_VIEWER_WORKERS, workerCount + delta));
-        if (next == workerCount) return;
-        if (scene == null) return;
-        if (displayedPlayback) togglePlayback();
+        if (next == workerCount) {
+            return;
+        }
+        if (scene == null) {
+            return;
+        }
+        if (displayedPlayback) {
+            togglePlayback();
+        }
         SampleScene expected = scene;
         int previous = workerCount;
         workerCount = next;
         enqueuePhysicsCommand(() -> {
-            if (scene != expected || playback.isPlayingBack()) return;
+            if (scene != expected || playback.isPlayingBack()) {
+                return;
+            }
             taskScheduler.resize(next);
             try {
                 b3World_SetWorkerCount(expected.worldId(), next);
@@ -1063,40 +1168,53 @@ public final class Box3D4JDebugger extends SimpleApplication {
     }
 
     private void ensureSelectionVisible() {
-        int controlCount=scene==null||playback.isPlayingBack()?0:scene.controls().size();
-        float rowY=sidebarListTop(controlCount)-LIST_ROW_HEIGHT*(sampleIndex+1);
-        float top=viewportHeight-84.0f;
-        if(rowY+sidebarScroll<14.0f)sidebarScroll=14.0f-rowY;
-        else if(rowY+sidebarScroll>top)sidebarScroll=top-rowY;
-        float max=Math.max(0.0f,14.0f-sidebarLastRowY(controlCount));
-        sidebarScroll=Math.max(0.0f,Math.min(max,sidebarScroll));
+        int controlCount = scene == null || playback.isPlayingBack() ? 0 : scene.controls().size();
+        float rowY = sidebarListTop(controlCount) - LIST_ROW_HEIGHT * (sampleIndex + 1);
+        float top = viewportHeight - 84.0f;
+        if (rowY + sidebarScroll < 14.0f) {
+            sidebarScroll = 14.0f - rowY;
+        } else if (rowY + sidebarScroll > top) {
+            sidebarScroll = top - rowY;
+        }
+        float max = Math.max(0.0f, 14.0f - sidebarLastRowY(controlCount));
+        sidebarScroll = Math.max(0.0f, Math.min(max, sidebarScroll));
     }
 
-    private float sidebarListTop(int controlCount){
-        float y=viewportHeight-98.0f-38.0f-42.0f-42.0f;
-        if(playback.isPlayingBack())y-=42.0f;
-        y-=46.0f+6.0f*32.0f;
-        if(controlCount>0)y-=28.0f+38.0f*controlCount;
-        return y-28.0f;
+    private float sidebarListTop(int controlCount) {
+        float y = viewportHeight - 98.0f - 38.0f - 42.0f - 42.0f;
+        if (playback.isPlayingBack()) {
+            y -= 42.0f;
+        }
+        y -= 46.0f + 6.0f * 32.0f;
+        if (controlCount > 0) {
+            y -= 28.0f + 38.0f * controlCount;
+        }
+        return y - 28.0f;
     }
 
-    private float sidebarLastRowY(int controlCount){
-        return sidebarListTop(controlCount)-LIST_ROW_HEIGHT*liveSamples.size();
+    private float sidebarLastRowY(int controlCount) {
+        return sidebarListTop(controlCount) - LIST_ROW_HEIGHT * liveSamples.size();
     }
 
     private void updateTooltip() {
-        if (tooltipText == null) return;
+        if (tooltipText == null) {
+            return;
+        }
         Vector2f cursor = inputManager.getCursorPosition();
         HitTarget target = targetAt(cursor.x, cursor.y);
         tooltipText.setText(target == null
-            ? (cursor.x < contentWidth() ? "LMB grab   MMB shoot   RMB orbit   wheel zoom" : "")
-            : target.tooltip);
+                ? (cursor.x < contentWidth() ? "LMB grab   MMB shoot   RMB orbit   wheel zoom" : "")
+                : target.tooltip);
     }
 
     private HitTarget targetAt(float x, float y) {
-        if(x>=contentWidth()&&y>=viewportHeight-72.0f)return null;
+        if (x >= contentWidth() && y >= viewportHeight - 72.0f) {
+            return null;
+        }
         for (int i = hitTargets.size() - 1; i >= 0; --i) {
-            if (hitTargets.get(i).contains(x, y)) return hitTargets.get(i);
+            if (hitTargets.get(i).contains(x, y)) {
+                return hitTargets.get(i);
+            }
         }
         return null;
     }
@@ -1109,7 +1227,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
     }
 
     private void addButton(float x, float y, float width, float height, String label,
-                           String tooltip, Runnable action, ColorRGBA accent) {
+            String tooltip, Runnable action, ColorRGBA accent) {
         addRect(x, y, width, height, PANEL_ALT, 11.0f);
         addRect(x, y, 3.0f, height, accent, 12.0f);
         BitmapText text = addText(label, x + 0.5f * width, y + 11.0f, 17.0f, TEXT, 20.0f);
@@ -1118,9 +1236,9 @@ public final class Box3D4JDebugger extends SimpleApplication {
         addHitTarget(x, y, width, height, tooltip, action);
     }
 
-    private void addHitTarget(float x,float y,float width,float height,String tooltip,
-                              Runnable action){
-        hitTargets.add(new HitTarget(x,y+uiYOffset,width,height,tooltip,action));
+    private void addHitTarget(float x, float y, float width, float height, String tooltip,
+            Runnable action) {
+        hitTargets.add(new HitTarget(x, y + uiYOffset, width, height, tooltip, action));
     }
 
     private BitmapText addText(String value, float x, float y, float size, ColorRGBA color, float z) {
@@ -1152,7 +1270,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
 
     private static ColorRGBA color(int rgb) {
         return new ColorRGBA(((rgb >>> 16) & 255) / 255.0f, ((rgb >>> 8) & 255) / 255.0f,
-            (rgb & 255) / 255.0f, 1.0f);
+                (rgb & 255) / 255.0f, 1.0f);
     }
 
     private static final class Ray {
@@ -1175,11 +1293,12 @@ public final class Box3D4JDebugger extends SimpleApplication {
         final Runnable onRelease;
 
         HitTarget(float x, float y, float width, float height, String tooltip, Runnable action) {
-            this(x, y, width, height, tooltip, action, () -> { });
+            this(x, y, width, height, tooltip, action, () -> {
+            });
         }
 
         HitTarget(float x, float y, float width, float height, String tooltip,
-                  Runnable onPress, Runnable onRelease) {
+                Runnable onPress, Runnable onRelease) {
             this.x = x;
             this.y = y;
             this.width = width;

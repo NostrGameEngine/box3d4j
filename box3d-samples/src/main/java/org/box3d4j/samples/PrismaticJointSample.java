@@ -1,12 +1,39 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreatePrismaticJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultPrismaticJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3Joint_WakeBodies;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3PrismaticJoint_EnableLimit;
+import static org.box3d4j.B3.b3PrismaticJoint_EnableMotor;
+import static org.box3d4j.B3.b3PrismaticJoint_EnableSpring;
+import static org.box3d4j.B3.b3PrismaticJoint_SetLimits;
+import static org.box3d4j.B3.b3PrismaticJoint_SetMaxMotorForce;
+import static org.box3d4j.B3.b3PrismaticJoint_SetMotorSpeed;
+import static org.box3d4j.B3.b3PrismaticJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3PrismaticJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3PrismaticJoint_SetTargetTranslation;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3JointId;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3PrismaticJointDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct setup and controls port of Joints / Prismatic. */
+/**
+ * Direct setup and controls port of Joints / Prismatic.
+ */
 public final class PrismaticJointSample {
     private PrismaticJointSample() {
     }
@@ -17,7 +44,9 @@ public final class PrismaticJointSample {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
         b3BodyDef groundDef = b3DefaultBodyDef();
@@ -31,9 +60,16 @@ public final class PrismaticJointSample {
         b3BodyId body = b3CreateBody(world, bodyDef);
         b3CreateHullShape(body, b3DefaultShapeDef(), b3MakeBoxHull(0.5f, 1.5f, 0.25f).base);
 
-        float[] target = {0.0f}, speed = {0.0f}, force = {20.0f}, hertz = {2.0f};
-        float[] damping = {0.7f}, lower = {-1.0f}, upper = {1.0f};
-        boolean[] spring = {true}, motor = {false}, limit = {false};
+        float[] target = { 0.0f };
+        float[] speed = { 0.0f };
+        float[] force = { 20.0f };
+        float[] hertz = { 2.0f };
+        float[] damping = { 0.7f };
+        float[] lower = { -1.0f };
+        float[] upper = { 1.0f };
+        boolean[] spring = { true };
+        boolean[] motor = { false };
+        boolean[] limit = { false };
         b3PrismaticJointDef jointDef = b3DefaultPrismaticJointDef();
         jointDef.base.bodyIdA = ground;
         jointDef.base.bodyIdB = body;
@@ -53,45 +89,64 @@ public final class PrismaticJointSample {
         b3JointId joint = b3CreatePrismaticJoint(world, jointDef);
 
         List<SampleControl> controls = List.of(
-            SampleControl.toggle("limit", "Limit", () -> limit[0], value -> {
-                limit[0] = value; b3PrismaticJoint_EnableLimit(joint, value); b3Joint_WakeBodies(joint);
-            }),
-            SampleControl.decimal("lower", "Lower Translation", () -> lower[0], value -> {
-                lower[0] = Math.min(value, upper[0]);
-                b3PrismaticJoint_SetLimits(joint, lower[0], upper[0]); b3Joint_WakeBodies(joint);
-            }, -10.0f, 10.0f, 0.5f, 1),
-            SampleControl.decimal("upper", "Upper Translation", () -> upper[0], value -> {
-                upper[0] = Math.max(value, lower[0]);
-                b3PrismaticJoint_SetLimits(joint, lower[0], upper[0]); b3Joint_WakeBodies(joint);
-            }, -10.0f, 10.0f, 0.5f, 1),
-            SampleControl.toggle("motor", "Motor", () -> motor[0], value -> {
-                motor[0] = value; b3PrismaticJoint_EnableMotor(joint, value); b3Joint_WakeBodies(joint);
-            }),
-            SampleControl.decimal("force", "Max Force", () -> force[0], value -> {
-                force[0] = value; b3PrismaticJoint_SetMaxMotorForce(joint, value); b3Joint_WakeBodies(joint);
-            }, 0.0f, 100000.0f, 1000.0f),
-            SampleControl.decimal("speed", "Speed", () -> speed[0], value -> {
-                speed[0] = value; b3PrismaticJoint_SetMotorSpeed(joint, value); b3Joint_WakeBodies(joint);
-            }, -10.0f, 10.0f, 1.0f),
-            SampleControl.toggle("spring", "Spring", () -> spring[0], value -> {
-                spring[0] = value; b3PrismaticJoint_EnableSpring(joint, value); b3Joint_WakeBodies(joint);
-            }),
-            SampleControl.decimal("hertz", "Hertz", () -> hertz[0], value -> {
-                hertz[0] = value; b3PrismaticJoint_SetSpringHertz(joint, value); b3Joint_WakeBodies(joint);
-            }, 0.0f, 10.0f, 0.5f, 1),
-            SampleControl.decimal("damping", "Damping", () -> damping[0], value -> {
-                damping[0] = value; b3PrismaticJoint_SetSpringDampingRatio(joint, value); b3Joint_WakeBodies(joint);
-            }, 0.0f, 2.0f, 0.1f, 1),
-            SampleControl.decimal("translation", "Translation", () -> target[0], value -> {
-                target[0] = value; b3PrismaticJoint_SetTargetTranslation(joint, value); b3Joint_WakeBodies(joint);
-            }, -20.0f, 20.0f, 1.0f, 1)
-        );
+                SampleControl.toggle("limit", "Limit", () -> limit[0], (Boolean value) -> {
+                    limit[0] = value;
+                    b3PrismaticJoint_EnableLimit(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }),
+                SampleControl.decimal("lower", "Lower Translation", () -> lower[0], (Float value) -> {
+                    lower[0] = Math.min(value, upper[0]);
+                    b3PrismaticJoint_SetLimits(joint, lower[0], upper[0]);
+                    b3Joint_WakeBodies(joint);
+                }, -10.0f, 10.0f, 0.5f, 1),
+                SampleControl.decimal("upper", "Upper Translation", () -> upper[0], (Float value) -> {
+                    upper[0] = Math.max(value, lower[0]);
+                    b3PrismaticJoint_SetLimits(joint, lower[0], upper[0]);
+                    b3Joint_WakeBodies(joint);
+                }, -10.0f, 10.0f, 0.5f, 1),
+                SampleControl.toggle("motor", "Motor", () -> motor[0], (Boolean value) -> {
+                    motor[0] = value;
+                    b3PrismaticJoint_EnableMotor(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }),
+                SampleControl.decimal("force", "Max Force", () -> force[0], (Float value) -> {
+                    force[0] = value;
+                    b3PrismaticJoint_SetMaxMotorForce(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }, 0.0f, 100000.0f, 1000.0f),
+                SampleControl.decimal("speed", "Speed", () -> speed[0], (Float value) -> {
+                    speed[0] = value;
+                    b3PrismaticJoint_SetMotorSpeed(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }, -10.0f, 10.0f, 1.0f),
+                SampleControl.toggle("spring", "Spring", () -> spring[0], (Boolean value) -> {
+                    spring[0] = value;
+                    b3PrismaticJoint_EnableSpring(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }),
+                SampleControl.decimal("hertz", "Hertz", () -> hertz[0], (Float value) -> {
+                    hertz[0] = value;
+                    b3PrismaticJoint_SetSpringHertz(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }, 0.0f, 10.0f, 0.5f, 1),
+                SampleControl.decimal("damping", "Damping", () -> damping[0], (Float value) -> {
+                    damping[0] = value;
+                    b3PrismaticJoint_SetSpringDampingRatio(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }, 0.0f, 2.0f, 0.1f, 1),
+                SampleControl.decimal("translation", "Translation", () -> target[0], (Float value) -> {
+                    target[0] = value;
+                    b3PrismaticJoint_SetTargetTranslation(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }, -20.0f, 20.0f, 1.0f, 1));
         return new SampleScene("prismatic-joint", world, body, null, controls);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

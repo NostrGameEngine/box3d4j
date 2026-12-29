@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Input for continuous collision time-of-impact computation. */
+/**
+ * Input for continuous collision time-of-impact computation.
+ */
 public class b3TOIInput {
     public b3ShapeProxy proxyA;
     public b3ShapeProxy proxyB;

@@ -1,10 +1,19 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetName;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Length;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.box3d4j.samples.BenchmarkConvexPile;
+import org.box3d4j.samples.GyroscopicPrecession;
+import org.box3d4j.samples.IssueSBoxGhostCollisions;
+import org.box3d4j.samples.SampleScene;
+import org.junit.jupiter.api.Test;
 
 final class CurrentUpstreamSampleBehaviorTest {
     @Test
@@ -31,7 +40,9 @@ final class CurrentUpstreamSampleBehaviorTest {
             assertEquals("350", scene.controls().get(0).valueLabel());
             assertEquals("20", scene.controls().get(1).valueLabel());
             assertEquals("character", b3Body_GetName(scene.focusBody()));
-            for (int i = 0; i < 30; ++i) scene.step();
+            for (int i = 0; i < 30; ++i) {
+                scene.step();
+            }
             b3Vec3 velocity = b3Body_GetLinearVelocity(scene.focusBody());
             assertTrue(Float.isFinite(velocity.x));
             assertTrue(Float.isFinite(velocity.y));

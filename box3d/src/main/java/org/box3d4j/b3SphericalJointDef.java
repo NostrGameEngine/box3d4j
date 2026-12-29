@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Spherical joint creation parameters. Initialize with {@link B3#b3DefaultSphericalJointDef()}. */
+/**
+ * Spherical joint creation parameters. Initialize with {@link B3#b3DefaultSphericalJointDef()}.
+ */
 public class b3SphericalJointDef {
     public b3JointDef base = new b3JointDef();
     public boolean enableSpring;

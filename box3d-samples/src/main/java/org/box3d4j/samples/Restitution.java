@@ -1,10 +1,27 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct sphere-mode port of Shapes / Restitution from {@code sample_shapes.cpp}. */
+/**
+ * Direct sphere-mode port of Shapes / Restitution from {@code sample_shapes.cpp}.
+ */
 public final class Restitution {
     private static final int COUNT = 40;
 
@@ -17,7 +34,9 @@ public final class Restitution {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
 
         b3BodyDef groundDef = b3DefaultBodyDef();
@@ -37,7 +56,9 @@ public final class Restitution {
             bodyDef.position = new b3Pos(x, 40.0f, 0.0f);
             b3BodyId body = b3CreateBody(world, bodyDef);
             b3CreateSphereShape(body, shapeDef, sphere);
-            if (i == COUNT - 1) focus = body;
+            if (i == COUNT - 1) {
+                focus = body;
+            }
             shapeDef.baseMaterial.restitution += restitutionStep;
             x += 2.0f;
         }
@@ -46,7 +67,9 @@ public final class Restitution {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

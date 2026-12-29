@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Internal two-by-two column-major matrix used by upstream math tests. */
+/**
+ * Internal two-by-two column-major matrix used by upstream math tests.
+ */
 public class b3Matrix2 {
     public b3Vec2 cx = new b3Vec2();
     public b3Vec2 cy = new b3Vec2();

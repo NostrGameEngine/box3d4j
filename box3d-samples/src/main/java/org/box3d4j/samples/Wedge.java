@@ -1,10 +1,27 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHull;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Stacking / Wedge from {@code sample_stacking.cpp}. */
+/**
+ * Direct setup port of Stacking / Wedge from {@code sample_stacking.cpp}.
+ */
 public final class Wedge {
     private Wedge() {
     }
@@ -15,14 +32,16 @@ public final class Wedge {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
 
         b3Vec3[] vertices = {
-            new b3Vec3(-1.0f, 1.0f, -0.1f), new b3Vec3(1.0f, 1.0f, -0.1f),
-            new b3Vec3(-1.0f, 1.0f, 0.1f), new b3Vec3(1.0f, 1.0f, 0.1f),
-            new b3Vec3(-0.5f, 0.5f, 0.0f), new b3Vec3(0.5f, 0.5f, 0.0f)
+                new b3Vec3(-1.0f, 1.0f, -0.1f), new b3Vec3(1.0f, 1.0f, -0.1f),
+                new b3Vec3(-1.0f, 1.0f, 0.1f), new b3Vec3(1.0f, 1.0f, 0.1f),
+                new b3Vec3(-0.5f, 0.5f, 0.0f), new b3Vec3(0.5f, 0.5f, 0.0f)
         };
         b3HullData hull = b3CreateHull(vertices, vertices.length, vertices.length);
         b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -36,7 +55,9 @@ public final class Wedge {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

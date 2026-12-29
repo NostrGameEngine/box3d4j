@@ -1,27 +1,38 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-
 import static org.box3d4j.B3.b3World_GetCounters;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+import org.box3d4j.samples.CapsuleAndCapsule;
+import org.box3d4j.samples.CapsuleAndHull;
+import org.box3d4j.samples.CapsuleAndSphere;
+import org.box3d4j.samples.HullAndHull;
+import org.box3d4j.samples.HullAndSphere;
+import org.box3d4j.samples.SampleControl;
+import org.box3d4j.samples.SampleOverlay;
+import org.box3d4j.samples.SampleScene;
+import org.box3d4j.samples.SphereAndSphere;
+import org.box3d4j.samples.TriangleAndCapsule;
+import org.box3d4j.samples.TriangleAndHull;
+import org.box3d4j.samples.TriangleAndSphere;
+import org.junit.jupiter.api.Test;
+
 final class ManifoldSampleBehaviorTest {
-    @Test void manifoldScenesAreQueryOnlyAndDrawEveryUpstreamPrimitivePair() {
+    @Test
+    void manifoldScenesAreQueryOnlyAndDrawEveryUpstreamPrimitivePair() {
         List<SampleScene> scenes = List.of(
-            SphereAndSphere.createScene(), CapsuleAndSphere.createScene(),
-            HullAndSphere.createScene(), TriangleAndSphere.createScene(),
-            CapsuleAndCapsule.createScene(), CapsuleAndHull.createScene(),
-            TriangleAndCapsule.createScene(), HullAndHull.createScene(),
-            TriangleAndHull.createScene());
+                SphereAndSphere.createScene(), CapsuleAndSphere.createScene(),
+                HullAndSphere.createScene(), TriangleAndSphere.createScene(),
+                CapsuleAndCapsule.createScene(), CapsuleAndHull.createScene(),
+                TriangleAndCapsule.createScene(), HullAndHull.createScene(),
+                TriangleAndHull.createScene());
         int[][] primitives = {
-            {0, 2, 0, 0}, {1, 1, 0, 0}, {0, 1, 1, 0},
-            {0, 1, 0, 1}, {2, 0, 0, 0}, {1, 0, 1, 0},
-            {1, 0, 0, 1}, {0, 0, 2, 0}, {0, 0, 1, 1}
+                { 0, 2, 0, 0 }, { 1, 1, 0, 0 }, { 0, 1, 1, 0 },
+                { 0, 1, 0, 1 }, { 2, 0, 0, 0 }, { 1, 0, 1, 0 },
+                { 1, 0, 0, 1 }, { 0, 0, 2, 0 }, { 0, 0, 1, 1 }
         };
         for (int i = 0; i < scenes.size(); ++i) {
             try (SampleScene scene = scenes.get(i)) {
@@ -40,7 +51,8 @@ final class ManifoldSampleBehaviorTest {
         }
     }
 
-    @Test void cacheFeatureAndTransformControlsRecomputeTheLiveManifold() {
+    @Test
+    void cacheFeatureAndTransformControlsRecomputeTheLiveManifold() {
         try (SampleScene scene = HullAndHull.createScene()) {
             SampleControl cache = control(scene, "use-cache");
             assertEquals("OFF", cache.valueLabel());
@@ -68,7 +80,8 @@ final class ManifoldSampleBehaviorTest {
         }
     }
 
-    @Test void headlessDefaultsExposeTheExpectedContactTopology() {
+    @Test
+    void headlessDefaultsExposeTheExpectedContactTopology() {
         assertEquals(0, SphereAndSphere.run(0).pointCount);
         assertEquals(1, CapsuleAndSphere.run(0).pointCount);
         assertEquals(1, HullAndSphere.run(0).pointCount);
@@ -82,7 +95,7 @@ final class ManifoldSampleBehaviorTest {
 
     private static SampleControl control(SampleScene scene, String id) {
         return scene.controls().stream().filter(value -> id.equals(value.id))
-            .findFirst().orElseThrow();
+                .findFirst().orElseThrow();
     }
 
     private static final class CounterSink implements SampleOverlay.Sink {
@@ -92,37 +105,43 @@ final class ManifoldSampleBehaviorTest {
         int triangles;
         int lines;
 
-        @Override public void capsule(b3WorldTransform transform, b3Capsule capsule, int color) {
+        @Override
+        public void capsule(b3WorldTransform transform, b3Capsule capsule, int color) {
             assertNotNull(transform);
             assertNotNull(capsule);
             capsules++;
         }
 
-        @Override public void sphere(b3WorldTransform transform, b3Sphere sphere, int color) {
+        @Override
+        public void sphere(b3WorldTransform transform, b3Sphere sphere, int color) {
             assertNotNull(transform);
             assertNotNull(sphere);
             spheres++;
         }
 
-        @Override public void hull(b3WorldTransform transform, b3HullData hull, int color) {
+        @Override
+        public void hull(b3WorldTransform transform, b3HullData hull, int color) {
             assertNotNull(transform);
             assertNotNull(hull);
             hulls++;
         }
 
-        @Override public void triangle(b3WorldTransform transform, b3Triangle triangle, int color) {
+        @Override
+        public void triangle(b3WorldTransform transform, b3Triangle triangle, int color) {
             assertNotNull(transform);
             assertNotNull(triangle);
             triangles++;
         }
 
-        @Override public void line(b3Pos from, b3Pos to, int color) {
+        @Override
+        public void line(b3Pos from, b3Pos to, int color) {
             assertNotNull(from);
             assertNotNull(to);
             lines++;
         }
 
-        @Override public void point(b3Pos position, float size, int color) {
+        @Override
+        public void point(b3Pos position, float size, int color) {
             assertNotNull(position);
         }
     }

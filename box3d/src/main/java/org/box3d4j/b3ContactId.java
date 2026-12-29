@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Opaque contact handle. */
+/**
+ * Opaque contact handle.
+ */
 public class b3ContactId {
     public int index1;
     public int world0;

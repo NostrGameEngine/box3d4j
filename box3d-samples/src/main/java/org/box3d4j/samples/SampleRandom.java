@@ -1,11 +1,11 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.b3Quat;
-import org.box3d4j.b3Vec3;
-
-import org.box3d4j.b3CosSin;
 import static org.box3d4j.B3.B3_PI;
 import static org.box3d4j.B3.b3ComputeCosSin;
+
+import org.box3d4j.b3CosSin;
+import org.box3d4j.b3Quat;
+import org.box3d4j.b3Vec3;
 
 /**
  * Exact XorShift32 helper and deterministic trigonometry used by the upstream samples.
@@ -31,7 +31,7 @@ final class SampleRandom {
     }
 
     float range(float lower, float upper) {
-        float r = (float)(next() & 32767) / 32767.0f;
+        float r = (float) (next() & 32767) / 32767.0f;
         return (upper - lower) * r + lower;
     }
 
@@ -41,7 +41,7 @@ final class SampleRandom {
 
     b3Vec3 vector(b3Vec3 lower, b3Vec3 upper) {
         return new b3Vec3(range(lower.x, upper.x), range(lower.y, upper.y),
-            range(lower.z, upper.z));
+                range(lower.z, upper.z));
     }
 
     b3Vec3 uniform(float lower, float upper) {
@@ -52,9 +52,10 @@ final class SampleRandom {
         float u1 = range(0.0f, 1.0f);
         float u2 = range(0.0f, 2.0f * B3_PI);
         float u3 = range(0.0f, 2.0f * B3_PI);
-        float a = (float)StrictMath.sqrt(1.0f - u1);
-        float b = (float)StrictMath.sqrt(u1);
-        b3CosSin cs2 = b3ComputeCosSin(u2), cs3 = b3ComputeCosSin(u3);
+        float a = (float) StrictMath.sqrt(1.0f - u1);
+        float b = (float) StrictMath.sqrt(u1);
+        b3CosSin cs2 = b3ComputeCosSin(u2);
+        b3CosSin cs3 = b3ComputeCosSin(u3);
         return new b3Vec3(a * cs2.sine, a * cs2.cosine, b * cs3.sine);
     }
 
@@ -62,9 +63,10 @@ final class SampleRandom {
         float u1 = range(0.0f, 1.0f);
         float u2 = range(0.0f, 2.0f * B3_PI);
         float u3 = range(0.0f, 2.0f * B3_PI);
-        float a = (float)StrictMath.sqrt(1.0f - u1);
-        float b = (float)StrictMath.sqrt(u1);
-        b3CosSin cs2 = b3ComputeCosSin(u2), cs3 = b3ComputeCosSin(u3);
+        float a = (float) StrictMath.sqrt(1.0f - u1);
+        float b = (float) StrictMath.sqrt(u1);
+        b3CosSin cs2 = b3ComputeCosSin(u2);
+        b3CosSin cs3 = b3ComputeCosSin(u3);
         return new b3Quat(new b3Vec3(a * cs2.sine, a * cs2.cosine, b * cs3.sine), b * cs3.cosine);
     }
 }

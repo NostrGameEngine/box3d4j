@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Relative-frame input for casting convex proxy B against fixed proxy A. */
+/**
+ * Relative-frame input for casting convex proxy B against fixed proxy A.
+ */
 public class b3ShapeCastPairInput {
     public b3ShapeProxy proxyA;
     public b3ShapeProxy proxyB;

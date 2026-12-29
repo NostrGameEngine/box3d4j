@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Half-edge topology for a convex hull. Indices retain the upstream uint8 range. */
+/**
+ * Half-edge topology for a convex hull. Indices retain the upstream uint8 range.
+ */
 public class b3HullHalfEdge {
     public int next;
     public int twin;

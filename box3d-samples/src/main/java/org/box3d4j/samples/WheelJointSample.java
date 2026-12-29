@@ -1,22 +1,65 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_DEG_TO_RAD;
+import static org.box3d4j.B3.b3ComputeQuatBetweenUnitVectors;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCylinder;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWheelJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWheelJointDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3Joint_WakeBodies;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Vec3_axisX;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3WheelJoint_EnableSpinMotor;
+import static org.box3d4j.B3.b3WheelJoint_EnableSteering;
+import static org.box3d4j.B3.b3WheelJoint_EnableSteeringLimit;
+import static org.box3d4j.B3.b3WheelJoint_EnableSuspension;
+import static org.box3d4j.B3.b3WheelJoint_EnableSuspensionLimit;
+import static org.box3d4j.B3.b3WheelJoint_SetMaxSpinTorque;
+import static org.box3d4j.B3.b3WheelJoint_SetSpinMotorSpeed;
+import static org.box3d4j.B3.b3WheelJoint_SetSteeringHertz;
+import static org.box3d4j.B3.b3WheelJoint_SetSteeringLimits;
+import static org.box3d4j.B3.b3WheelJoint_SetSuspensionDampingRatio;
+import static org.box3d4j.B3.b3WheelJoint_SetSuspensionHertz;
+import static org.box3d4j.B3.b3WheelJoint_SetSuspensionLimits;
+import static org.box3d4j.B3.b3WheelJoint_SetTargetSteeringAngle;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3JointId;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WheelJointDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct setup and controls port of Joints / Wheel. */
+/**
+ * Direct setup and controls port of Joints / Wheel.
+ */
 public final class WheelJointSample {
     private WheelJointSample() {
     }
 
-    public static SampleScene createScene() { return createScene(null); }
+    public static SampleScene createScene() {
+        return createScene(null);
+    }
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
         b3BodyDef groundDef = b3DefaultBodyDef();
@@ -31,14 +74,23 @@ public final class WheelJointSample {
         b3CreateHullShape(body, b3DefaultShapeDef(), hull);
         b3DestroyHull(hull);
 
-        float[] spinSpeed = {0.0f}, maxSpinTorque = {20.0f};
-        float[] suspensionHertz = {2.0f}, suspensionDamping = {0.7f};
-        float[] lowerTranslation = {-1.0f}, upperTranslation = {1.0f};
-        boolean[] suspension = {false}, spinMotor = {false}, suspensionLimit = {false};
-        boolean[] steering = {false}, steeringLimit = {false};
-        float[] steeringHertz = {1.0f}, steeringDamping = {0.7f};
-        float[] lowerSteering = {-45.0f}, upperSteering = {45.0f};
-        float[] maxSteeringTorque = {20.0f}, targetSteering = {0.0f};
+        float[] spinSpeed = { 0.0f };
+        float[] maxSpinTorque = { 20.0f };
+        float[] suspensionHertz = { 2.0f };
+        float[] suspensionDamping = { 0.7f };
+        float[] lowerTranslation = { -1.0f };
+        float[] upperTranslation = { 1.0f };
+        boolean[] suspension = { false };
+        boolean[] spinMotor = { false };
+        boolean[] suspensionLimit = { false };
+        boolean[] steering = { false };
+        boolean[] steeringLimit = { false };
+        float[] steeringHertz = { 1.0f };
+        float[] steeringDamping = { 0.7f };
+        float[] lowerSteering = { -45.0f };
+        float[] upperSteering = { 45.0f };
+        float[] maxSteeringTorque = { 20.0f };
+        float[] targetSteering = { 0.0f };
         b3WheelJointDef jointDef = b3DefaultWheelJointDef();
         jointDef.base.bodyIdA = ground;
         jointDef.base.bodyIdB = body;
@@ -67,74 +119,120 @@ public final class WheelJointSample {
         b3JointId joint = b3CreateWheelJoint(world, jointDef);
 
         List<SampleControl> controls = new ArrayList<>();
-        controls.add(SampleControl.toggle("suspension-limit", "Suspension Limit", () -> suspensionLimit[0], value -> {
-            suspensionLimit[0] = value; b3WheelJoint_EnableSuspensionLimit(joint, value); b3Joint_WakeBodies(joint);
+        controls.add(SampleControl.toggle("suspension-limit", "Suspension Limit", () -> suspensionLimit[0],
+                (Boolean value) -> {
+                    suspensionLimit[0] = value;
+                    b3WheelJoint_EnableSuspensionLimit(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }));
+        controls.add(SampleControl.decimal("suspension-min", "Suspension Min", () -> lowerTranslation[0],
+                (Float value) -> {
+                    lowerTranslation[0] = Math.min(value, upperTranslation[0]);
+                    b3WheelJoint_SetSuspensionLimits(joint, lowerTranslation[0], upperTranslation[0]);
+                    b3Joint_WakeBodies(joint);
+                }, -10.0f, 10.0f, 0.5f, 1));
+        controls.add(SampleControl.decimal("suspension-max", "Suspension Max", () -> upperTranslation[0],
+                (Float value) -> {
+                    upperTranslation[0] = Math.max(value, lowerTranslation[0]);
+                    b3WheelJoint_SetSuspensionLimits(joint, lowerTranslation[0], upperTranslation[0]);
+                    b3Joint_WakeBodies(joint);
+                }, -10.0f, 10.0f, 0.5f, 1));
+        controls.add(SampleControl.toggle("spin-motor", "Motor", () -> spinMotor[0], (Boolean value) -> {
+            spinMotor[0] = value;
+            b3WheelJoint_EnableSpinMotor(joint, value);
+            b3Joint_WakeBodies(joint);
         }));
-        controls.add(SampleControl.decimal("suspension-min", "Suspension Min", () -> lowerTranslation[0], value -> {
-            lowerTranslation[0] = Math.min(value, upperTranslation[0]);
-            b3WheelJoint_SetSuspensionLimits(joint, lowerTranslation[0], upperTranslation[0]); b3Joint_WakeBodies(joint);
-        }, -10.0f, 10.0f, 0.5f, 1));
-        controls.add(SampleControl.decimal("suspension-max", "Suspension Max", () -> upperTranslation[0], value -> {
-            upperTranslation[0] = Math.max(value, lowerTranslation[0]);
-            b3WheelJoint_SetSuspensionLimits(joint, lowerTranslation[0], upperTranslation[0]); b3Joint_WakeBodies(joint);
-        }, -10.0f, 10.0f, 0.5f, 1));
-        controls.add(SampleControl.toggle("spin-motor", "Motor", () -> spinMotor[0], value -> {
-            spinMotor[0] = value; b3WheelJoint_EnableSpinMotor(joint, value); b3Joint_WakeBodies(joint);
-        }));
-        controls.add(SampleControl.decimal("spin-torque", "Max Spin Torque", () -> maxSpinTorque[0], value -> {
-            maxSpinTorque[0] = value; b3WheelJoint_SetMaxSpinTorque(joint, value); b3Joint_WakeBodies(joint);
-        }, 0.0f, 100.0f, 5.0f));
-        controls.add(SampleControl.decimal("spin-speed", "Spin Speed", () -> spinSpeed[0], value -> {
-            spinSpeed[0] = value; b3WheelJoint_SetSpinMotorSpeed(joint, value); b3Joint_WakeBodies(joint);
+        controls.add(
+                SampleControl.decimal("spin-torque", "Max Spin Torque", () -> maxSpinTorque[0],
+                        (Float value) -> {
+                            maxSpinTorque[0] = value;
+                            b3WheelJoint_SetMaxSpinTorque(joint, value);
+                            b3Joint_WakeBodies(joint);
+                        }, 0.0f, 100.0f, 5.0f));
+        controls.add(SampleControl.decimal("spin-speed", "Spin Speed", () -> spinSpeed[0], (Float value) -> {
+            spinSpeed[0] = value;
+            b3WheelJoint_SetSpinMotorSpeed(joint, value);
+            b3Joint_WakeBodies(joint);
         }, -10.0f, 10.0f, 1.0f));
-        controls.add(SampleControl.toggle("suspension", "Suspension Spring", () -> suspension[0], value -> {
-            suspension[0] = value; b3WheelJoint_EnableSuspension(joint, value); b3Joint_WakeBodies(joint);
-        }));
-        controls.add(SampleControl.decimal("suspension-hertz", "Suspension Hertz", () -> suspensionHertz[0], value -> {
-            suspensionHertz[0] = value; b3WheelJoint_SetSuspensionHertz(joint, value); b3Joint_WakeBodies(joint);
-        }, 0.0f, 10.0f, 0.5f, 1));
-        controls.add(SampleControl.decimal("suspension-damping", "Suspension Damping", () -> suspensionDamping[0], value -> {
-            suspensionDamping[0] = value; b3WheelJoint_SetSuspensionDampingRatio(joint, value); b3Joint_WakeBodies(joint);
-        }, 0.0f, 2.0f, 0.1f, 1));
-        controls.add(SampleControl.toggle("steering", "Steering", () -> steering[0], value -> {
-            steering[0] = value; b3WheelJoint_EnableSteering(joint, value); b3Joint_WakeBodies(joint);
-        }));
-        controls.add(SampleControl.decimal("steering-hertz", "Steering Hertz", () -> steeringHertz[0], value -> {
-            steeringHertz[0] = value; b3WheelJoint_SetSteeringHertz(joint, value); b3Joint_WakeBodies(joint);
-        }, 0.0f, 10.0f, 0.5f, 1));
-        controls.add(SampleControl.decimal("steering-damping", "Steering Damping", () -> steeringDamping[0], value -> {
-            steeringDamping[0] = value;
-            // Preserve the pinned sample's current callback, which updates suspension damping here.
-            b3WheelJoint_SetSuspensionDampingRatio(joint, suspensionDamping[0]); b3Joint_WakeBodies(joint);
-        }, 0.0f, 2.0f, 0.1f, 1));
-        controls.add(SampleControl.decimal("steering-target", "Steering Degrees", () -> targetSteering[0], value -> {
-            targetSteering[0] = value; b3WheelJoint_SetTargetSteeringAngle(joint, B3_DEG_TO_RAD * value); b3Joint_WakeBodies(joint);
-        }, -90.0f, 90.0f, 5.0f));
-        controls.add(SampleControl.toggle("steering-limit", "Steering Limit", () -> steeringLimit[0], value -> {
-            steeringLimit[0] = value; b3WheelJoint_EnableSteeringLimit(joint, value); b3Joint_WakeBodies(joint);
-        }));
-        controls.add(SampleControl.decimal("steering-min", "Steering Min", () -> lowerSteering[0], value -> {
-            lowerSteering[0] = value;
-            b3WheelJoint_SetSteeringLimits(joint, B3_DEG_TO_RAD * lowerSteering[0], B3_DEG_TO_RAD * upperSteering[0]);
+        controls.add(SampleControl.toggle("suspension", "Suspension Spring", () -> suspension[0],
+                (Boolean value) -> {
+                    suspension[0] = value;
+                    b3WheelJoint_EnableSuspension(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }));
+        controls.add(SampleControl.decimal("suspension-hertz", "Suspension Hertz", () -> suspensionHertz[0],
+                (Float value) -> {
+                    suspensionHertz[0] = value;
+                    b3WheelJoint_SetSuspensionHertz(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }, 0.0f, 10.0f, 0.5f, 1));
+        controls.add(SampleControl.decimal("suspension-damping", "Suspension Damping",
+                () -> suspensionDamping[0], (Float value) -> {
+                    suspensionDamping[0] = value;
+                    b3WheelJoint_SetSuspensionDampingRatio(joint, value);
+                    b3Joint_WakeBodies(joint);
+                }, 0.0f, 2.0f, 0.1f, 1));
+        controls.add(SampleControl.toggle("steering", "Steering", () -> steering[0], (Boolean value) -> {
+            steering[0] = value;
+            b3WheelJoint_EnableSteering(joint, value);
             b3Joint_WakeBodies(joint);
-        }, -90.0f, 0.0f, 5.0f));
-        controls.add(SampleControl.decimal("steering-max", "Steering Max", () -> upperSteering[0], value -> {
-            upperSteering[0] = value;
-            b3WheelJoint_SetSteeringLimits(joint, B3_DEG_TO_RAD * lowerSteering[0], B3_DEG_TO_RAD * upperSteering[0]);
-            b3Joint_WakeBodies(joint);
-        }, 0.0f, 90.0f, 5.0f));
+        }));
+        controls.add(
+                SampleControl.decimal("steering-hertz", "Steering Hertz", () -> steeringHertz[0],
+                        (Float value) -> {
+                            steeringHertz[0] = value;
+                            b3WheelJoint_SetSteeringHertz(joint, value);
+                            b3Joint_WakeBodies(joint);
+                        }, 0.0f, 10.0f, 0.5f, 1));
+        controls.add(SampleControl.decimal("steering-damping", "Steering Damping", () -> steeringDamping[0],
+                (Float value) -> {
+                    steeringDamping[0] = value;
+                    // Preserve the pinned sample's current callback, which updates suspension damping here.
+                    b3WheelJoint_SetSuspensionDampingRatio(joint, suspensionDamping[0]);
+                    b3Joint_WakeBodies(joint);
+                }, 0.0f, 2.0f, 0.1f, 1));
+        controls.add(SampleControl.decimal("steering-target", "Steering Degrees", () -> targetSteering[0],
+                (Float value) -> {
+                    targetSteering[0] = value;
+                    b3WheelJoint_SetTargetSteeringAngle(joint, B3_DEG_TO_RAD * value);
+                    b3Joint_WakeBodies(joint);
+                }, -90.0f, 90.0f, 5.0f));
+        controls.add(
+                SampleControl.toggle("steering-limit", "Steering Limit", () -> steeringLimit[0],
+                        (Boolean value) -> {
+                            steeringLimit[0] = value;
+                            b3WheelJoint_EnableSteeringLimit(joint, value);
+                            b3Joint_WakeBodies(joint);
+                        }));
+        controls.add(SampleControl.decimal("steering-min", "Steering Min", () -> lowerSteering[0],
+                (Float value) -> {
+                    lowerSteering[0] = value;
+                    b3WheelJoint_SetSteeringLimits(joint, B3_DEG_TO_RAD * lowerSteering[0],
+                            B3_DEG_TO_RAD * upperSteering[0]);
+                    b3Joint_WakeBodies(joint);
+                }, -90.0f, 0.0f, 5.0f));
+        controls.add(SampleControl.decimal("steering-max", "Steering Max", () -> upperSteering[0],
+                (Float value) -> {
+                    upperSteering[0] = value;
+                    b3WheelJoint_SetSteeringLimits(joint, B3_DEG_TO_RAD * lowerSteering[0],
+                            B3_DEG_TO_RAD * upperSteering[0]);
+                    b3Joint_WakeBodies(joint);
+                }, 0.0f, 90.0f, 5.0f));
         return new SampleScene("wheel-joint", world, body, null, controls);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static void addGround(b3WorldId world, float extent) {
-        b3BodyDef def = b3DefaultBodyDef(); def.name = "ground";
+        b3BodyDef def = b3DefaultBodyDef();
+        def.name = "ground";
         def.position = new b3Pos(0.0f, -1.0f, 0.0f);
         b3BodyId ground = b3CreateBody(world, def);
         b3CreateHullShape(ground, b3DefaultShapeDef(), b3MakeBoxHull(extent, 1.0f, extent).base);

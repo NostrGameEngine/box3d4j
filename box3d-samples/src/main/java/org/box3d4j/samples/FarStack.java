@@ -1,12 +1,28 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3IsDoublePrecision;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct float-build port of World / Far Stack. */
+/**
+ * Direct float-build port of World / Far Stack.
+ */
 public final class FarStack {
     static final float MAX_OFFSET_KILOMETERS = 10000.0f;
     private static final int COLUMN_COUNT = 6;
@@ -20,25 +36,28 @@ public final class FarStack {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(world, debugHooks);
         state.offsetKilometers = b3IsDoublePrecision() ? MAX_OFFSET_KILOMETERS : 0.0f;
         state.buildScene();
         List<SampleControl> controls = List.of(
-            SampleControl.action("origin", "origin", () -> state.rebuild(0.0f)),
-            SampleControl.action("10km", "10km", () -> state.rebuild(10.0f)),
-            SampleControl.action("100km", "100km", () -> state.rebuild(100.0f)),
-            SampleControl.action("1000km", "1000km", () -> state.rebuild(1000.0f)),
-            SampleControl.action("10000km", "10000km",
-                () -> state.rebuild(MAX_OFFSET_KILOMETERS))
-        );
+                SampleControl.action("origin", "origin", () -> state.rebuild(0.0f)),
+                SampleControl.action("10km", "10km", () -> state.rebuild(10.0f)),
+                SampleControl.action("100km", "100km", () -> state.rebuild(100.0f)),
+                SampleControl.action("1000km", "1000km", () -> state.rebuild(1000.0f)),
+                SampleControl.action("10000km", "10000km",
+                        () -> state.rebuild(MAX_OFFSET_KILOMETERS)));
         return new SampleScene("far-stack", world, state.topBody, null, null, controls);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -84,7 +103,9 @@ public final class FarStack {
             this.offsetKilometers = offsetKilometers;
             b3DestroyWorld(world);
             b3WorldDef worldDef = b3DefaultWorldDef();
-            if (debugHooks != null) debugHooks.applyTo(worldDef);
+            if (debugHooks != null) {
+                debugHooks.applyTo(worldDef);
+            }
             copy(world, b3CreateWorld(worldDef));
             buildScene();
         }

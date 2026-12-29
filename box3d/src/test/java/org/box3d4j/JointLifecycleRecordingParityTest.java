@@ -1,6 +1,135 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_GetJointCount;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateDistanceJoint;
+import static org.box3d4j.B3.b3CreateFilterJoint;
+import static org.box3d4j.B3.b3CreateMotorJoint;
+import static org.box3d4j.B3.b3CreateParallelJoint;
+import static org.box3d4j.B3.b3CreatePrismaticJoint;
+import static org.box3d4j.B3.b3CreateRecording;
+import static org.box3d4j.B3.b3CreateRevoluteJoint;
+import static org.box3d4j.B3.b3CreateSphericalJoint;
+import static org.box3d4j.B3.b3CreateWeldJoint;
+import static org.box3d4j.B3.b3CreateWheelJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultDistanceJointDef;
+import static org.box3d4j.B3.b3DefaultFilterJointDef;
+import static org.box3d4j.B3.b3DefaultMotorJointDef;
+import static org.box3d4j.B3.b3DefaultParallelJointDef;
+import static org.box3d4j.B3.b3DefaultPrismaticJointDef;
+import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
+import static org.box3d4j.B3.b3DefaultSphericalJointDef;
+import static org.box3d4j.B3.b3DefaultWeldJointDef;
+import static org.box3d4j.B3.b3DefaultWheelJointDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyJoint;
+import static org.box3d4j.B3.b3DestroyRecording;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3DistanceJoint_EnableLimit;
+import static org.box3d4j.B3.b3DistanceJoint_EnableMotor;
+import static org.box3d4j.B3.b3DistanceJoint_EnableSpring;
+import static org.box3d4j.B3.b3DistanceJoint_GetLength;
+import static org.box3d4j.B3.b3DistanceJoint_GetMaxLength;
+import static org.box3d4j.B3.b3DistanceJoint_GetMaxMotorForce;
+import static org.box3d4j.B3.b3DistanceJoint_GetMinLength;
+import static org.box3d4j.B3.b3DistanceJoint_GetMotorSpeed;
+import static org.box3d4j.B3.b3DistanceJoint_GetSpringDampingRatio;
+import static org.box3d4j.B3.b3DistanceJoint_GetSpringForceRange;
+import static org.box3d4j.B3.b3DistanceJoint_GetSpringHertz;
+import static org.box3d4j.B3.b3DistanceJoint_SetLength;
+import static org.box3d4j.B3.b3DistanceJoint_SetLengthRange;
+import static org.box3d4j.B3.b3DistanceJoint_SetMaxMotorForce;
+import static org.box3d4j.B3.b3DistanceJoint_SetMotorSpeed;
+import static org.box3d4j.B3.b3DistanceJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3DistanceJoint_SetSpringForceRange;
+import static org.box3d4j.B3.b3DistanceJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3Joint_GetCollideConnected;
+import static org.box3d4j.B3.b3Joint_GetConstraintTuning;
+import static org.box3d4j.B3.b3Joint_GetForceThreshold;
+import static org.box3d4j.B3.b3Joint_GetLocalFrameA;
+import static org.box3d4j.B3.b3Joint_GetLocalFrameB;
+import static org.box3d4j.B3.b3Joint_GetTorqueThreshold;
+import static org.box3d4j.B3.b3Joint_SetCollideConnected;
+import static org.box3d4j.B3.b3Joint_SetConstraintTuning;
+import static org.box3d4j.B3.b3Joint_SetForceThreshold;
+import static org.box3d4j.B3.b3Joint_SetLocalFrameA;
+import static org.box3d4j.B3.b3Joint_SetLocalFrameB;
+import static org.box3d4j.B3.b3Joint_SetTorqueThreshold;
+import static org.box3d4j.B3.b3Joint_WakeBodies;
+import static org.box3d4j.B3.b3MotorJoint_SetAngularDampingRatio;
+import static org.box3d4j.B3.b3MotorJoint_SetAngularHertz;
+import static org.box3d4j.B3.b3MotorJoint_SetAngularVelocity;
+import static org.box3d4j.B3.b3MotorJoint_SetLinearDampingRatio;
+import static org.box3d4j.B3.b3MotorJoint_SetLinearHertz;
+import static org.box3d4j.B3.b3MotorJoint_SetLinearVelocity;
+import static org.box3d4j.B3.b3MotorJoint_SetMaxSpringForce;
+import static org.box3d4j.B3.b3MotorJoint_SetMaxSpringTorque;
+import static org.box3d4j.B3.b3MotorJoint_SetMaxVelocityForce;
+import static org.box3d4j.B3.b3MotorJoint_SetMaxVelocityTorque;
+import static org.box3d4j.B3.b3ParallelJoint_SetMaxTorque;
+import static org.box3d4j.B3.b3ParallelJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3ParallelJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3PrismaticJoint_EnableLimit;
+import static org.box3d4j.B3.b3PrismaticJoint_EnableMotor;
+import static org.box3d4j.B3.b3PrismaticJoint_EnableSpring;
+import static org.box3d4j.B3.b3PrismaticJoint_SetLimits;
+import static org.box3d4j.B3.b3PrismaticJoint_SetMaxMotorForce;
+import static org.box3d4j.B3.b3PrismaticJoint_SetMotorSpeed;
+import static org.box3d4j.B3.b3PrismaticJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3PrismaticJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3PrismaticJoint_SetTargetTranslation;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Recording_GetData;
+import static org.box3d4j.B3.b3RevoluteJoint_EnableLimit;
+import static org.box3d4j.B3.b3RevoluteJoint_EnableMotor;
+import static org.box3d4j.B3.b3RevoluteJoint_EnableSpring;
+import static org.box3d4j.B3.b3RevoluteJoint_SetLimits;
+import static org.box3d4j.B3.b3RevoluteJoint_SetMaxMotorTorque;
+import static org.box3d4j.B3.b3RevoluteJoint_SetMotorSpeed;
+import static org.box3d4j.B3.b3RevoluteJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3RevoluteJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3RevoluteJoint_SetTargetAngle;
+import static org.box3d4j.B3.b3SaveRecordingToFile;
+import static org.box3d4j.B3.b3SphericalJoint_EnableConeLimit;
+import static org.box3d4j.B3.b3SphericalJoint_EnableMotor;
+import static org.box3d4j.B3.b3SphericalJoint_EnableSpring;
+import static org.box3d4j.B3.b3SphericalJoint_EnableTwistLimit;
+import static org.box3d4j.B3.b3SphericalJoint_SetConeLimit;
+import static org.box3d4j.B3.b3SphericalJoint_SetMaxMotorTorque;
+import static org.box3d4j.B3.b3SphericalJoint_SetMotorVelocity;
+import static org.box3d4j.B3.b3SphericalJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3SphericalJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3SphericalJoint_SetTargetRotation;
+import static org.box3d4j.B3.b3SphericalJoint_SetTwistLimits;
+import static org.box3d4j.B3.b3ValidateReplay;
+import static org.box3d4j.B3.b3WeldJoint_SetAngularDampingRatio;
+import static org.box3d4j.B3.b3WeldJoint_SetAngularHertz;
+import static org.box3d4j.B3.b3WeldJoint_SetLinearDampingRatio;
+import static org.box3d4j.B3.b3WeldJoint_SetLinearHertz;
+import static org.box3d4j.B3.b3WheelJoint_EnableSpinMotor;
+import static org.box3d4j.B3.b3WheelJoint_EnableSteering;
+import static org.box3d4j.B3.b3WheelJoint_EnableSteeringLimit;
+import static org.box3d4j.B3.b3WheelJoint_EnableSuspension;
+import static org.box3d4j.B3.b3WheelJoint_EnableSuspensionLimit;
+import static org.box3d4j.B3.b3WheelJoint_SetMaxSpinTorque;
+import static org.box3d4j.B3.b3WheelJoint_SetMaxSteeringTorque;
+import static org.box3d4j.B3.b3WheelJoint_SetSpinMotorSpeed;
+import static org.box3d4j.B3.b3WheelJoint_SetSteeringDampingRatio;
+import static org.box3d4j.B3.b3WheelJoint_SetSteeringHertz;
+import static org.box3d4j.B3.b3WheelJoint_SetSteeringLimits;
+import static org.box3d4j.B3.b3WheelJoint_SetSuspensionDampingRatio;
+import static org.box3d4j.B3.b3WheelJoint_SetSuspensionHertz;
+import static org.box3d4j.B3.b3WheelJoint_SetSuspensionLimits;
+import static org.box3d4j.B3.b3WheelJoint_SetTargetSteeringAngle;
+import static org.box3d4j.B3.b3World_StartRecording;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3World_StopRecording;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -9,14 +138,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
 final class JointLifecycleRecordingParityTest {
-    @Test void jointLifecycleAndGenericMutationJournalMatchesNativeAndReplaysBothWays() throws Exception {
+    @Test
+    void jointLifecycleAndGenericMutationJournalMatchesNativeAndReplaysBothWays() throws Exception {
         Path root = new File(".").getCanonicalFile().toPath();
         Path output = root.resolve("build/parity");
         Path nativeFile = output.resolve("joint-lifecycle-native.b3r");
@@ -27,8 +153,8 @@ final class JointLifecycleRecordingParityTest {
 
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         Process process = new ProcessBuilder(executable.toString(), nativeFile.toString(),
-            Integer.toString(world.index1), Integer.toString(world.generation))
-            .directory(root.toFile()).redirectErrorStream(true).start();
+                Integer.toString(world.index1), Integer.toString(world.generation))
+                .directory(root.toFile()).redirectErrorStream(true).start();
         String generated = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), generated);
 
@@ -53,10 +179,11 @@ final class JointLifecycleRecordingParityTest {
             assertEquals(8, b3Body_GetJointCount(bodyB));
             assertTrue(b3Joint_GetCollideConnected(distance));
             assertTransform(new b3Transform(new b3Vec3(0.7f, -0.8f, 0.9f), b3Quat_identity),
-                b3Joint_GetLocalFrameA(distance));
+                    b3Joint_GetLocalFrameA(distance));
             assertTransform(new b3Transform(new b3Vec3(-1.0f, 1.1f, -1.2f), b3Quat_identity),
-                b3Joint_GetLocalFrameB(distance));
-            float[] hertz = new float[1], damping = new float[1];
+                    b3Joint_GetLocalFrameB(distance));
+            float[] hertz = new float[1];
+            float[] damping = new float[1];
             b3Joint_GetConstraintTuning(distance, hertz, damping);
             assertEquals(7.0f, hertz[0]);
             assertEquals(0.35f, damping[0]);
@@ -76,8 +203,9 @@ final class JointLifecycleRecordingParityTest {
 
             assertTrue(b3SaveRecordingToFile(recording, javaFile.toString()));
             process = new ProcessBuilder(executable.toString(), "validate", javaFile.toString())
-                .directory(root.toFile()).redirectErrorStream(true).start();
-            String validation = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+                    .directory(root.toFile()).redirectErrorStream(true).start();
+            String validation = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8)
+                    .trim();
             assertEquals(0, process.waitFor(), validation);
             assertEquals("1", validation);
         } finally {
@@ -202,9 +330,9 @@ final class JointLifecycleRecordingParityTest {
         b3JointId wheel = b3CreateWheelJoint(world, wheelDef);
 
         b3Joint_SetLocalFrameA(distance,
-            new b3Transform(new b3Vec3(0.7f, -0.8f, 0.9f), b3Quat_identity));
+                new b3Transform(new b3Vec3(0.7f, -0.8f, 0.9f), b3Quat_identity));
         b3Joint_SetLocalFrameB(distance,
-            new b3Transform(new b3Vec3(-1.0f, 1.1f, -1.2f), b3Quat_identity));
+                new b3Transform(new b3Vec3(-1.0f, 1.1f, -1.2f), b3Quat_identity));
         b3Joint_SetCollideConnected(distance, true);
         b3Joint_WakeBodies(distance);
         b3Joint_SetConstraintTuning(distance, 7.0f, 0.35f);
@@ -286,7 +414,8 @@ final class JointLifecycleRecordingParityTest {
     }
 
     private static float springForce(b3JointId joint, boolean lower) {
-        float[] lowerForce = new float[1], upperForce = new float[1];
+        float[] lowerForce = new float[1];
+        float[] upperForce = new float[1];
         b3DistanceJoint_GetSpringForceRange(joint, lowerForce, upperForce);
         return lower ? lowerForce[0] : upperForce[0];
     }
@@ -316,15 +445,16 @@ final class JointLifecycleRecordingParityTest {
 
     private static void compile(Path root, Path executable) throws Exception {
         List<String> command = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2",
-            "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
-            "-I" + root.resolve("vendor/box3d/src")));
+                "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
+                "-I" + root.resolve("vendor/box3d/src")));
         try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {
-            paths.filter(path -> path.getFileName().toString().endsWith(".c")).sorted()
-                .map(Path::toString).forEach(command::add);
+            paths.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c")).sorted()
+                    .map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_joint_lifecycle_recording_probe.c").toString());
         command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), text);
     }

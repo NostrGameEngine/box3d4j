@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Opaque joint handle. */
+/**
+ * Opaque joint handle.
+ */
 public class b3JointId {
     public int index1;
     public int world0;

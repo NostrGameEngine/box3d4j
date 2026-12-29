@@ -1,5 +1,29 @@
 package org.box3d4j.debugger;
 
+import static org.box3d4j.B3.b3Body_GetLocalPoint;
+import static org.box3d4j.B3.b3Body_GetType;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3Body_SetAwake;
+import static org.box3d4j.B3.b3Body_SetTransform;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateMotorJoint;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultMotorJointDef;
+import static org.box3d4j.B3.b3DefaultQueryFilter;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3DestroyJoint;
+import static org.box3d4j.B3.b3Dot;
+import static org.box3d4j.B3.b3Joint_IsValid;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3Normalize;
+import static org.box3d4j.B3.b3OffsetPos;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Shape_GetBody;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3World_CastRayClosest;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_kinematicBody;
+
 import org.box3d4j.b3BodyDef;
 import org.box3d4j.b3BodyId;
 import org.box3d4j.b3JointId;
@@ -10,9 +34,9 @@ import org.box3d4j.b3RayResult;
 import org.box3d4j.b3Vec3;
 import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Physics-backed mouse grabber for the 3D debugger. */
+/**
+ * Physics-backed mouse grabber for the 3D debugger.
+ */
 final class MouseDragController {
     private b3BodyId anchorBody;
     private b3BodyId grabbedBody;
@@ -24,10 +48,14 @@ final class MouseDragController {
         end();
         b3QueryFilter filter = b3DefaultQueryFilter();
         b3RayResult result = b3World_CastRayClosest(worldId, rayOrigin, rayTranslation, filter);
-        if (!result.hit) return false;
+        if (!result.hit) {
+            return false;
+        }
 
         b3BodyId body = b3Shape_GetBody(result.shapeId);
-        if (!b3Body_IsValid(body) || b3Body_GetType(body) != b3_dynamicBody) return false;
+        if (!b3Body_IsValid(body) || b3Body_GetType(body) != b3_dynamicBody) {
+            return false;
+        }
 
         b3BodyDef anchorDef = b3DefaultBodyDef();
         anchorDef.type = b3_kinematicBody;
@@ -52,14 +80,22 @@ final class MouseDragController {
     }
 
     void updateRay(b3Pos rayOrigin, b3Vec3 rayTranslation) {
-        if (!isDragging()) return;
+        if (!isDragging()) {
+            return;
+        }
         float denominator = b3Dot(planeNormal, rayTranslation);
-        if (Math.abs(denominator) < 1.0e-6f) return;
+        if (Math.abs(denominator) < 1.0e-6f) {
+            return;
+        }
         float fraction = b3Dot(planeNormal, b3Sub(planePoint, rayOrigin)) / denominator;
-        if (fraction <= 0.0f) return;
+        if (fraction <= 0.0f) {
+            return;
+        }
         b3Pos target = b3OffsetPos(rayOrigin, b3MulSV(fraction, rayTranslation));
         b3Body_SetTransform(anchorBody, target, b3Quat_identity);
-        if (b3Body_IsValid(grabbedBody)) b3Body_SetAwake(grabbedBody, true);
+        if (b3Body_IsValid(grabbedBody)) {
+            b3Body_SetAwake(grabbedBody, true);
+        }
     }
 
     boolean isDragging() {
@@ -71,8 +107,12 @@ final class MouseDragController {
     }
 
     void end() {
-        if (joint != null && b3Joint_IsValid(joint)) b3DestroyJoint(joint, true);
-        if (anchorBody != null && b3Body_IsValid(anchorBody)) b3DestroyBody(anchorBody);
+        if (joint != null && b3Joint_IsValid(joint)) {
+            b3DestroyJoint(joint, true);
+        }
+        if (anchorBody != null && b3Body_IsValid(anchorBody)) {
+            b3DestroyBody(anchorBody);
+        }
         joint = null;
         anchorBody = null;
         grabbedBody = null;

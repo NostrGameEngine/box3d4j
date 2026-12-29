@@ -1,17 +1,34 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3SetLogFcn;
+import static org.box3d4j.B3.b3World_Dump;
+import static org.box3d4j.B3.b3World_DumpAwake;
+import static org.box3d4j.B3.b3World_DumpMemoryStats;
+import static org.box3d4j.B3.b3World_DumpShapeBounds;
+import static org.box3d4j.B3.b3World_GetMaxCapacity;
+import static org.box3d4j.B3.b3World_GetProfile;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_staticBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class WorldDiagnosticsTest {
-    @Test void profileCapacityAndDumpHelpersExposeWorldState() throws Exception {
+    @Test
+    void profileCapacityAndDumpHelpersExposeWorldState() throws Exception {
         Path bounds = Path.of("box3d_bounds.txt");
         Path dump = Path.of("box3d_dump.inl");
         Files.deleteIfExists(bounds);
@@ -40,13 +57,14 @@ final class WorldDiagnosticsTest {
             assertEquals(1, capacity.staticShapeCount);
             assertEquals(1, capacity.dynamicShapeCount);
             capacity.staticBodyCount = -1;
-            assertEquals(1, b3World_GetMaxCapacity(world).staticBodyCount, "capacity must be returned by value");
+            assertEquals(1, b3World_GetMaxCapacity(world).staticBodyCount,
+                    "capacity must be returned by value");
 
             List<String> messages = new ArrayList<>();
             b3SetLogFcn(messages::add);
             b3World_DumpMemoryStats(world);
             assertTrue(messages.contains("id pools"));
-            assertTrue(messages.stream().anyMatch(message -> message.startsWith("total objects: ")));
+            assertTrue(messages.stream().anyMatch((String message) -> message.startsWith("total objects: ")));
 
             b3World_DumpShapeBounds(world, b3_staticBody);
             assertEquals(6, Files.readString(bounds).trim().split("\\s+").length);
@@ -57,7 +75,7 @@ final class WorldDiagnosticsTest {
             b3World_Dump(world);
             assertTrue(Files.size(dump) > 0);
         } finally {
-            b3SetLogFcn(message -> System.out.println("Box3D: " + message));
+            b3SetLogFcn((String message) -> System.out.println("Box3D: " + message));
             b3DestroyWorld(world);
             Files.deleteIfExists(bounds);
             Files.deleteIfExists(dump);

@@ -1,6 +1,23 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetRotation;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Shape_ApplyWind;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -10,12 +27,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 final class ShapeWindParityTest {
-    @Test void hullWindForceAndTorqueMatchUpstream() throws Exception {
+    @Test
+    void hullWindForceAndTorqueMatchUpstream() throws Exception {
         b3WorldDef worldDef = b3DefaultWorldDef();
         worldDef.gravity = new b3Vec3();
         worldDef.enableSleep = false;
@@ -40,10 +56,12 @@ final class ShapeWindParityTest {
             b3Vec3 linearVelocity = b3Body_GetLinearVelocity(body);
             b3Vec3 angularVelocity = b3Body_GetAngularVelocity(body);
             String actual = String.format(Locale.ROOT,
-                "pose %08x %08x %08x rotation %08x %08x %08x %08x linear %08x %08x %08x angular %08x %08x %08x",
-                bits(position.x), bits(position.y), bits(position.z), bits(rotation.v.x), bits(rotation.v.y),
-                bits(rotation.v.z), bits(rotation.s), bits(linearVelocity.x), bits(linearVelocity.y),
-                bits(linearVelocity.z), bits(angularVelocity.x), bits(angularVelocity.y), bits(angularVelocity.z));
+                    "pose %08x %08x %08x rotation %08x %08x %08x %08x linear %08x %08x %08x angular %08x %08x %08x",
+                    bits(position.x), bits(position.y), bits(position.z), bits(rotation.v.x),
+                    bits(rotation.v.y),
+                    bits(rotation.v.z), bits(rotation.s), bits(linearVelocity.x), bits(linearVelocity.y),
+                    bits(linearVelocity.z), bits(angularVelocity.x), bits(angularVelocity.y),
+                    bits(angularVelocity.z));
             assertEquals(runProbe(), actual);
         } finally {
             b3DestroyWorld(world);
@@ -60,18 +78,20 @@ final class ShapeWindParityTest {
         Path executable = output.resolve("box3d_shape_wind_probe");
         Files.createDirectories(output);
         List<String> command = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2",
-            "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
-            "-I" + root.resolve("vendor/box3d/src")));
+                "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
+                "-I" + root.resolve("vendor/box3d/src")));
         try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {
-            paths.filter(path -> path.getFileName().toString().endsWith(".c")).sorted()
-                .map(Path::toString).forEach(command::add);
+            paths.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c")).sorted()
+                    .map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_shape_wind_probe.c").toString());
         command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), text);
-        process = new ProcessBuilder(executable.toString()).directory(root.toFile()).redirectErrorStream(true).start();
+        process = new ProcessBuilder(executable.toString()).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), text);
         return text;

@@ -1,19 +1,48 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.b3Body_GetName;
+import static org.box3d4j.B3.b3Body_GetShapes;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateRecording;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyRecording;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3RecPlayer_Create;
+import static org.box3d4j.B3.b3RecPlayer_Destroy;
+import static org.box3d4j.B3.b3RecPlayer_GetFrame;
+import static org.box3d4j.B3.b3RecPlayer_GetWorldId;
+import static org.box3d4j.B3.b3RecPlayer_HasDiverged;
+import static org.box3d4j.B3.b3RecPlayer_SeekFrame;
+import static org.box3d4j.B3.b3Recording_GetData;
+import static org.box3d4j.B3.b3Shape_GetName;
+import static org.box3d4j.B3.b3ValidateReplay;
+import static org.box3d4j.B3.b3World_StartRecording;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3World_StopRecording;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** One-to-one executable port of current upstream test_name_cache.c. */
+/**
+ * One-to-one executable port of current upstream test_name_cache.c.
+ */
 final class NameCacheTest {
     private static final String[] BODY_NAMES = {
-        "crate", "barrel", "crate",
-        "a_very_long_body_name_that_exceeds_any_inline_name_buffer"
+            "crate", "barrel", "crate",
+            "a_very_long_body_name_that_exceeds_any_inline_name_buffer"
     };
     private static final String[] SHAPE_NAMES = {
-        "box_hull", "box_hull", "crate",
-        "a_very_long_shape_name_that_never_fit_the_old_inline_buffer"
+            "box_hull", "box_hull", "crate",
+            "a_very_long_shape_name_that_never_fit_the_old_inline_buffer"
     };
 
     @Test
@@ -40,7 +69,9 @@ final class NameCacheTest {
         try {
             buildNamedScene(source);
             b3World_StartRecording(source, recording);
-            for (int i = 0; i < 20; ++i) b3World_Step(source, 1.0f / 60.0f, 4);
+            for (int i = 0; i < 20; ++i) {
+                b3World_Step(source, 1.0f / 60.0f, 4);
+            }
             b3World_StopRecording(source);
 
             byte[] bytes = b3Recording_GetData(recording);
@@ -51,7 +82,9 @@ final class NameCacheTest {
             assertFalse(b3RecPlayer_HasDiverged(player));
             checkNames(b3RecPlayer_GetWorldId(player), 0);
         } finally {
-            if (player != null) b3RecPlayer_Destroy(player);
+            if (player != null) {
+                b3RecPlayer_Destroy(player);
+            }
             b3DestroyWorld(source);
             b3DestroyRecording(recording);
         }
@@ -64,23 +97,29 @@ final class NameCacheTest {
         b3RecPlayer player = null;
         try {
             buildNamedScene(source);
-            for (int i = 0; i < 10; ++i) b3World_Step(source, 1.0f / 60.0f, 4);
+            for (int i = 0; i < 10; ++i) {
+                b3World_Step(source, 1.0f / 60.0f, 4);
+            }
             b3World_StartRecording(source, recording);
-            for (int i = 0; i < 80; ++i) b3World_Step(source, 1.0f / 60.0f, 4);
+            for (int i = 0; i < 80; ++i) {
+                b3World_Step(source, 1.0f / 60.0f, 4);
+            }
             b3World_StopRecording(source);
 
             byte[] bytes = b3Recording_GetData(recording);
             player = b3RecPlayer_Create(bytes, bytes.length, 1);
             assertNotNull(player);
             b3RecPlayer_SeekFrame(player, 80);
-            for (int target : new int[]{10, 60, 5, 70, 1, 40}) {
+            for (int target : new int[] { 10, 60, 5, 70, 1, 40 }) {
                 b3RecPlayer_SeekFrame(player, target);
                 assertEquals(target, b3RecPlayer_GetFrame(player));
                 assertFalse(b3RecPlayer_HasDiverged(player));
                 checkNames(b3RecPlayer_GetWorldId(player), 0);
             }
         } finally {
-            if (player != null) b3RecPlayer_Destroy(player);
+            if (player != null) {
+                b3RecPlayer_Destroy(player);
+            }
             b3DestroyWorld(source);
             b3DestroyRecording(recording);
         }
