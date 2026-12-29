@@ -166,7 +166,7 @@ int main(int argc, char** argv)
     }
     for (int seed = 0; seed <= (drawing ? 0 : 3); seed++)
     {
-        for (int kind = 0; kind < (drawing ? 4 : 16); kind++)
+        for (int kind = 0; kind < (drawing ? 4 : 17); kind++)
         {
             b3WorldDef wd = b3DefaultWorldDef();
             b3WorldId world = b3CreateWorld(&wd);
@@ -180,6 +180,18 @@ int main(int argc, char** argv)
             b3ShapeDef sd = b3DefaultShapeDef();
             b3MeshData* mesh = NULL;
             b3HeightFieldData* field = NULL;
+            b3CompoundData* compound = NULL;
+            if (kind == 16)
+            {
+                mesh = b3CreateGridMesh(3, 3, 1, 1, true);
+                b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
+                b3CompoundMeshDef child = {mesh, b3Transform_identity, {1, 1, 1}, &material, 1};
+                b3CompoundDef def = {0};
+                def.meshes = &child;
+                def.meshCount = 1;
+                compound = b3CreateCompound(&def);
+                b3CreateBakedCompoundShape(ground, &sd, compound);
+            }
             if (kind == 7)
             {
                 mesh = b3CreateGridMesh(3, 3, 1, 1, true);
@@ -192,7 +204,7 @@ int main(int argc, char** argv)
             }
             bd = b3DefaultBodyDef();
             bd.type = b3_dynamicBody;
-            bd.position.y = (kind == 7 || kind == 8) ? 0.499f : 1;
+            bd.position.y = (kind == 7 || kind == 8 || kind == 16) ? 0.499f : 1;
             bd.fixedRotation = kind == 6;
             b3BodyId body = b3CreateBody(world, &bd);
             b3Sphere sphere = {{0}, 0.5f};
@@ -241,13 +253,17 @@ int main(int argc, char** argv)
                 return 1;
             }
             memcpy(bytes, b3Recording_GetData(rec), size);
-            if (seed != 0 && (kind == 7 || kind == 8))
+            if (seed != 0 && (kind == 7 || kind == 8 || kind == 16))
             {
                 // In these two-body snapshots the first shape starts at byte 1057. The raw
                 // geometry union includes a process address. The registry follows the shape
                 // and carries the portable geometry ID and mesh scale used for replay.
                 const size_t geometry = 1057 + 176;
                 const void* pointer = mesh != NULL ? (const void*)mesh : (const void*)field;
+                if (compound != NULL)
+                {
+                    pointer = compound;
+                }
                 if (geometry + 32 > (size_t)size || memcmp(bytes + geometry, &pointer, sizeof(pointer)) != 0)
                 {
                     fprintf(stderr, "Unexpected shape layout for %d %d\n", seed, kind);
@@ -265,6 +281,10 @@ int main(int argc, char** argv)
             free(bytes);
             b3DestroyRecording(rec);
             b3DestroyWorld(world);
+            if (compound != NULL)
+            {
+                b3DestroyCompound(compound);
+            }
             if (mesh != NULL)
             {
                 b3DestroyMesh(mesh);

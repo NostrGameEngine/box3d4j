@@ -177,7 +177,20 @@ final class B3CompoundPort {
             compound.meshCount = meshes.length;
             compound.spheres = spheres;
             compound.sphereCount = spheres.length;
-            return B3CompoundFormat.read(B3CompoundFormat.write(compound));
+            // The baseline blob omits adjacency. Retain owned copies so a later
+            // 9.11 capture or a world with ghost filtering has the original edges.
+            b3CompoundData result = B3CompoundFormat.read(B3CompoundFormat.write(compound));
+            for (int i = 0; i < result.meshCount; ++i) {
+                b3MeshData original = def.meshes[i].meshData;
+                b3MeshData child = result.meshes[i].meshData;
+                if (original.edgeAngles != null && child.edgeAngles == null) {
+                    child.edgeAngles = original.edgeAngles.clone();
+                    child.vertexFlags = original.vertexFlags.clone();
+                    child.ringStarts = original.ringStarts.clone();
+                    child.ringEntries = original.ringEntries.clone();
+                }
+            }
+            return result;
         }
         compound.version = B3_COMPOUND_VERSION;
         compound.nodeOffset = 144;
@@ -526,7 +539,8 @@ final class B3CompoundPort {
     }
 
     private static byte[] serialize(b3CompoundData compound, boolean invalidate) {
-        if (compound != null && compound.version == B3CompoundFormat.VERSION) {
+        if (compound != null && (compound.version == B3CompoundFormat.VERSION
+                || compound.version == B3CompoundFormat.CURRENT)) {
             byte[] bytes = B3CompoundFormat.write(compound);
             if (invalidate) {
                 compound.tree.nodes = new b3TreeNode[0];
@@ -620,16 +634,18 @@ final class B3CompoundPort {
     }
 
     static b3CompoundData convertFromBytes(byte[] raw, int byteCount) {
-        if (raw != null && byteCount == raw.length && byteCount >= B3CompoundFormat.HEADER_BYTES
-                && ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
-                        .getLong(0) == B3CompoundFormat.VERSION) {
+        if (raw == null || byteCount != raw.length || byteCount < B3CompoundFormat.HEADER_BYTES) {
+            return null;
+        }
+        long version = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).getLong(0);
+        if (version == B3CompoundFormat.VERSION || version == B3CompoundFormat.CURRENT) {
             try {
                 return B3CompoundFormat.read(raw);
             } catch (IllegalArgumentException error) {
                 return null;
             }
         }
-        if (raw == null || byteCount != raw.length || byteCount < 144) {
+        if (byteCount < 144) {
             return null;
         }
         try {
