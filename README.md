@@ -89,8 +89,16 @@ its parameters and adjust the worker count between steps.
 
 **Solvers.** The Java 11 core works on its own. The Gradle dependency
 `org.ngengine:box3d4j-solver-scalar:0.1.0-SNAPSHOT` includes the core
-transitively. For SIMD, add the SIMD provider JAR to the runtime classpath
-and launch Java 26 with `--add-modules jdk.incubator.vector -Dbox3d4j.solver=simd`.
+transitively. For SIMD, build the core and both providers.
+
+```bash
+./gradlew :box3d:jar :box3d-solver-scalar:jar :box3d-solver-simd:jar
+```
+
+Put all three runtime JARs on the classpath. The SIMD provider uses the
+scalar provider for fallback paths. Launch Java 26 with
+`--add-modules jdk.incubator.vector -Dbox3d4j.solver=simd`.
+Keep the SIMD JAR off the classpath when running Java 11.
 The default selection uses four lanes on NEON and SSE2 and eight on AVX2.
 For experiments, use `-PsimdVectorBits=128` or `-PsimdVectorBits=256` in Gradle.
 
@@ -111,11 +119,15 @@ Wide bodies can lose support on denser surfaces. Set
 all nearby triangles at the cost of more memory and collision work. This
 option sets a Java-specific recording flag.
 
+**Spherical motors.** Motor velocity uses world coordinates by default.
+Set `b3SphericalJointDef.motorInFrameA = true` to follow the rotation of
+joint frame A on each substep, as in Box3D `804557e`.
+
 **Recordings.** Use recording format 6.9 and snapshot format 11. Native
 snapshots assume the 64-bit release build with single-precision floats.
-The newer joint types and custom revolute spring torque limits require a
-newer recording format and cannot be captured. Recreate recordings from
-incompatible versions. The
+The new joint types, spherical motors in frame A and custom revolute
+spring torque limits require a newer recording format and cannot be captured.
+Recreate recordings from incompatible versions. The
 [parity report](FINAL_PARITY_REPORT.md) describes the compatibility limits.
 
 ## Documentation

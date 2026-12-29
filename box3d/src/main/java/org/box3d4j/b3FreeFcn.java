@@ -12,6 +12,9 @@ public interface b3FreeFcn {
 
     /**
      * Releases a buffer with its aligned size. Legacy callbacks ignore the size.
+     *
+     * @param memory buffer to release
+     * @param size allocation size rounded up to the allocator alignment, in bytes
      */
     default void invoke(ByteBuffer memory, long size) {
         invoke(memory);
