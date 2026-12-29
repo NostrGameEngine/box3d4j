@@ -1,5 +1,38 @@
 # Java versus C solver benchmark
 
+## December 2026 solver comparison
+
+Apple M2, macOS arm64, Temurin 26.0.1, Apple Clang 21 and the pinned
+`f36d061` C source. The large pyramid had 5,051 bodies and 14,950 contacts.
+Each process warmed up for 90 steps and measured 150 steps per round for
+two rounds. All ten runs produced state hash `df01e67576191e6b`.
+
+```bash
+./gradlew solverBenchmarkAll -PbenchmarkArgs=1,90,150,2,large
+./gradlew solverBenchmarkAll -PbenchmarkArgs=4,90,150,2,large
+```
+
+| Workers | Backend | Mean step | Mean solve |
+| ---: | --- | ---: | ---: |
+| 1 | Java scalar | 45.131 ms | 39.721 ms |
+| 1 | Java SIMD | 24.046 ms | 19.177 ms |
+| 1 | C strict scalar | 11.189 ms | 10.230 ms |
+| 1 | C scalar + compiler autovec | 7.715 ms | 6.832 ms |
+| 1 | C SIMD | 4.781 ms | 3.913 ms |
+| 4 | Java scalar | 15.904 ms | 12.763 ms |
+| 4 | Java SIMD | 13.316 ms | 10.004 ms |
+| 4 | C strict scalar | 3.659 ms | 3.364 ms |
+| 4 | C scalar + compiler autovec | 2.433 ms | 2.152 ms |
+| 4 | C SIMD | 1.612 ms | 1.335 ms |
+
+These results compare backends on the same workload. Background load
+varied during separate alternating runs against the original Java baseline
+`b027015`. Those runs did not establish a repeatable speedup over that
+revision. Caching four additional vectors per scalar contact point increased
+point storage by 48 bytes and failed to reduce step time in a follow-up
+trial. The retained changes reuse point ranges, skip unused projections and
+avoid redundant SIMD grouping work. Measure again on the target hardware.
+
 ## SIMD kernel repair: 2026-10-28
 
 Reference: `f36d061ba26998c87cb7dc593a4065aaa03fb7eb`. The old and repaired

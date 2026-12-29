@@ -1,5 +1,8 @@
 # Box3D4J parity report
 
+> This document covers the `f36d061` baseline. See the [upstream review](UPSTREAM_REVIEW.md)
+> for backports, tests and remaining gaps through `804557e`.
+
 Verified on 2026-10-28 against stable Box3D
 `f36d061ba26998c87cb7dc593a4065aaa03fb7eb` (`v0.1.0-41-gf36d061`).
 The experimental `mover_02` branch is excluded. This supersedes the July report

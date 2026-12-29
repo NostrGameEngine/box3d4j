@@ -1,5 +1,8 @@
 # Box3D4J divergences from upstream Box3D
 
+> This document covers the `f36d061` baseline. See the [upstream review](UPSTREAM_REVIEW.md)
+> for backports, tests and remaining gaps through `804557e`.
+
 This document is the maintenance map for rebasing Box3D4J onto a newer Box3D revision. It
 describes deliberate Java adaptations, performance architecture, viewer-only additions, and the
 invariants that must survive an upstream update. It also records explicit limits of native snapshot import.
