@@ -139,6 +139,97 @@ static void fluid(int kind, int sample)
     b3DestroyWorld(world);
 }
 
+static void jointTrace(int kind)
+{
+    b3WorldDef wd = b3DefaultWorldDef();
+    wd.gravity = (b3Vec3){0};
+    b3WorldId world = b3CreateWorld(&wd);
+    b3BodyDef bd = b3DefaultBodyDef();
+    b3BodyId ground = b3CreateBody(world, &bd);
+    bd.type = b3_dynamicBody;
+    bd.position.y = kind == 1 ? 0.6f : 0.0f;
+    b3BodyId body = b3CreateBody(world, &bd);
+    b3ShapeDef shape = b3DefaultShapeDef();
+    b3Sphere sphere = {{0}, 0.5f};
+    b3CreateSphereShape(body, &shape, &sphere);
+    b3JointDef base = b3DefaultMoverJointDef().base;
+    base.bodyIdA = ground;
+    base.bodyIdB = body;
+    b3JointId joint;
+    if (kind == 0)
+    {
+        b3MoverJointDef def = b3DefaultMoverJointDef();
+        def.base = base;
+        def.linearVelocity = (b3Vec3){2, 5, -4};
+        def.maxForce = 17;
+        joint = b3CreateMoverJoint(world, &def);
+    }
+    else if (kind == 1)
+    {
+        b3PogoJointDef def = b3DefaultPogoJointDef();
+        def.base = base;
+        def.base.localFrameB.p.x = 0.25f;
+        def.normal = (b3Vec3){0.6f, 0.8f, 0};
+        def.restLength = 1;
+        def.hertz = 4;
+        def.dampingRatio = 0.75f;
+        def.maxTensionForce = 30;
+        def.maxCompressionForce = 50;
+        def.impulse = 0.125f;
+        def.velocity = 0.5f;
+        joint = b3CreatePogoJoint(world, &def);
+    }
+    else
+    {
+        b3RevoluteJointDef def = b3DefaultRevoluteJointDef();
+        def.base = base;
+        def.enableSpring = true;
+        def.hertz = 5;
+        def.dampingRatio = 0.5f;
+        def.targetAngle = 0.75f;
+        def.maxSpringTorque = 0.75f;
+        joint = b3CreateRevoluteJoint(world, &def);
+    }
+    for (int step = 0; step < 8; ++step)
+    {
+        if (step == 3)
+        {
+            if (kind == 0)
+            {
+                b3MoverJoint_SetLinearVelocity(joint, (b3Vec3){-1, 0, 1});
+                b3MoverJoint_SetMaxVelocityForce(joint, 4);
+            }
+            else if (kind == 1)
+            {
+                b3PogoJoint_SetNormal(joint, (b3Vec3){0, 1, 0});
+                b3PogoJoint_SetRestLength(joint, 0.25f);
+            }
+            else
+            {
+                b3RevoluteJoint_SetMaxSpringTorque(joint, 0);
+            }
+        }
+        if (step == 5)
+        {
+            b3World_EnableWarmStarting(world, false);
+        }
+        b3World_Step(world, 1.0f / 60, 4);
+        printf("joint %d %d", kind, step);
+        vector(b3Body_GetLinearVelocity(body));
+        vector(b3Body_GetAngularVelocity(body));
+        vector(b3Joint_GetConstraintForce(joint));
+        vector(b3Joint_GetConstraintTorque(joint));
+        if (kind == 1)
+        {
+            value(b3PogoJoint_GetImpulse(joint));
+            value(b3PogoJoint_GetCurrentSpeed(joint));
+            value(b3PogoJoint_GetCurrentLength(joint));
+        }
+        puts("");
+    }
+    b3DestroyWorld(world);
+}
+
 int main(void)
 {
     printf("spring");
@@ -155,6 +246,10 @@ int main(void)
         {
             fluid(kind,sample);
         }
+    }
+    for (int kind = 0; kind < 3; ++kind)
+    {
+        jointTrace(kind);
     }
     return 0;
 }

@@ -5,19 +5,36 @@ import static org.box3d4j.B3.b3Body_GetLinearVelocity;
 import static org.box3d4j.B3.b3CreateBody;
 import static org.box3d4j.B3.b3CreateCapsuleShape;
 import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMoverJoint;
+import static org.box3d4j.B3.b3CreatePogoJoint;
+import static org.box3d4j.B3.b3CreateRevoluteJoint;
 import static org.box3d4j.B3.b3CreateSphereShape;
 import static org.box3d4j.B3.b3CreateWorld;
 import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultMoverJointDef;
+import static org.box3d4j.B3.b3DefaultPogoJointDef;
 import static org.box3d4j.B3.b3DefaultQueryFilter;
+import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
 import static org.box3d4j.B3.b3DefaultShapeDef;
 import static org.box3d4j.B3.b3DefaultWorldDef;
 import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3Joint_GetConstraintForce;
+import static org.box3d4j.B3.b3Joint_GetConstraintTorque;
 import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MoverJoint_SetLinearVelocity;
+import static org.box3d4j.B3.b3MoverJoint_SetMaxVelocityForce;
+import static org.box3d4j.B3.b3PogoJoint_GetCurrentLength;
+import static org.box3d4j.B3.b3PogoJoint_GetCurrentSpeed;
+import static org.box3d4j.B3.b3PogoJoint_GetImpulse;
+import static org.box3d4j.B3.b3PogoJoint_SetNormal;
+import static org.box3d4j.B3.b3PogoJoint_SetRestLength;
+import static org.box3d4j.B3.b3RevoluteJoint_SetMaxSpringTorque;
 import static org.box3d4j.B3.b3Shape_ApplyBuoyancy;
 import static org.box3d4j.B3.b3Shape_ApplyWind;
 import static org.box3d4j.B3.b3SpringDamper;
 import static org.box3d4j.B3.b3World_CastRay_Static;
 import static org.box3d4j.B3.b3World_CastShape_Static;
+import static org.box3d4j.B3.b3World_EnableWarmStarting;
 import static org.box3d4j.B3.b3World_GetContactEvents;
 import static org.box3d4j.B3.b3World_OverlapAABB_Static;
 import static org.box3d4j.B3.b3World_OverlapShape_Static;
@@ -141,7 +158,104 @@ final class UpstreamExtensionsParityTest {
                 assertEquals(reference.get(row++), fluid(kind, sample));
             }
         }
-        assertEquals(reference.size(), row);
+        assertEquals(36, row);
+        assertEquals(row + 24, reference.size());
+    }
+
+    @Test
+    void moverTracksPlanarVelocityWithClampedImpulse() throws IOException {
+        traceJoint(0);
+    }
+
+    @Test
+    void pogoMatchesOffCenterForcesAndSpringVelocity() throws IOException {
+        traceJoint(1);
+    }
+
+    @Test
+    void revoluteSpringRespectsChangingTorqueLimits() throws IOException {
+        traceJoint(2);
+    }
+
+    private static void traceJoint(int kind) throws IOException {
+        List<String> rows = Files.readAllLines(REFERENCE);
+        b3WorldDef wd = b3DefaultWorldDef();
+        wd.gravity = new b3Vec3();
+        b3WorldId world = b3CreateWorld(wd);
+        try {
+            b3BodyDef bd = b3DefaultBodyDef();
+            b3BodyId ground = b3CreateBody(world, bd);
+            bd.type = b3_dynamicBody;
+            bd.position.y = kind == 1 ? 0.6f : 0.0f;
+            b3BodyId body = b3CreateBody(world, bd);
+            b3CreateSphereShape(body, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.5f));
+            b3JointDef base = b3DefaultMoverJointDef().base;
+            base.bodyIdA = ground;
+            base.bodyIdB = body;
+            b3JointId joint = createJoint(world, base, kind);
+            for (int step = 0; step < 8; ++step) {
+                if (step == 3) {
+                    if (kind == 0) {
+                        b3MoverJoint_SetLinearVelocity(joint, new b3Vec3(-1, 0, 1));
+                        b3MoverJoint_SetMaxVelocityForce(joint, 4);
+                    } else if (kind == 1) {
+                        b3PogoJoint_SetNormal(joint, new b3Vec3(0, 1, 0));
+                        b3PogoJoint_SetRestLength(joint, 0.25f);
+                    } else {
+                        b3RevoluteJoint_SetMaxSpringTorque(joint, 0);
+                    }
+                }
+                if (step == 5) {
+                    b3World_EnableWarmStarting(world, false);
+                }
+                b3World_Step(world, 1.0f / 60, 4);
+                StringBuilder line = new StringBuilder("joint ").append(kind).append(' ').append(step);
+                append(line, b3Body_GetLinearVelocity(body));
+                append(line, b3Body_GetAngularVelocity(body));
+                append(line, b3Joint_GetConstraintForce(joint));
+                append(line, b3Joint_GetConstraintTorque(joint));
+                if (kind == 1) {
+                    append(line, b3PogoJoint_GetImpulse(joint));
+                    append(line, b3PogoJoint_GetCurrentSpeed(joint));
+                    append(line, b3PogoJoint_GetCurrentLength(joint));
+                }
+                assertEquals(rows.get(36 + kind * 8 + step), line.toString());
+            }
+        } finally {
+            b3DestroyWorld(world);
+        }
+    }
+
+    private static b3JointId createJoint(b3WorldId world, b3JointDef base, int kind) {
+        if (kind == 0) {
+            b3MoverJointDef def = b3DefaultMoverJointDef();
+            def.base = base;
+            def.linearVelocity = new b3Vec3(2, 5, -4);
+            def.maxForce = 17;
+            return b3CreateMoverJoint(world, def);
+        }
+        if (kind == 1) {
+            b3PogoJointDef def = b3DefaultPogoJointDef();
+            def.base = base;
+            def.base.localFrameB.p.x = 0.25f;
+            def.normal = new b3Vec3(0.6f, 0.8f, 0);
+            def.restLength = 1;
+            def.hertz = 4;
+            def.dampingRatio = 0.75f;
+            def.maxTensionForce = 30;
+            def.maxCompressionForce = 50;
+            def.impulse = 0.125f;
+            def.velocity = 0.5f;
+            return b3CreatePogoJoint(world, def);
+        }
+        b3RevoluteJointDef def = b3DefaultRevoluteJointDef();
+        def.base = base;
+        def.enableSpring = true;
+        def.hertz = 5;
+        def.dampingRatio = 0.5f;
+        def.targetAngle = 0.75f;
+        def.maxSpringTorque = 0.75f;
+        return b3CreateRevoluteJoint(world, def);
     }
 
     private static String fluid(int kind, int sample) {
