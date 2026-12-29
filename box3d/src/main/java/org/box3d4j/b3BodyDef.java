@@ -21,6 +21,11 @@ public class b3BodyDef {
     public String name;
     public Object userData;
     public b3MotionLocks motionLocks = new b3MotionLocks();
+    /**
+     * Locks all angular axes at creation, overriding any initial angular velocity.
+     * Linear locks in motionLocks remain independent.
+     */
+    public boolean fixedRotation;
     public boolean enableSleep;
     public boolean isAwake;
     public boolean isBullet;

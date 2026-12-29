@@ -4453,6 +4453,9 @@ final class B3WorldPort {
         }
         if (v != j.wheelEnableSteering) {
             j.wheelAngularImpulse.set(0, 0);
+            j.wheelSteeringSpringImpulse = 0.0f;
+            j.wheelLowerSteeringImpulse = 0.0f;
+            j.wheelUpperSteeringImpulse = 0.0f;
         }
         j.wheelEnableSteering = v;
     }
@@ -12639,7 +12642,23 @@ final class B3WorldPort {
                 c.constraintSoftness.massScale, c.constraintSoftness.impulseScale);
         joint.preparedAxialMass = c.axialMass;
         if (!world.enableWarmStarting) {
-            joint.impulse = joint.lowerImpulse = joint.upperImpulse = joint.motorImpulse = 0;
+            joint.impulse = 0.0f;
+            joint.lowerImpulse = 0.0f;
+            joint.upperImpulse = 0.0f;
+            joint.motorImpulse = 0.0f;
+        } else {
+            // A disabled feature must not apply its previous impulse during warm start.
+            boolean soft = joint.enableSpring && (joint.minLength < joint.maxLength || !joint.enableLimit);
+            if (soft && joint.hertz <= 0.0f) {
+                joint.impulse = 0.0f;
+            }
+            if (!soft || !joint.enableLimit) {
+                joint.lowerImpulse = 0.0f;
+                joint.upperImpulse = 0.0f;
+            }
+            if (!soft || !joint.enableMotor) {
+                joint.motorImpulse = 0.0f;
+            }
         }
         return c;
     }
@@ -13301,10 +13320,18 @@ final class B3WorldPort {
         joint.preparedMotorAngularSoftness = new Softness(c.angularSpring.biasRate, c.angularSpring.massScale,
                 c.angularSpring.impulseScale);
         joint.preparedMotorAngularMass = c.angularMass.copy();
-        if (!world.enableWarmStarting) {
+        boolean warm = world.enableWarmStarting;
+        if (!warm || joint.maxVelocityForce <= 0.0f) {
             joint.linearVelocityImpulse.set(0, 0, 0);
-            joint.angularVelocityImpulse.set(0, 0, 0);
+        }
+        if (!warm || joint.maxSpringForce <= 0.0f || joint.linearHertz <= 0.0f) {
             joint.linearSpringImpulse.set(0, 0, 0);
+        }
+        if (!warm || joint.preparedFixedRotation || joint.maxVelocityTorque <= 0.0f) {
+            joint.angularVelocityImpulse.set(0, 0, 0);
+        }
+        if (!warm || joint.preparedFixedRotation || joint.maxSpringTorque <= 0.0f
+                || joint.angularHertz <= 0.0f) {
             joint.angularSpringImpulse.set(0, 0, 0);
         }
         return c;
@@ -13459,7 +13486,7 @@ final class B3WorldPort {
         j.preparedFixedRotation = c.fixedRotation;
         j.preparedParallelSoftness = new Softness(c.softness.biasRate, c.softness.massScale,
                 c.softness.impulseScale);
-        if (!world.enableWarmStarting) {
+        if (!world.enableWarmStarting || c.fixedRotation || j.parallelMaxTorque <= 0.0f) {
             j.perpImpulse.set(0, 0);
         }
         return c;
@@ -14261,7 +14288,7 @@ final class B3WorldPort {
                 // Get the substep relative rotation
                 float targetAngle = j.revoluteTarget;
                 float angle = b3GetTwistAngle(relQ);
-                float c = angle - targetAngle;
+                float c = B3.b3UnwindAngle(angle - targetAngle);
 
                 float bias = constraint.springSoftness.biasRate * c;
                 float massScale = constraint.springSoftness.massScale;
@@ -14455,7 +14482,7 @@ final class B3WorldPort {
         b3Vec3 ia = b3MulMV(c.invIA, c.axis);
         b3Vec3 ib = b3MulMV(c.invIB, c.axis);
         if (j.revoluteEnableSpring && !c.fixedRotation) {
-            float C = b3GetTwistAngle(rel) - j.revoluteTarget;
+            float C = B3.b3UnwindAngle(b3GetTwistAngle(rel) - j.revoluteTarget);
             float bias = c.springSoftness.biasRate * C;
             float cdot = b3Dot(b3Sub(wB, wA), c.axis);
             float delta = -c.springSoftness.massScale * c.axialMass * (cdot + bias)
@@ -15043,7 +15070,7 @@ final class B3WorldPort {
 
         if (j.wheelEnableSteering && !c.fixedRotation) {
             float angle = b3Atan2(ss, cs);
-            float bias = c.steeringSoftness.biasRate * (angle - j.wheelTargetSteeringAngle);
+            float bias = c.steeringSoftness.biasRate * B3.b3UnwindAngle(angle - j.wheelTargetSteeringAngle);
             float cdot = b3Dot(steeringAxis, b3Sub(wB, wA));
             float old = j.wheelSteeringSpringImpulse;
             float delta = -c.steeringSoftness.massScale * c.steeringMass * (cdot + bias)
@@ -18019,13 +18046,19 @@ final class B3WorldPort {
             name = copyName(def.name);
             userData = def.userData;
             motionLocks = def.motionLocks.copy();
+            if (def.fixedRotation) {
+                motionLocks.angularX = true;
+                motionLocks.angularY = true;
+                motionLocks.angularZ = true;
+                angularVelocity.set(0.0f, 0.0f, 0.0f);
+            }
             enableSleep = def.enableSleep;
             bullet = def.isBullet;
             enabled = def.isEnabled;
             allowFastRotation = def.allowFastRotation;
             contactRecycling = def.enableContactRecycling;
             awake = type != b3_staticBody && enabled && (def.isAwake || !def.enableSleep);
-            maxAngularVelocity = awake ? b3Length(def.angularVelocity) + 5.0f : 0.0f;
+            maxAngularVelocity = awake ? b3Length(angularVelocity) + 5.0f : 0.0f;
             setIndex = !enabled ? B3_DISABLED_SET
                     : type == b3_staticBody ? B3_STATIC_SET : awake ? B3_AWAKE_SET : B3_NULL_INDEX;
             if (!awake) {
