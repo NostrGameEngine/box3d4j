@@ -16,6 +16,7 @@ public class b3Counters {
     public int satCallCount;
     public int satCacheHitCount;
     public int taskCount;
+    public int enqueueCount;
     public long byteCount;
     public int[] colorCounts = new int[24];
     public int[] manifoldCounts = new int[17];

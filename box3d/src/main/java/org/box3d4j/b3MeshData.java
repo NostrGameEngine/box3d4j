@@ -21,6 +21,9 @@ public class b3MeshData {
     public int materialCount;
     public int flagsOffset;
     public int padding;
+    public int edgeAngleOffset;
+    public int vertexFlagOffset;
+    public int vertexRingOffset;
 
     public b3MeshNode[] nodes = new b3MeshNode[0];
     public b3Vec3[] vertices = new b3Vec3[0];
@@ -31,4 +34,20 @@ public class b3MeshData {
     // Derived adjacency data is separate from the version 11 snapshot geometry.
     byte[] edgeAngles;
     byte[] vertexFlags;
+    int[] ringStarts;
+    short[] ringEntries;
+
+    /**
+     * Encodes a self-contained Box3D 804557e geometry blob with a content hash.
+     */
+    public byte[] toCurrentBytes() {
+        return B3MeshFormat.write(this, false, true);
+    }
+
+    /**
+     * Reads and validates geometry from either supported native revision.
+     */
+    public static b3MeshData fromBytes(byte[] bytes) {
+        return B3MeshFormat.read(bytes);
+    }
 }

@@ -246,7 +246,7 @@ final class B3TriangleManifold {
         return b3Dot(n, b3Sub(p2, p1));
     }
 
-    private static void buildFaceContact(b3LocalManifold manifold, b3Vec3[] triangle,
+    static void buildFaceContact(b3LocalManifold manifold, b3Vec3[] triangle,
             b3Plane plane, b3Capsule capsule, boolean current) {
         ClipVertex[] segment = { new ClipVertex(), new ClipVertex() };
         segment[0].position = capsule.center1.copy();

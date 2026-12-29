@@ -80,13 +80,14 @@ def main():
             subprocess.run(["tar", "-xf", archive, "-C", source], check=True)
             print(revision)
             missing = inventory(source / "include/box3d", java)
-            if revision == PIN and missing:
-                raise SystemExit("Missing functions from the pinned baseline")
+            if missing:
+                raise SystemExit("Missing functions in the Java facade")
             if revision == REVIEW and args.check_fixture:
                 for stem in ("box3d_extensions", "box3d_world_revolute_joint",
                              "box3d_world_spherical_joint", "box3d_distance", "box3d_world_ccd",
                              "box3d_world_parallel_joint", "box3d_world_prismatic_joint",
-                             "box3d_world_wheel_joint", "box3d_geometry"):
+                             "box3d_world_wheel_joint", "box3d_geometry", "box3d_stages",
+                             "box3d_mesh_contacts"):
                     check_fixture(source, Path(tmp) / "probe", stem)
 
 

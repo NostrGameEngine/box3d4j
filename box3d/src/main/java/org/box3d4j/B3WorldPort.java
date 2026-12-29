@@ -374,6 +374,7 @@ final class B3WorldPort {
         if (world == null) {
             return;
         }
+        checkStepIdle(world);
         disposeWorld(worldId, world);
         WORLDS.remove(world.index, world);
         worldCount -= 1;
@@ -1795,6 +1796,10 @@ final class B3WorldPort {
             return null;
         }
         SplitIslandTaskContext context = new SplitIslandTaskContext(world, islandId);
+        if (world.stagedStep != null) {
+            world.stagedStep.add(B3.b3_taskIslandSplit, B3WorldPort::runSplitIslandTask, context);
+            return null;
+        }
         if (world.taskCount < B3_MAX_TASKS) {
             Object handle = world.enqueueTask.invoke(B3WorldPort::runSplitIslandTask, context,
                     world.userTaskContext, "split");
@@ -6279,6 +6284,8 @@ final class B3WorldPort {
                 dp.normalVelocity = sp.normalVelocity;
                 dp.featureId = sp.featureId;
                 dp.triangleIndex = sp.triangleIndex;
+                dp.triangleFeature = sp.triangleFeature;
+                dp.meshFlags = sp.meshFlags;
                 dp.persisted = sp.persisted;
             }
             copy[i] = dst;
@@ -9175,6 +9182,7 @@ final class B3WorldPort {
                 b3DynamicTree_GetHeight(w.broadPhase.trees[b3_kinematicBody]));
         c.byteCount = b3GetByteCount();
         c.taskCount = w.taskCount;
+        c.enqueueCount = w.enqueueCount;
         c.recycledContactCount = w.recycledContactCount;
         c.distanceIterations = w.distanceIterations;
         c.pushBackIterations = w.pushBackIterations;
@@ -9217,32 +9225,14 @@ final class B3WorldPort {
 
     static synchronized void stepWorld(b3WorldId id, float timeStep, int subStepCount) {
         WorldSlot w = requireWorld(id);
-        if (!b3IsValidFloat(timeStep) || timeStep < 0) {
-            throw new IllegalArgumentException("invalid time step");
+        checkStepIdle(w);
+        if (w.enableStagedStep) {
+            runStagedStep(w, id, timeStep, subStepCount);
+            return;
         }
-        finishCurrentTreeTask(w);
-        if (w.ownedScheduler != null) {
-            w.ownedScheduler.reset();
-        }
-        w.taskCount = 0;
         long stepTicks = b3GetTicks();
         b3Profile profile = new b3Profile();
-        if (w.recording != null) {
-            B3RecordingPort.recordStepForTest(w.recording, id, timeStep, subStepCount);
-        }
-        w.contactBeginEvents.clear();
-        w.contactEndEvents.clear();
-        w.contactHitEvents.clear();
-        w.sensorBeginEvents.clear();
-        w.sensorEndEvents.clear();
-        w.bodyMoveEvents.clear();
-        w.jointEvents.clear();
-        for (JointSlot joint : w.joints) {
-            if (joint != null) {
-                joint.eventReported = false;
-            }
-        }
-        updateMaxCapacity(w);
+        startStep(w, id, timeStep, subStepCount);
         try {
             long ticks = b3GetTicks();
             updateBroadPhasePairs(w);
@@ -9259,43 +9249,316 @@ final class B3WorldPort {
                 w.lastInvDt = 0.0f;
             }
             profile.solve = b3GetMilliseconds(ticks);
-            profile.splitIslands = w.splitIslandMilliseconds;
-            profile.prepareConstraints = w.profilePrepareConstraints;
-            profile.warmStart = w.profileWarmStart;
-            profile.solveImpulses = w.profileSolveImpulses;
-            profile.relaxImpulses = w.profileRelaxImpulses;
-            profile.restitution = w.profileApplyRestitution;
-            profile.applyRestitution = w.profileApplyRestitution;
-            profile.storeImpulses = w.profileStoreImpulses;
+            collectSolverTimes(w, profile);
             finishCurrentTreeTask(w);
             ticks = b3GetTicks();
             updateSensors(w);
             profile.sensors = b3GetMilliseconds(ticks);
-            rebuildSolverSets(w);
-            w.endEventArrayIndex = 1 - w.endEventArrayIndex;
-            if (w.recording != null) {
-                B3RecordingPort.recordStateHashForTest(w.recording, id, getWorldStateHashForTest(id));
-                B3RecordingPort.accumulateBounds(w.recording, getWorldBounds(id));
-            }
-            if (w.snapshotGraphOverridesPending) {
-                for (ContactSlot contact : w.contacts) {
-                    if (contact != null) {
-                        contact.snapshotColorOverride = B3_NULL_INDEX;
-                        contact.snapshotLocalOverride = B3_NULL_INDEX;
-                    }
-                }
-                for (JointSlot joint : w.joints) {
-                    if (joint != null) {
-                        joint.snapshotColorOverride = B3_NULL_INDEX;
-                        joint.snapshotLocalOverride = B3_NULL_INDEX;
-                    }
-                }
-                w.snapshotGraphOverridesPending = false;
-            }
-            profile.step = b3GetMilliseconds(stepTicks);
-            w.profile = profile;
+            w.enqueueCount = w.taskCount;
+            endStep(w, id, profile, stepTicks);
         } finally {
             finishCurrentTreeTask(w);
+        }
+    }
+
+    private static void checkStepIdle(WorldSlot world) {
+        if (world.stagedStep != null) {
+            throw new IllegalStateException("World step in progress");
+        }
+    }
+
+    private static void startStep(WorldSlot w, b3WorldId id, float timeStep, int subStepCount) {
+        if (!b3IsValidFloat(timeStep) || timeStep < 0) {
+            throw new IllegalArgumentException("invalid time step");
+        }
+        finishCurrentTreeTask(w);
+        if (w.ownedScheduler != null) {
+            w.ownedScheduler.reset();
+        }
+        w.taskCount = 0;
+        w.enqueueCount = 0;
+        if (w.recording != null) {
+            B3RecordingPort.recordStepForTest(w.recording, id, timeStep, subStepCount);
+        }
+        w.contactBeginEvents.clear();
+        w.contactEndEvents.clear();
+        w.contactHitEvents.clear();
+        w.sensorBeginEvents.clear();
+        w.sensorEndEvents.clear();
+        w.bodyMoveEvents.clear();
+        w.jointEvents.clear();
+        for (JointSlot joint : w.joints) {
+            if (joint != null) {
+                joint.eventReported = false;
+            }
+        }
+        updateMaxCapacity(w);
+    }
+
+    private static void collectSolverTimes(WorldSlot w, b3Profile profile) {
+        profile.splitIslands = w.splitIslandMilliseconds;
+        profile.prepareConstraints = w.profilePrepareConstraints;
+        profile.warmStart = w.profileWarmStart;
+        profile.solveImpulses = w.profileSolveImpulses;
+        profile.relaxImpulses = w.profileRelaxImpulses;
+        profile.restitution = w.profileApplyRestitution;
+        profile.applyRestitution = w.profileApplyRestitution;
+        profile.storeImpulses = w.profileStoreImpulses;
+    }
+
+    private static void endStep(WorldSlot w, b3WorldId id, b3Profile profile, long stepTicks) {
+        rebuildSolverSets(w);
+        w.endEventArrayIndex = 1 - w.endEventArrayIndex;
+        if (w.recording != null) {
+            B3RecordingPort.recordStateHashForTest(w.recording, id, getWorldStateHashForTest(id));
+            B3RecordingPort.accumulateBounds(w.recording, getWorldBounds(id));
+        }
+        if (w.snapshotGraphOverridesPending) {
+            for (ContactSlot contact : w.contacts) {
+                if (contact != null) {
+                    contact.snapshotColorOverride = B3_NULL_INDEX;
+                    contact.snapshotLocalOverride = B3_NULL_INDEX;
+                }
+            }
+            for (JointSlot joint : w.joints) {
+                if (joint != null) {
+                    joint.snapshotColorOverride = B3_NULL_INDEX;
+                    joint.snapshotLocalOverride = B3_NULL_INDEX;
+                }
+            }
+            w.snapshotGraphOverridesPending = false;
+        }
+        profile.step = b3GetMilliseconds(stepTicks);
+        w.profile = profile;
+    }
+
+    private static void runStagedStep(WorldSlot world, b3WorldId id, float dt, int subSteps) {
+        b3TaskBatch batch = beginStep(id, dt, subSteps);
+        Object treeHandle = null;
+        try {
+            while (batch.count != 0) {
+                int last = batch.count - 1;
+                Object[] handles = new Object[last];
+                for (int i = 0; i < last; i++) {
+                    b3Task task = batch.tasks[i];
+                    if (world.enqueueCount >= B3_MAX_TASKS) {
+                        task.fcn.invoke(task.context);
+                        continue;
+                    }
+                    world.enqueueCount++;
+                    Object handle = world.enqueueTypedTask == null
+                            ? world.enqueueTask.invoke(task.fcn, task.context, world.userTaskContext,
+                                    B3.b3GetTaskTypeName(task.type))
+                            : world.enqueueTypedTask.invoke(task.fcn, task.context, world.userTaskContext,
+                                    task.type);
+                    if (task.deferred) {
+                        treeHandle = handle;
+                    } else {
+                        handles[i] = handle;
+                    }
+                }
+                b3Task local = batch.tasks[last];
+                local.fcn.invoke(local.context);
+                for (int i = 0; i < last; ++i) {
+                    if (!batch.tasks[i].deferred) {
+                        joinTask(world, batch.tasks[i], handles[i]);
+                    }
+                }
+                if (batch.joinCount > 0) {
+                    joinTask(world, batch.joinTasks[0], treeHandle);
+                    treeHandle = null;
+                }
+                batch = continueStep(id);
+            }
+        } finally {
+            world.stagedStep = null;
+            world.broadPhase.movedSiblings = null;
+        }
+    }
+
+    private static void joinTask(WorldSlot world, b3Task task, Object handle) {
+        if (world.finishTask == null) {
+            task.await();
+        } else if (handle != null) {
+            world.finishTask.invoke(handle, world.userTaskContext);
+        }
+    }
+
+    static synchronized b3TaskBatch beginStep(b3WorldId id, float dt, int subSteps) {
+        WorldSlot world = requireWorld(id);
+        checkStepIdle(world);
+        startStep(world, id, dt, subSteps);
+        world.stagedStep = new StagedStep(world, dt, b3MaxInt(1, subSteps));
+        return advanceStep(world);
+    }
+
+    static synchronized b3TaskBatch continueStep(b3WorldId id) {
+        WorldSlot world = getWorldUnsafe(id);
+        if (world == null || world.stagedStep == null || !world.stagedStep.waiting) {
+            throw new IllegalStateException("No pending task batch");
+        }
+        StagedStep step = world.stagedStep;
+        for (b3Task task : step.tasks) {
+            if (!task.deferred && !task.finished()) {
+                throw new IllegalStateException("Incomplete Box3D task");
+            }
+        }
+        if (step.joinTree && !step.tree.finished()) {
+            throw new IllegalStateException("Tree rebuild still pending");
+        }
+        step.waiting = false;
+        return advanceStep(world);
+    }
+
+    private static b3TaskBatch advanceStep(WorldSlot world) {
+        try {
+            return world.stagedStep.advance();
+        } catch (RuntimeException | Error cause) {
+            world.stagedStep = null;
+            world.broadPhase.movedSiblings = null;
+            throw cause;
+        }
+    }
+
+    private enum StepPhase {
+        PAIRS, SELF, CONTACTS, SOLVE, FINALIZE, BULLETS, SENSORS, END
+    }
+
+    private static final class StagedStep {
+        private static final b3Task[] EMPTY = new b3Task[0];
+
+        final WorldSlot world;
+        final b3WorldId id;
+        final float dt;
+        final int subSteps;
+        final long startTicks = b3GetTicks();
+        final b3Profile profile = new b3Profile();
+        final java.util.List<b3Task> tasks = new java.util.ArrayList<>();
+        long ticks = startTicks;
+        StepPhase phase = StepPhase.PAIRS;
+        int type;
+        int moved = -1;
+        boolean waiting;
+        boolean joinTree;
+        b3Task tree;
+        SolverTaskShared solver;
+        SolverState[] active;
+        java.util.List<SensorUpdateResult> sensors;
+
+        StagedStep(WorldSlot world, float dt, int subSteps) {
+            this.world = world;
+            this.id = new b3WorldId(world.index + 1, world.generation);
+            this.dt = dt;
+            this.subSteps = subSteps;
+        }
+
+        void add(int taskType, b3TaskCallback callback, Object context) {
+            tasks.add(new b3Task(taskType, callback, context, false));
+            world.taskCount++;
+        }
+
+        private void launchTree(boolean deferred) {
+            tree = new b3Task(B3.b3_taskTreeRebuild, B3WorldPort::rebuildBroadPhaseTrees, world, deferred);
+            tasks.add(0, tree);
+            world.taskCount++;
+        }
+
+        private void enterSensors() {
+            profile.solve = b3GetMilliseconds(ticks);
+            collectSolverTimes(world, profile);
+            ticks = b3GetTicks();
+            type = B3.b3_taskSensors;
+            sensors = beginSensors(world);
+            phase = StepPhase.END;
+        }
+
+        b3TaskBatch advance() {
+            for (b3Task task : tasks) {
+                if (!task.deferred) {
+                    throwSolverFailure(task.failure());
+                }
+            }
+            if (joinTree) {
+                throwSolverFailure(tree.failure());
+                joinTree = false;
+            }
+            tasks.clear();
+            while (tasks.isEmpty()) {
+                switch (phase) {
+                    case PAIRS:
+                        type = B3.b3_taskPairs;
+                        moved = beginPairs(world);
+                        phase = StepPhase.SELF;
+                        break;
+                    case SELF:
+                        if (moved >= 0) {
+                            stageSelfPairs(world, moved);
+                        }
+                        phase = StepPhase.CONTACTS;
+                        break;
+                    case CONTACTS:
+                        if (moved >= 0) {
+                            endPairs(world);
+                        }
+                        profile.pairs = b3GetMilliseconds(ticks);
+                        ticks = b3GetTicks();
+                        type = B3.b3_taskCollide;
+                        beginContacts(world);
+                        boolean skip = dt == 0 || getAwakeBodyCount(id) == 0;
+                        if (moved >= 0 && (!tasks.isEmpty() || skip)) {
+                            launchTree(!skip);
+                        }
+                        phase = StepPhase.SOLVE;
+                        break;
+                    case SOLVE:
+                        endContacts(world);
+                        profile.collide = b3GetMilliseconds(ticks);
+                        rebuildSolverSets(world);
+                        world.splitIslandMilliseconds = 0;
+                        ticks = b3GetTicks();
+                        if (dt == 0 || getAwakeBodyCount(id) == 0) {
+                            world.lastInvDt = dt == 0 ? 0 : 1.0f / dt;
+                            if (dt > 0) {
+                                world.stepIndex++;
+                            }
+                            enterSensors();
+                            break;
+                        }
+                        solveWorld(world, dt, subSteps);
+                        if (tree != null) {
+                            joinTree = tree.deferred;
+                        } else if (moved >= 0) {
+                            launchTree(false);
+                        }
+                        phase = StepPhase.FINALIZE;
+                        break;
+                    case FINALIZE:
+                        throwSolverFailure(solver.failure.get());
+                        type = B3.b3_taskFinalize;
+                        finalizeBodies(world, world.activeSolverStates, dt);
+                        phase = StepPhase.BULLETS;
+                        break;
+                    case BULLETS:
+                        type = B3.b3_taskContinuous;
+                        beginBullets(world, world.activeSolverStates, dt);
+                        phase = StepPhase.SENSORS;
+                        break;
+                    case SENSORS:
+                        endSolve(world, world.activeSolverStates);
+                        enterSensors();
+                        break;
+                    case END:
+                        endSensors(world, sensors);
+                        profile.sensors = b3GetMilliseconds(ticks);
+                        endStep(world, id, profile, startTicks);
+                        world.stagedStep = null;
+                        return new b3TaskBatch(EMPTY, EMPTY);
+                    default:
+                        throw new AssertionError(phase);
+                }
+            }
+            waiting = true;
+            return new b3TaskBatch(tasks.toArray(EMPTY), joinTree ? new b3Task[] {tree} : EMPTY);
         }
     }
 
@@ -10390,6 +10653,9 @@ final class B3WorldPort {
         if (world == null) {
             throw new IllegalArgumentException("Invalid b3WorldId");
         }
+        if (world.stagedStep != null && world.stagedStep.waiting) {
+            throw new IllegalStateException("World step in progress");
+        }
         return world;
     }
 
@@ -10413,6 +10679,10 @@ final class B3WorldPort {
         BodySlot body = getBodyUnsafe(id);
         if (body == null) {
             throw new IllegalArgumentException("Invalid b3BodyId");
+        }
+        WorldSlot world = WORLDS.get(id.world0);
+        if (world.stagedStep != null && world.stagedStep.waiting) {
+            throw new IllegalStateException("World step in progress");
         }
         return body;
     }
@@ -10438,6 +10708,10 @@ final class B3WorldPort {
         if (s == null) {
             throw new IllegalArgumentException("Invalid b3ShapeId");
         }
+        WorldSlot world = WORLDS.get(id.world0);
+        if (world.stagedStep != null && world.stagedStep.waiting) {
+            throw new IllegalStateException("World step in progress");
+        }
         return s;
     }
 
@@ -10461,6 +10735,10 @@ final class B3WorldPort {
         JointSlot j = getJointUnsafe(id);
         if (j == null) {
             throw new IllegalArgumentException("Invalid b3JointId");
+        }
+        WorldSlot world = WORLDS.get(id.world0);
+        if (world.stagedStep != null && world.stagedStep.waiting) {
+            throw new IllegalStateException("World step in progress");
         }
         return j;
     }
@@ -11015,6 +11293,18 @@ final class B3WorldPort {
     }
 
     private static void updateCurrentBroadPhasePairs(WorldSlot world) {
+        try {
+            int movedCount = beginPairs(world);
+            if (movedCount >= 0) {
+                stageSelfPairs(world, movedCount);
+                endPairs(world);
+            }
+        } finally {
+            world.broadPhase.movedSiblings = null;
+        }
+    }
+
+    private static int beginPairs(WorldSlot world) {
         b3BroadPhase broadPhase = world.broadPhase;
         b3DynamicTree dynamic = broadPhase.trees[b3_dynamicBody];
         b3DynamicTree kinematic = broadPhase.trees[b3_kinematicBody];
@@ -11022,7 +11312,7 @@ final class B3WorldPort {
         if ((statics.nodes[0].flagIndex & B3PairedTree.MOVED) == 0
                 && (kinematic.nodes[0].flagIndex & B3PairedTree.MOVED) == 0 && kinematic.dfsOrdered
                 && (dynamic.nodes[0].flagIndex & B3PairedTree.MOVED) == 0 && dynamic.dfsOrdered) {
-            return;
+            return -1;
         }
         boolean checkCompounds = world.compoundShapeCount > 0;
         for (int i = 0; i < world.workerCount; i++) {
@@ -11039,78 +11329,86 @@ final class B3WorldPort {
             world.currentMovedSiblings = new int[pairCapacity + pairCapacity / 2];
         }
         broadPhase.movedSiblings = world.currentMovedSiblings;
-        try {
-            int movedCount = B3PairTraversal.gatherMovedSiblings(dynamic, broadPhase.movedSiblings);
-            B3PairTraversal.Seeds seeds = world.currentCrossSeeds;
-            int staticCount = B3PairTraversal.gatherCrossSeeds(dynamic, statics, seeds, 0);
-            int kinematicCount = B3PairTraversal.gatherCrossSeeds(dynamic, kinematic, seeds, staticCount);
-            parallelFor(world, staticCount + kinematicCount, 1,
-                    (int start, int end, int workerIndex, Object context) -> {
-                        CurrentPairWorker worker = world.currentPairWorkers[workerIndex];
-                        int staticEnd = Math.min(end, staticCount);
-                        worker.checkCompounds = worker.worldHasCompounds;
-                        for (int i = start; i < staticEnd; i++) {
-                            B3PairTraversal.collideCrossPairs(dynamic, statics, seeds.first[i],
-                                    seeds.second[i],
-                                    worker);
-                        }
-                        worker.flush();
-                        worker.checkCompounds = false;
-                        for (int i = Math.max(start, staticCount); i < end; i++) {
-                            B3PairTraversal.collideCrossPairs(dynamic, kinematic, seeds.first[i],
-                                    seeds.second[i],
-                                    worker);
-                        }
-                        worker.flush();
-                    }, null, "cross pairs");
-            parallelFor(world, movedCount, 64, (int start, int end, int workerIndex, Object context) -> {
-                CurrentPairWorker worker = world.currentPairWorkers[workerIndex];
-                worker.checkCompounds = false;
-                for (int i = start; i < end; i++) {
-                    int sibling = broadPhase.movedSiblings[i];
-                    B3PairTraversal.collideCrossPairs(dynamic, dynamic, sibling, sibling + 1, worker);
-                }
-                worker.flush();
-            }, null, "self pairs");
-            B3PairedTree.clearMoved(statics);
-            if (world.taskCount < B3_MAX_TASKS) {
-                world.userTreeTask = world.enqueueTask.invoke(B3WorldPort::rebuildBroadPhaseTrees, world,
-                        world.userTaskContext, "rebuild tree");
-                world.taskCount++;
-            } else {
-                rebuildBroadPhaseTrees(world);
+        int movedCount = B3PairTraversal.gatherMovedSiblings(dynamic, broadPhase.movedSiblings);
+        B3PairTraversal.Seeds seeds = world.currentCrossSeeds;
+        int staticCount = B3PairTraversal.gatherCrossSeeds(dynamic, statics, seeds, 0);
+        int kinematicCount = B3PairTraversal.gatherCrossSeeds(dynamic, kinematic, seeds, staticCount);
+        parallelFor(world, staticCount + kinematicCount, 1,
+                (int start, int end, int workerIndex, Object context) -> {
+                    CurrentPairWorker worker = world.currentPairWorkers[workerIndex];
+                    int staticEnd = Math.min(end, staticCount);
+                    worker.checkCompounds = worker.worldHasCompounds;
+                    for (int i = start; i < staticEnd; i++) {
+                        B3PairTraversal.collideCrossPairs(dynamic, statics, seeds.first[i],
+                                seeds.second[i],
+                                worker);
+                    }
+                    worker.flush();
+                    worker.checkCompounds = false;
+                    for (int i = Math.max(start, staticCount); i < end; i++) {
+                        B3PairTraversal.collideCrossPairs(dynamic, kinematic, seeds.first[i],
+                                seeds.second[i],
+                                worker);
+                    }
+                    worker.flush();
+                }, null, "cross pairs");
+        return movedCount;
+    }
+
+    private static void stageSelfPairs(WorldSlot world, int movedCount) {
+        b3BroadPhase broadPhase = world.broadPhase;
+        b3DynamicTree dynamic = broadPhase.trees[b3_dynamicBody];
+        parallelFor(world, movedCount, 64, (int start, int end, int workerIndex, Object context) -> {
+            CurrentPairWorker worker = world.currentPairWorkers[workerIndex];
+            worker.checkCompounds = false;
+            for (int i = start; i < end; i++) {
+                int sibling = broadPhase.movedSiblings[i];
+                B3PairTraversal.collideCrossPairs(dynamic, dynamic, sibling, sibling + 1, worker);
             }
-            int total = 0;
-            for (int i = 0; i < world.workerCount; i++) {
-                total = Math.addExact(total, world.currentPairWorkers[i].keyCount);
-            }
-            if (world.currentPairKeys.length < total) {
-                world.currentPairKeys = new long[total + total / 2];
-            }
-            int cursor = 0;
-            for (int i = 0; i < world.workerCount; i++) {
-                CurrentPairWorker worker = world.currentPairWorkers[i];
-                for (int key = 0; key < worker.keyCount; key++) {
-                    world.currentPairKeys[cursor++] = worker.keys[key] ^ Long.MIN_VALUE;
-                }
-            }
-            java.util.Arrays.sort(world.currentPairKeys, 0, total);
-            long previous = 0;
-            for (int i = 0; i < total; i++) {
-                long key = world.currentPairKeys[i] ^ Long.MIN_VALUE;
-                boolean duplicate = i > 0 && key == previous;
-                assert !duplicate : "duplicate broad-phase pair";
-                if (duplicate) {
-                    continue;
-                }
-                previous = key;
-                int shapeA = (int) ((key >>> (64 - B3_SHAPE_POWER)) & (B3_MAX_SHAPES - 1L));
-                int shapeB = (int) ((key >>> (64 - 2 * B3_SHAPE_POWER)) & (B3_MAX_SHAPES - 1L));
-                createContact(world, shapeA, shapeB, (int) (key & (B3_MAX_CHILD_SHAPES - 1L)));
-            }
-        } finally {
-            broadPhase.movedSiblings = null;
+            worker.flush();
+        }, null, "self pairs");
+    }
+
+    private static void endPairs(WorldSlot world) {
+        b3BroadPhase broadPhase = world.broadPhase;
+        b3DynamicTree statics = broadPhase.trees[b3_staticBody];
+        B3PairedTree.clearMoved(statics);
+        if (world.stagedStep == null && world.taskCount < B3_MAX_TASKS) {
+            world.userTreeTask = world.enqueueTask.invoke(B3WorldPort::rebuildBroadPhaseTrees, world,
+                    world.userTaskContext, "rebuild tree");
+            world.taskCount++;
+        } else if (world.stagedStep == null) {
+            rebuildBroadPhaseTrees(world);
         }
+        int total = 0;
+        for (int i = 0; i < world.workerCount; i++) {
+            total = Math.addExact(total, world.currentPairWorkers[i].keyCount);
+        }
+        if (world.currentPairKeys.length < total) {
+            world.currentPairKeys = new long[total + total / 2];
+        }
+        int cursor = 0;
+        for (int i = 0; i < world.workerCount; i++) {
+            CurrentPairWorker worker = world.currentPairWorkers[i];
+            for (int key = 0; key < worker.keyCount; key++) {
+                world.currentPairKeys[cursor++] = worker.keys[key] ^ Long.MIN_VALUE;
+            }
+        }
+        java.util.Arrays.sort(world.currentPairKeys, 0, total);
+        long previous = 0;
+        for (int i = 0; i < total; i++) {
+            long key = world.currentPairKeys[i] ^ Long.MIN_VALUE;
+            boolean duplicate = i > 0 && key == previous;
+            assert !duplicate : "duplicate broad-phase pair";
+            if (duplicate) {
+                continue;
+            }
+            previous = key;
+            int shapeA = (int) ((key >>> (64 - B3_SHAPE_POWER)) & (B3_MAX_SHAPES - 1L));
+            int shapeB = (int) ((key >>> (64 - 2 * B3_SHAPE_POWER)) & (B3_MAX_SHAPES - 1L));
+            createContact(world, shapeA, shapeB, (int) (key & (B3_MAX_CHILD_SHAPES - 1L)));
+        }
+        broadPhase.movedSiblings = null;
     }
 
     private static void finishCurrentTreeTask(WorldSlot world) {
@@ -11468,6 +11766,11 @@ final class B3WorldPort {
     }
 
     private static void updateContacts(WorldSlot world) {
+        beginContacts(world);
+        endContacts(world);
+    }
+
+    private static void beginContacts(WorldSlot world) {
         world.recycledContactCount = 0;
         java.util.ArrayList<ContactUpdateResult> results = world.contactUpdateResults;
         results.clear();
@@ -11548,6 +11851,10 @@ final class B3WorldPort {
                 }
             }
         }, null, "collide");
+    }
+
+    private static void endContacts(WorldSlot world) {
+        java.util.ArrayList<ContactUpdateResult> results = world.contactUpdateResults;
 
         for (ContactUpdateResult result : results) {
             ContactSlot contact = result.contact;
@@ -12031,6 +12338,123 @@ final class B3WorldPort {
         }
 
         b3Transform aToB = b3InvMulTransforms(xfB, xfA);
+        java.util.ArrayList<MeshCluster> clusters;
+        if (world.enableMeshGhostFiltering) {
+            clusters = B3MeshContacts.collect(shapeA.mesh, shapeA.heightField, shapeB.hull, shapeB.sphere,
+                    shapeB.capsule, aToB, contact.meshCaches,
+                    shapeA.enableSpeculativeContact && shapeB.enableSpeculativeContact,
+                    true, (bodyB.simTransientFlags & B3_IS_FAST) != 0, B3.B3_MAX_MANIFOLDS);
+        } else {
+            clusters = legacyMeshClusters(world, contact, shapeA, shapeB, bodyB, aToB);
+        }
+        if (clusters.isEmpty()) {
+            contact.manifolds = null;
+            contact.touching = false;
+            contact.enableHitEvents = false;
+            return;
+        }
+
+        b3Manifold[] old = contact.manifolds;
+        b3Manifold[] newManifolds = new b3Manifold[clusters.size()];
+        boolean[] consumed = old == null ? new boolean[0] : new boolean[old.length];
+        b3Matrix3 matrixB = b3MakeMatrixFromQuat(xfB.q);
+        b3Vec3 offsetA = new b3Vec3(xfB.p.x - xfA.p.x, xfB.p.y - xfA.p.y, xfB.p.z - xfA.p.z);
+        for (int i = 0; i < clusters.size(); ++i) {
+            MeshCluster cluster = clusters.get(i);
+            b3Manifold manifold = new b3Manifold();
+            manifold.pointCount = cluster.points.size();
+            manifold.normal = b3MulMV(matrixB, cluster.manifoldNormal);
+            b3Manifold matched = null;
+            int matchedIndex = B3_NULL_INDEX;
+            float best = .995f;
+            if (old != null) {
+                for (int j = 0; j < old.length; ++j) {
+                    if (consumed[j]) {
+                        continue;
+                    }
+                    float dot = b3Dot(old[j].normal, manifold.normal);
+                    if (dot > best) {
+                        best = dot;
+                        matched = old[j];
+                        matchedIndex = j;
+                    }
+                }
+            }
+            if (matchedIndex != B3_NULL_INDEX) {
+                consumed[matchedIndex] = true;
+            }
+            if (matched != null) {
+                manifold.frictionImpulse = matched.frictionImpulse.copy();
+                manifold.rollingImpulse = matched.rollingImpulse.copy();
+                manifold.twistImpulse = matched.twistImpulse;
+            }
+            for (int j = 0; j < cluster.points.size(); ++j) {
+                b3LocalManifoldPoint source = cluster.points.get(j);
+                b3ManifoldPoint target = manifold.points[j];
+                target.anchorB = b3MulMV(matrixB, source.point);
+                target.anchorA = b3Add(target.anchorB, offsetA);
+                target.separation = source.separation - B3_LINEAR_SLOP();
+                target.featureId = b3MakeFeatureId(source.pair);
+                target.triangleIndex = source.triangleIndex;
+                target.triangleFeature = source.triangleFeature;
+                target.meshFlags = source.meshFlags;
+                if (matched != null) {
+                    for (int k = 0; k < matched.pointCount; ++k) {
+                        b3ManifoldPoint previous = matched.points[k];
+                        if (target.featureId == previous.featureId
+                                && target.triangleIndex == previous.triangleIndex) {
+                            target.normalImpulse = previous.normalImpulse;
+                            target.persisted = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            newManifolds[i] = manifold;
+        }
+        contact.manifolds = newManifolds;
+        contact.touching = true;
+        contact.enableHitEvents = shapeA.enableHitEvents || shapeB.enableHitEvents;
+
+        b3SurfaceMaterial materialB = shapeB.materials[0];
+        float friction = 0;
+        float restitution = 0;
+        float samples = 0;
+        b3Vec3 tangentA = new b3Vec3();
+        for (b3Manifold manifold : newManifolds) {
+            for (int i = 0; i < manifold.pointCount; ++i) {
+                int triangle = manifold.points[i].triangleIndex;
+                int materialIndex = shapeA.type == b3_meshShape
+                        ? (shapeA.mesh.data.materialIndices[triangle] & 255)
+                        : (shapeA.heightField.materialIndices[triangle >> 1] & 255);
+                if (materialMap != null) {
+                    materialIndex = materialMap[b3ClampInt(materialIndex, 0, materialMap.length - 1)];
+                }
+                materialIndex = b3ClampInt(materialIndex, 0, shapeA.materials.length - 1);
+                b3SurfaceMaterial material = shapeA.materials[materialIndex];
+                friction += world.frictionCallback.invoke(material.friction, material.userMaterialId,
+                        materialB.friction, materialB.userMaterialId);
+                restitution += world.restitutionCallback.invoke(material.restitution, material.userMaterialId,
+                        materialB.restitution, materialB.userMaterialId);
+                tangentA = b3Add(tangentA, material.tangentVelocity);
+                samples += 1.0f;
+            }
+        }
+        if (samples > 0) {
+            float inv = 1.0f / samples;
+            contact.friction = inv * friction;
+            contact.restitution = inv * restitution;
+            tangentA = b3MulSV(inv, tangentA);
+        }
+        float radius = shapeB.type == b3_sphereShape ? shapeB.sphere.radius
+                : shapeB.type == b3_capsuleShape ? shapeB.capsule.radius : shapeB.hull.innerRadius;
+        contact.rollingResistance = materialB.rollingResistance * radius;
+        contact.tangentVelocity = b3Sub(b3RotateVector(xfA.q, tangentA),
+                b3RotateVector(xfB.q, materialB.tangentVelocity));
+    }
+
+    private static java.util.ArrayList<MeshCluster> legacyMeshClusters(WorldSlot world, ContactSlot contact,
+            ShapeSlot shapeA, ShapeSlot shapeB, BodySlot bodyB, b3Transform aToB) {
         b3Matrix3 relative = b3MakeMatrixFromQuat(aToB.q);
         if (contact.meshTriangles == null) {
             contact.meshTriangles = new MeshTriangleCollector();
@@ -12149,13 +12573,6 @@ final class B3WorldPort {
                 accepted.add(manifold);
             }
         }
-        if (accepted.isEmpty()) {
-            contact.manifolds = null;
-            contact.touching = false;
-            contact.enableHitEvents = false;
-            return;
-        }
-
         java.util.ArrayList<MeshCluster> clusters = new java.util.ArrayList<>();
         for (b3LocalManifold manifold : accepted) {
             MeshCluster cluster = null;
@@ -12177,107 +12594,13 @@ final class B3WorldPort {
             }
         }
         for (MeshCluster cluster : clusters) {
-            cluster.points = reduceMeshPoints(cluster.points, cluster.triangleNormal);
+            cluster.points = reduceMeshPoints(cluster.points, cluster.triangleNormal, false);
         }
 
-        b3Manifold[] old = contact.manifolds;
-        b3Manifold[] newManifolds = new b3Manifold[clusters.size()];
-        boolean[] consumed = old == null ? new boolean[0] : new boolean[old.length];
-        b3Matrix3 matrixB = b3MakeMatrixFromQuat(xfB.q);
-        b3Vec3 offsetA = new b3Vec3(xfB.p.x - xfA.p.x, xfB.p.y - xfA.p.y, xfB.p.z - xfA.p.z);
-        for (int i = 0; i < clusters.size(); ++i) {
-            MeshCluster cluster = clusters.get(i);
-            b3Manifold manifold = new b3Manifold();
-            manifold.pointCount = cluster.points.size();
-            manifold.normal = b3MulMV(matrixB, cluster.manifoldNormal);
-            b3Manifold matched = null;
-            int matchedIndex = B3_NULL_INDEX;
-            float best = .995f;
-            if (old != null) {
-                for (int j = 0; j < old.length; ++j) {
-                    if (consumed[j]) {
-                        continue;
-                    }
-                    float dot = b3Dot(old[j].normal, manifold.normal);
-                    if (dot > best) {
-                        best = dot;
-                        matched = old[j];
-                        matchedIndex = j;
-                    }
-                }
-            }
-            if (matchedIndex != B3_NULL_INDEX) {
-                consumed[matchedIndex] = true;
-            }
-            if (matched != null) {
-                manifold.frictionImpulse = matched.frictionImpulse.copy();
-                manifold.rollingImpulse = matched.rollingImpulse.copy();
-                manifold.twistImpulse = matched.twistImpulse;
-            }
-            for (int j = 0; j < cluster.points.size(); ++j) {
-                b3LocalManifoldPoint source = cluster.points.get(j);
-                b3ManifoldPoint target = manifold.points[j];
-                target.anchorB = b3MulMV(matrixB, source.point);
-                target.anchorA = b3Add(target.anchorB, offsetA);
-                target.separation = source.separation - B3_LINEAR_SLOP();
-                target.featureId = b3MakeFeatureId(source.pair);
-                target.triangleIndex = source.triangleIndex;
-                if (matched != null) {
-                    for (int k = 0; k < matched.pointCount; ++k) {
-                        b3ManifoldPoint previous = matched.points[k];
-                        if (target.featureId == previous.featureId
-                                && target.triangleIndex == previous.triangleIndex) {
-                            target.normalImpulse = previous.normalImpulse;
-                            target.persisted = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            newManifolds[i] = manifold;
-        }
-        contact.manifolds = newManifolds;
-        contact.touching = true;
-        contact.enableHitEvents = shapeA.enableHitEvents || shapeB.enableHitEvents;
-
-        b3SurfaceMaterial materialB = shapeB.materials[0];
-        float friction = 0;
-        float restitution = 0;
-        float samples = 0;
-        b3Vec3 tangentA = new b3Vec3();
-        for (b3Manifold manifold : newManifolds) {
-            for (int i = 0; i < manifold.pointCount; ++i) {
-                int triangle = manifold.points[i].triangleIndex;
-                int materialIndex = shapeA.type == b3_meshShape
-                        ? (shapeA.mesh.data.materialIndices[triangle] & 255)
-                        : (shapeA.heightField.materialIndices[triangle >> 1] & 255);
-                if (materialMap != null) {
-                    materialIndex = materialMap[b3ClampInt(materialIndex, 0, materialMap.length - 1)];
-                }
-                materialIndex = b3ClampInt(materialIndex, 0, shapeA.materials.length - 1);
-                b3SurfaceMaterial material = shapeA.materials[materialIndex];
-                friction += world.frictionCallback.invoke(material.friction, material.userMaterialId,
-                        materialB.friction, materialB.userMaterialId);
-                restitution += world.restitutionCallback.invoke(material.restitution, material.userMaterialId,
-                        materialB.restitution, materialB.userMaterialId);
-                tangentA = b3Add(tangentA, material.tangentVelocity);
-                samples += 1.0f;
-            }
-        }
-        if (samples > 0) {
-            float inv = 1.0f / samples;
-            contact.friction = inv * friction;
-            contact.restitution = inv * restitution;
-            tangentA = b3MulSV(inv, tangentA);
-        }
-        float radius = shapeB.type == b3_sphereShape ? shapeB.sphere.radius
-                : shapeB.type == b3_capsuleShape ? shapeB.capsule.radius : shapeB.hull.innerRadius;
-        contact.rollingResistance = materialB.rollingResistance * radius;
-        contact.tangentVelocity = b3Sub(b3RotateVector(xfA.q, tangentA),
-                b3RotateVector(xfB.q, materialB.tangentVelocity));
+        return clusters;
     }
 
-    private static boolean triangleBoundsOverlap(b3Vec3[] vertices, b3AABB bounds, float margin) {
+    static boolean triangleBoundsOverlap(b3Vec3[] vertices, b3AABB bounds, float margin) {
         b3Vec3 a = vertices[0];
         b3Vec3 b = vertices[1];
         b3Vec3 c = vertices[2];
@@ -12349,8 +12672,8 @@ final class B3WorldPort {
         }
     }
 
-    private static java.util.ArrayList<b3LocalManifoldPoint> reduceMeshPoints(
-            java.util.ArrayList<b3LocalManifoldPoint> points, b3Vec3 normal) {
+    static java.util.ArrayList<b3LocalManifoldPoint> reduceMeshPoints(
+            java.util.ArrayList<b3LocalManifoldPoint> points, b3Vec3 normal, boolean revised) {
         if (points.size() <= 1) {
             return points;
         }
@@ -12362,7 +12685,11 @@ final class B3WorldPort {
             b3Vec3 d = b3Sub(points.get(i).point, origin);
             work[i] = new MeshPoint2D(new b3Vec2(b3Dot(d, u), b3Dot(d, v)), points.get(i).separation, i);
         }
-        int[] selected = cullMeshPoints(work, work.length);
+        int count = revised && work.length > 64 ? trimInterior(work) : work.length;
+        int[] selected = cullMeshPoints(work, count, revised);
+        if (revised) {
+            retainDeepest(selected, points, origin, u, v);
+        }
         java.util.ArrayList<b3LocalManifoldPoint> result = new java.util.ArrayList<>();
         for (int index : selected) {
             result.add(points.get(index));
@@ -12370,7 +12697,7 @@ final class B3WorldPort {
         return result;
     }
 
-    private static int[] cullMeshPoints(MeshPoint2D[] p, int count) {
+    private static int[] cullMeshPoints(MeshPoint2D[] p, int count, boolean revised) {
         float tol = .25f * B3_LINEAR_SLOP();
         float tol2 = tol * tol;
         float separationTol = B3_LINEAR_SLOP();
@@ -12378,17 +12705,34 @@ final class B3WorldPort {
         float bestSeparation = Float.MAX_VALUE;
         int best1 = B3_NULL_INDEX;
         int best2 = B3_NULL_INDEX;
-        for (int i = 0; i < count; ++i) {
-            for (int j = i + 1; j < count; ++j) {
-                float dx = p[j].p.x - p[i].p.x;
-                float dy = p[j].p.y - p[i].p.y;
-                float score = dx * dx + dy * dy;
-                float separation = p[i].separation + p[j].separation;
-                if (betterCull(score, separation, bestScore, bestSeparation, tol2, separationTol)) {
-                    best1 = i;
-                    best2 = j;
-                    bestScore = score;
-                    bestSeparation = separation;
+        if (revised && count > 256) {
+            int start = 0;
+            float score = 0.92106099f * p[0].p.x + 0.38941834f * p[0].p.y;
+            for (int i = 1; i < count; ++i) {
+                float next = 0.92106099f * p[i].p.x + 0.38941834f * p[i].p.y;
+                if (betterCull(next, p[i].separation, score, p[start].separation, tol, separationTol)) {
+                    start = i;
+                    score = next;
+                }
+            }
+            best1 = farthest(p, count, start, tol2, separationTol);
+            best2 = farthest(p, count, best1, tol2, separationTol);
+            float dx = p[best1].p.x - p[best2].p.x;
+            float dy = p[best1].p.y - p[best2].p.y;
+            bestScore = dx * dx + dy * dy;
+        } else {
+            for (int i = 0; i < count; ++i) {
+                for (int j = i + 1; j < count; ++j) {
+                    float dx = p[j].p.x - p[i].p.x;
+                    float dy = p[j].p.y - p[i].p.y;
+                    float score = dx * dx + dy * dy;
+                    float separation = p[i].separation + p[j].separation;
+                    if (betterCull(score, separation, bestScore, bestSeparation, tol2, separationTol)) {
+                        best1 = i;
+                        best2 = j;
+                        bestScore = score;
+                        bestSeparation = separation;
+                    }
                 }
             }
         }
@@ -12403,10 +12747,12 @@ final class B3WorldPort {
         }
         MeshPoint2D f0 = p[best1];
         MeshPoint2D f1 = p[best2];
-        p[best2] = p[count - 1];
-        p[best1] = p[count - 2];
-        count -= 2;
-        if (count == 0) {
+        if (!revised) {
+            p[best2] = p[count - 1];
+            p[best1] = p[count - 2];
+            count -= 2;
+        }
+        if (count == (revised ? 2 : 0)) {
             return new int[] { f0.original, f1.original };
         }
         b3Vec2 a = f0.p;
@@ -12417,6 +12763,9 @@ final class B3WorldPort {
         int best = B3_NULL_INDEX;
         float signedBest = 0;
         for (int i = 0; i < count; ++i) {
+            if (revised && (i == best1 || i == best2)) {
+                continue;
+            }
             float signed = ba.x * (p[i].p.y - a.y) - ba.y * (p[i].p.x - a.x);
             float score = b3AbsFloat(signed);
             if (betterCull(score, p[i].separation, bestScore, bestSeparation, tol2, separationTol)) {
@@ -12430,11 +12779,14 @@ final class B3WorldPort {
             return new int[] { f0.original, f1.original };
         }
         MeshPoint2D f2 = p[best];
-        if (count == 1) {
+        if (count == (revised ? 3 : 1)) {
             return new int[] { f0.original, f1.original, f2.original };
         }
-        p[best] = p[count - 1];
-        count--;
+        int best3 = best;
+        if (!revised) {
+            p[best] = p[count - 1];
+            count--;
+        }
         b3Vec2 c = f2.p;
         if (signedBest < 0) {
             b3Vec2 swap = b;
@@ -12448,6 +12800,9 @@ final class B3WorldPort {
         bestSeparation = Float.MAX_VALUE;
         best = B3_NULL_INDEX;
         for (int i = 0; i < count; ++i) {
+            if (revised && (i == best1 || i == best2 || i == best3)) {
+                continue;
+            }
             b3Vec2 q = p[i].p;
             float u1 = (q.x - a.x) * ba.y - (q.y - a.y) * ba.x;
             float u2 = (q.x - b.x) * cb.y - (q.y - b.y) * cb.x;
@@ -12463,6 +12818,120 @@ final class B3WorldPort {
             return new int[] { f0.original, f1.original, f2.original };
         }
         return new int[] { f0.original, f1.original, f2.original, p[best].original };
+    }
+
+    private static int trimInterior(MeshPoint2D[] points) {
+        MeshPoint2D[] extremes = new MeshPoint2D[8];
+        float[] best = new float[8];
+        java.util.Arrays.fill(best, -Float.MAX_VALUE);
+        float[] scores = new float[8];
+        for (MeshPoint2D point : points) {
+            b3Vec2 p = point.p;
+            scores[0] = p.x;
+            scores[1] = p.x + p.y;
+            scores[2] = p.y;
+            scores[3] = p.y - p.x;
+            for (int k = 0; k < 8; ++k) {
+                float score = k < 4 ? scores[k] : -scores[k - 4];
+                if (score > best[k]) {
+                    best[k] = score;
+                    extremes[k] = point;
+                }
+            }
+        }
+        float[] offsets = new float[8];
+        b3Vec2[] normals = new b3Vec2[8];
+        int edges = 0;
+        for (int i = 0; i < 8; ++i) {
+            b3Vec2 a = extremes[i].p;
+            b3Vec2 b = extremes[(i + 1) & 7].p;
+            b3Vec2 n = new b3Vec2(a.y - b.y, b.x - a.x);
+            float length = (float) Math.sqrt(n.x * n.x + n.y * n.y);
+            if (length != 0) {
+                normals[edges] = n;
+                offsets[edges++] = n.x * a.x + n.y * a.y + 0.25f * B3_LINEAR_SLOP() * length;
+            }
+        }
+        if (edges < 3) {
+            return points.length;
+        }
+        int count = 0;
+        for (MeshPoint2D point : points) {
+            for (int k = 0; k < edges; k++) {
+                b3Vec2 n = normals[k];
+                if (n.x * point.p.x + n.y * point.p.y <= offsets[k]) {
+                    points[count++] = point;
+                    break;
+                }
+            }
+        }
+        return count;
+    }
+
+    private static int farthest(MeshPoint2D[] p, int count, int from, float tol, float separationTol) {
+        int best = -1;
+        float score = 0;
+        float depth = Float.MAX_VALUE;
+        for (int i = 0; i < count; ++i) {
+            if (i == from) {
+                continue;
+            }
+            float dx = p[i].p.x - p[from].p.x;
+            float dy = p[i].p.y - p[from].p.y;
+            float distance = dx * dx + dy * dy;
+            if (betterCull(distance, p[i].separation, score, depth, tol, separationTol)) {
+                best = i;
+                score = distance;
+                depth = p[i].separation;
+            }
+        }
+        return best;
+    }
+
+    private static void retainDeepest(int[] selected, java.util.ArrayList<b3LocalManifoldPoint> points,
+            b3Vec3 origin, b3Vec3 u, b3Vec3 v) {
+        int deepest = 0;
+        for (int i = 1; i < points.size(); ++i) {
+            if (points.get(i).separation < points.get(deepest).separation) {
+                deepest = i;
+            }
+        }
+        float kept = Float.MAX_VALUE;
+        for (int index : selected) {
+            if (index == deepest) {
+                return;
+            }
+            kept = Math.min(kept, points.get(index).separation);
+        }
+        float separation = points.get(deepest).separation;
+        if (separation <= 0 || separation >= kept - B3_LINEAR_SLOP()) {
+            return;
+        }
+        int replace = 0;
+        float bestArea = -1;
+        b3Vec2[] ring = new b3Vec2[selected.length];
+        for (int candidate = 0; candidate < selected.length; candidate++) {
+            for (int i = 0; i < selected.length; i++) {
+                int index = i == candidate ? deepest : selected[i];
+                b3Vec3 d = b3Sub(points.get(index).point, origin);
+                ring[i] = new b3Vec2(b3Dot(d, u), b3Dot(d, v));
+            }
+            float area = 0;
+            for (int i = 0; i < ring.length; i++) {
+                for (int j = i + 1; j < ring.length; j++) {
+                    for (int k = j + 1; k < ring.length; k++) {
+                        float cross = (ring[j].x - ring[i].x) * (ring[k].y - ring[i].y)
+                                - (ring[j].y - ring[i].y) * (ring[k].x - ring[i].x);
+                        area = Math.max(area, Math.abs(cross));
+                    }
+                }
+            }
+            if (area > bestArea) {
+                bestArea = area;
+                replace = candidate;
+            }
+        }
+        selected[replace] = deepest;
     }
 
     private static boolean betterCull(float score, float separation, float bestScore, float bestSeparation,
@@ -12494,14 +12963,14 @@ final class B3WorldPort {
     }
 
     private static void updateSensors(WorldSlot world) {
+        endSensors(world, beginSensors(world));
+    }
+
+    private static java.util.List<SensorUpdateResult> beginSensors(WorldSlot world) {
         java.util.ArrayList<SensorUpdateResult> results = new java.util.ArrayList<>();
         for (ShapeSlot sensor : world.sensors) {
             results.add(new SensorUpdateResult(sensor));
         }
-        if (results.isEmpty()) {
-            return;
-        }
-
         parallelFor(world, results.size(), 16, (int start, int end, int workerIndex, Object context) -> {
             for (int i = start; i < end; ++i) {
                 SensorUpdateResult result = results.get(i);
@@ -12549,6 +13018,10 @@ final class B3WorldPort {
                 result.nextOverlaps = next;
             }
         }, null, "sensors");
+        return results;
+    }
+
+    private static void endSensors(WorldSlot world, java.util.List<SensorUpdateResult> results) {
 
         for (SensorUpdateResult result : results) {
             ShapeSlot sensor = result.sensor;
@@ -12814,6 +13287,16 @@ final class B3WorldPort {
             }
         }
 
+        if (world.stagedStep != null) {
+            SolverState[] active = new SolverState[awakeBodyCount];
+            int index = 0;
+            for (SolverState state : states) {
+                if (state != null) {
+                    active[index++] = state;
+                }
+            }
+            world.stagedStep.active = active;
+        }
         float contactHertz = b3MinFloat(world.contactHertz, 0.125f * invH);
         Softness contactSoftness = makeSoft(contactHertz, world.contactDampingRatio, h);
         Softness staticSoftness = makeSoft(2.0f * contactHertz, 0.5f * world.contactDampingRatio, h);
@@ -12831,11 +13314,20 @@ final class B3WorldPort {
                 : world.workerCount;
         runPersistentSolverTasks(world, workers, states, snapshotGraph, contactCandidates, jointCandidates,
                 contactSoftness, staticSoftness, h, invH, dt, subStepCount);
+        if (world.stagedStep != null) {
+            return;
+        }
         if (splitIslandTask != null) {
             world.finishTask.invoke(splitIslandTask, world.userTaskContext);
         }
         finishCurrentTreeTask(world);
         finalizeBodies(world, states, dt);
+        beginBullets(world, states, dt);
+        endSolve(world, states);
+    }
+
+    private static void endSolve(WorldSlot world, SolverState[] states) {
+        endBullets(world, states);
         sleepReadyComponents(world, states);
         generateHitEvents(world);
         world.stepIndex++;
@@ -13361,6 +13853,19 @@ final class B3WorldPort {
             }
             world.profileStoreImpulses += b3GetMilliseconds(phaseTicks);
         });
+
+        if (world.stagedStep != null) {
+            world.stagedStep.solver = shared;
+            java.util.concurrent.atomic.AtomicInteger next = new java.util.concurrent.atomic.AtomicInteger();
+            for (int i = 0; i < workerCount; i++) {
+                // Any task can start first, even on a single-threaded executor.
+                world.stagedStep.add(B3.b3_taskSolver, (Object context) -> {
+                    int worker = next.getAndIncrement();
+                    runSolverWorker(new SolverWorkerTask((SolverTaskShared) context, worker));
+                }, shared);
+            }
+            return;
+        }
 
         Object[] handles = new Object[workerCount];
         SolverWorkerTask main = new SolverWorkerTask(shared, 0);
@@ -16096,6 +16601,13 @@ final class B3WorldPort {
         int blockCount = (itemCount + blockSize - 1) / blockSize;
         int taskCount = b3MinInt(world.workerCount, blockCount);
         ParallelForShared shared = new ParallelForShared(itemCount, blockCount, blockSize, callback, context);
+        if (world.stagedStep != null) {
+            for (int i = 0; i < taskCount; ++i) {
+                world.stagedStep.add(world.stagedStep.type, B3WorldPort::runParallelTask,
+                        new ParallelForTask(shared, i));
+            }
+            return;
+        }
         Object[] handles = new Object[taskCount];
         for (int i = 0; i < taskCount; ++i) {
             ParallelForTask task = new ParallelForTask(shared, i);
@@ -16934,10 +17446,11 @@ final class B3WorldPort {
                 sensorHits[i].clear();
             }
         }
-        parallelFor(world, states.length, 16, (int start, int end, int workerIndex, Object context) -> {
+        SolverState[] active = world.stagedStep == null ? states : world.stagedStep.active;
+        parallelFor(world, active.length, world.stagedStep == null ? 16 : 8, (int start, int end, int workerIndex, Object context) -> {
             SolverScratch scratch = SOLVER_SCRATCH.get();
             for (int stateIndex = start; stateIndex < end; ++stateIndex) {
-                SolverState state = states[stateIndex];
+                SolverState state = active[stateIndex];
                 if (state == null) {
                     continue;
                 }
@@ -17001,10 +17514,10 @@ final class B3WorldPort {
                         &&
                         maxMotion > body.safetyFactor * body.minExtent;
                 if (state.fast && !body.bullet) {
-                    java.util.ArrayList<SensorToiHit> hits = sensorHits[stateIndex];
+                    java.util.ArrayList<SensorToiHit> hits = sensorHits[body.index];
                     if (hits == null) {
                         hits = new java.util.ArrayList<>();
-                        sensorHits[stateIndex] = hits;
+                        sensorHits[body.index] = hits;
                     }
                     solveContinuous(world, state, states, hits, dt);
                 }
@@ -17019,6 +17532,10 @@ final class B3WorldPort {
                 }
             }
         }, null, "ccd");
+    }
+
+    private static void beginBullets(WorldSlot world, SolverState[] states, float dt) {
+        java.util.ArrayList<SensorToiHit>[] sensorHits = world.solverSensorHits;
 
         if (world.currentCrossSeeds != null) {
             B3PairedTree.refit(world.broadPhase.trees[b3_kinematicBody]);
@@ -17043,6 +17560,11 @@ final class B3WorldPort {
                 solveContinuous(world, state, states, hits, dt);
             }
         }, null, "bullets");
+    }
+
+    private static void endBullets(WorldSlot world, SolverState[] states) {
+        java.util.ArrayList<SensorToiHit>[] sensorHits = world.solverSensorHits;
+        java.util.ArrayList<SolverState> bullets = world.solverBullets;
 
         if (world.currentCrossSeeds != null) {
             b3DynamicTree tree = world.broadPhase.trees[b3_dynamicBody];
@@ -18143,8 +18665,11 @@ final class B3WorldPort {
         result.enableSleep = source.enableSleep;
         result.enableContinuous = source.enableContinuous;
         result.enableDynamicMeshContacts = source.enableDynamicMeshContacts;
+        result.enableMeshGhostFiltering = source.enableMeshGhostFiltering;
         result.useFullTOIRadius = source.useFullTOIRadius;
         result.enableAdaptiveSolverWorkers = source.enableAdaptiveSolverWorkers;
+        result.enableStagedStep = source.enableStagedStep;
+        result.enqueueTypedTask = source.enqueueTypedTask;
         result.workerCount = source.workerCount;
         result.enqueueTask = source.enqueueTask;
         result.finishTask = source.finishTask;
@@ -18224,6 +18749,8 @@ final class B3WorldPort {
         SolverState[] activeSolverStates = new SolverState[0];
         SolverState[] solverStatePool = new SolverState[0];
         int taskCount;
+        int enqueueCount;
+        StagedStep stagedStep;
         int recycledContactCount;
         int distanceIterations;
         int pushBackIterations;
@@ -18234,8 +18761,11 @@ final class B3WorldPort {
         boolean enableWarmStarting = true;
         boolean enableContinuous;
         final boolean enableDynamicMeshContacts;
+        final boolean enableMeshGhostFiltering;
         final boolean useFullTOIRadius;
         final boolean enableAdaptiveSolverWorkers;
+        final boolean enableStagedStep;
+        final b3EnqueueTypedTaskCallback enqueueTypedTask;
         final int[] solverContactCounts;
         float lastInvH;
         float lastInvDt;
@@ -18310,9 +18840,12 @@ final class B3WorldPort {
                     : B3WorldPort::defaultRestitution;
             enableSleep = def.enableSleep;
             enableContinuous = def.enableContinuous;
-            enableDynamicMeshContacts = def.enableDynamicMeshContacts;
+            enableMeshGhostFiltering = def.enableMeshGhostFiltering;
+            enableDynamicMeshContacts = def.enableDynamicMeshContacts || enableMeshGhostFiltering;
             useFullTOIRadius = def.useFullTOIRadius;
             enableAdaptiveSolverWorkers = def.enableAdaptiveSolverWorkers;
+            enqueueTypedTask = def.enqueueTypedTask;
+            enableStagedStep = def.enableStagedStep || enqueueTypedTask != null;
             solverContactCounts = enableAdaptiveSolverWorkers ? new int[2 * B3_GRAPH_COLOR_COUNT] : null;
             userData = def.userData;
             createDebugShape = def.createDebugShape;
@@ -18329,7 +18862,12 @@ final class B3WorldPort {
                 solverSets.add(set);
             }
 
-            if (def.workerCount > 0 && def.enqueueTask != null && def.finishTask != null) {
+            if (enqueueTypedTask != null) {
+                workerCount = b3ClampInt(def.workerCount, 1, B3_MAX_WORKERS);
+                finishTask = def.finishTask;
+                userTaskContext = def.userTaskContext;
+                userProvidedScheduler = true;
+            } else if (def.workerCount > 0 && def.enqueueTask != null && def.finishTask != null) {
                 workerCount = b3MinInt(def.workerCount, B3_MAX_WORKERS);
                 enqueueTask = def.enqueueTask;
                 finishTask = def.finishTask;
@@ -19114,7 +19652,7 @@ final class B3WorldPort {
         }
     }
 
-    private static final class TriangleContactCache {
+    static final class TriangleContactCache {
         final b3SimplexCache simplex = new b3SimplexCache();
         final b3SATCache sat = new b3SATCache();
     }
@@ -19421,7 +19959,7 @@ final class B3WorldPort {
         }
     }
 
-    private static final class MeshCluster {
+    static final class MeshCluster {
         final b3Vec3 manifoldNormal;
         final b3Vec3 triangleNormal;
         java.util.ArrayList<b3LocalManifoldPoint> points = new java.util.ArrayList<>();
