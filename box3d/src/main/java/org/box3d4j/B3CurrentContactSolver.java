@@ -90,10 +90,6 @@ final class B3CurrentContactSolver {
             float dy = vB.y - vA.y;
             float dz = vB.z - vA.z;
             float linearNormalVelocity = n.x * dx + n.y * dy + n.z * dz;
-            float tangentVelocity1 = (m.tangent1.x * dx + m.tangent1.y * dy + m.tangent1.z * dz)
-                    - m.tangentVelocity1;
-            float tangentVelocity2 = (m.tangent2.x * dx + m.tangent2.y * dy + m.tangent2.z * dz)
-                    - m.tangentVelocity2;
             float manifoldImpulse = 0;
             float total = 0;
             float twistLimit = 0;
@@ -139,6 +135,10 @@ final class B3CurrentContactSolver {
                 applyLinear(c, s.a, s);
                 continue;
             }
+            float tangentVelocity1 = (m.tangent1.x * dx + m.tangent1.y * dy + m.tangent1.z * dz)
+                    - m.tangentVelocity1;
+            float tangentVelocity2 = (m.tangent2.x * dx + m.tangent2.y * dy + m.tangent2.z * dz)
+                    - m.tangentVelocity2;
             if (c.rollingResistance > 0) {
                 s.a.set(wA.x - wB.x, wA.y - wB.y, wA.z - wB.z);
                 mul(s.b, c.rollingMass, s.a);

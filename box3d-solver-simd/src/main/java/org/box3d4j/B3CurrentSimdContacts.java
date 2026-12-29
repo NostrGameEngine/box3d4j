@@ -216,8 +216,14 @@ final class B3CurrentSimdContacts {
             if (!VECTOR_WIDE_ENABLED || !wide) {
                 return;
             }
-            convex.begin(store, useStore, source, false);
-            mesh.begin(store, useStore, source, true);
+            int meshCount = 0;
+            for (B3WorldPort.ContactConstraint constraint : source) {
+                if (constraint.meshContact) {
+                    meshCount++;
+                }
+            }
+            convex.begin(store, useStore, source, false, source.length - meshCount);
+            mesh.begin(store, useStore, source, true, meshCount);
             convex.base = 0;
             mesh.base = convex.count;
         }
@@ -1430,16 +1436,11 @@ final class B3CurrentSimdContacts {
         final PointSoa[] points = { new PointSoa(), new PointSoa(), new PointSoa(), new PointSoa() };
 
         void begin(B3WorldPort.SolverBodyStore store, boolean useStore,
-                B3WorldPort.ContactConstraint[] rootSource, boolean meshStream) {
+                B3WorldPort.ContactConstraint[] rootSource, boolean meshStream, int streamCount) {
             bodyStore = store;
             useBodyStore = useStore;
-            count = 0;
+            count = streamCount;
             manifoldSlots = 0;
-            for (B3WorldPort.ContactConstraint c : rootSource) {
-                if (c.meshContact == meshStream) {
-                    count++;
-                }
-            }
             anyWide = count > 0;
             if (!anyWide) {
                 return;
@@ -1448,15 +1449,20 @@ final class B3CurrentSimdContacts {
             if (constraints.length < capacity) {
                 constraints = new B3WorldPort.ContactConstraint[capacity];
             }
-            int index = 0;
+            // Keep each stream stable. Convex-only colors need no partition or sort.
             int maxManifolds = 0;
-            for (B3WorldPort.ContactConstraint c : rootSource) {
-                if (c.meshContact == meshStream) {
-                    constraints[index++] = c;
-                    maxManifolds = Math.max(maxManifolds, c.sourceManifolds.length);
+            if (!meshStream && count == rootSource.length) {
+                System.arraycopy(rootSource, 0, constraints, 0, count);
+            } else {
+                int index = 0;
+                for (B3WorldPort.ContactConstraint constraint : rootSource) {
+                    if (constraint.meshContact == meshStream) {
+                        constraints[index++] = constraint;
+                        maxManifolds = Math.max(maxManifolds, constraint.sourceManifolds.length);
+                    }
                 }
             }
-            if (meshStream && count > 1) {
+            if (meshStream && count > 1 && maxManifolds > 1) {
                 if (bucketStarts.length <= maxManifolds) {
                     bucketStarts = new int[maxManifolds + 1];
                 }
@@ -1482,7 +1488,7 @@ final class B3CurrentSimdContacts {
                 orderScratch = swap;
             }
             B3WorldPort.ContactConstraint[] source = constraints;
-            int size = (count + WIDTH - 1) & -WIDTH;
+            int size = capacity;
             if (indexA.length < size) {
                 indexA = Arrays.copyOf(indexA, size);
                 indexB = Arrays.copyOf(indexB, size);
@@ -1502,11 +1508,12 @@ final class B3CurrentSimdContacts {
             invIA.ensureCapacity(size);
             invIB.ensureCapacity(size);
             rollingMass.ensureCapacity(size);
-            manifoldSlots = 0;
+            boolean needsPreparation = false;
             for (int start = 0; start < count; start += WIDTH) {
                 int lanes = Math.min(WIDTH, count - start);
                 int count = 0;
                 for (int lane = 0; lane < lanes; lane++) {
+                    needsPreparation |= !source[start + lane].directWide;
                     if (!source[start + lane].wide) {
                         throw new IllegalStateException("mixed overflow graph color");
                     }
@@ -1531,11 +1538,8 @@ final class B3CurrentSimdContacts {
                     maxPointCount[offset] = (byte) count;
                 }
             }
-            for (int i = 0; i < count; i++) {
-                if (!source[i].directWide) {
-                    prepareRange(0, count);
-                    break;
-                }
+            if (needsPreparation) {
+                prepareRange(0, count);
             }
         }
 
@@ -1747,15 +1751,18 @@ final class B3CurrentSimdContacts {
                 float kNormal = mA + mB + quadratic(matrixA, rnAx, rnAy, rnAz)
                         + quadratic(matrixB, rnBx, rnBy, rnBz);
                 point.normalMass[index] = kNormal > 0.0f ? 1.0f / kNormal : 0.0f;
-                float vrAx = vAx + (wAy * rAz - wAz * rAy);
-                float vrAy = vAy + (wAz * rAx - wAx * rAz);
-                float vrAz = vAz + (wAx * rAy - wAy * rAx);
-                float vrBx = vBx + (wBy * rBz - wBz * rBy);
-                float vrBy = vBy + (wBz * rBx - wBx * rBz);
-                float vrBz = vBz + (wBx * rBy - wBy * rBx);
-                point.relativeVelocity[index] = current && constraint.restitution == 0
-                        && !constraint.enableHitEvents ? 0
-                                : nx * (vrBx - vrAx) + ny * (vrBy - vrAy) + nz * (vrBz - vrAz);
+                if (constraint.restitution == 0 && !constraint.enableHitEvents) {
+                    point.relativeVelocity[index] = 0;
+                } else {
+                    float vrAx = vAx + (wAy * rAz - wAz * rAy);
+                    float vrAy = vAy + (wAz * rAx - wAx * rAz);
+                    float vrAz = vAz + (wAx * rAy - wAy * rAx);
+                    float vrBx = vBx + (wBy * rBz - wBz * rBy);
+                    float vrBy = vBy + (wBz * rBx - wBx * rBz);
+                    float vrBz = vBz + (wBx * rBy - wBy * rBx);
+                    point.relativeVelocity[index] = nx * (vrBx - vrAx) + ny * (vrBy - vrAy)
+                            + nz * (vrBz - vrAz);
+                }
                 float weight = Math.max(1.0e-10f, Math.min(1.0f, 2.0f - separation * invTau));
                 centerAx += weight * rAx;
                 centerAy += weight * rAy;
