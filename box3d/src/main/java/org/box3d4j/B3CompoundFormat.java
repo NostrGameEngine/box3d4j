@@ -26,6 +26,8 @@ final class B3CompoundFormat {
     static final long VERSION = 0x9e4b17d3a25c68f1L ^ B3MeshFormat.VERSION ^ B3HullFormat.VERSION;
     static final int HEADER_BYTES = 96;
 
+    static final long CURRENT = 0x9e4b17d3a25c68f1L ^ B3MeshFormat.CURRENT ^ B3HullFormat.VERSION;
+
     private B3CompoundFormat() {
     }
 
@@ -34,14 +36,14 @@ final class B3CompoundFormat {
             throw new IllegalArgumentException("truncated compound header");
         }
         ByteBuffer bytes = ByteBuffer.wrap(source).order(ByteOrder.LITTLE_ENDIAN);
-        if (bytes.getLong(0) != VERSION) {
+        if (bytes.getLong(0) != VERSION && bytes.getLong(0) != CURRENT) {
             throw new IllegalArgumentException("unsupported compound format version");
         }
         if (bytes.getInt(8) != source.length) {
             throw new IllegalArgumentException("compound byte count does not match its blob");
         }
         b3CompoundData compound = new b3CompoundData();
-        compound.version = VERSION;
+        compound.version = bytes.getLong(0);
         compound.byteCount = source.length;
         compound.bounds = B3GeometryBlob.bounds(bytes, 12);
         compound.treeHeight = bytes.getInt(36);
@@ -257,6 +259,10 @@ final class B3CompoundFormat {
     }
 
     static byte[] write(b3CompoundData compound) {
+        return write(compound, compound != null && compound.version == CURRENT);
+    }
+
+    static byte[] write(b3CompoundData compound, boolean revised) {
         if (compound == null || compound.materialCount <= 0 || compound.materialCount > 65535
                 || compound.materials.length < compound.materialCount
                 || compound.capsuleCount != compound.capsules.length
@@ -285,7 +291,7 @@ final class B3CompoundFormat {
             boxes[child++] = b3ComputeSphereAABB(sphere.sphere, b3Transform_identity);
         }
         b3TreeNode[] nodes;
-        if (compound.version == VERSION) {
+        if (compound.version == VERSION || compound.version == CURRENT) {
             if (compound.tree == null || compound.tree.nodes == null
                     || compound.tree.nodes.length != 2 * shapeCount) {
                 throw new IllegalArgumentException("invalidated compound tree");
@@ -309,7 +315,7 @@ final class B3CompoundFormat {
                 throw new IllegalArgumentException("compound mesh material map does not cover its mesh");
             }
             meshMaterialTotal += count;
-            meshes.add(i, B3MeshFormat.write(mesh.meshData, false));
+            meshes.add(i, B3MeshFormat.write(mesh.meshData, false, revised));
         }
         long nodeOffset = HEADER_BYTES;
         long materialOffset = nodeOffset + align8(32L * nodes.length);
@@ -328,7 +334,7 @@ final class B3CompoundFormat {
             throw new IllegalArgumentException("compound blob exceeds the native 32-bit size limit");
         }
         ByteBuffer bytes = ByteBuffer.allocate((int) byteCount).order(ByteOrder.LITTLE_ENDIAN);
-        bytes.putLong(0, VERSION);
+        bytes.putLong(0, revised ? CURRENT : VERSION);
         bytes.putInt(8, (int) byteCount);
         putVec(bytes, 12, nodes[0].aabb.lowerBound);
         putVec(bytes, 24, nodes[0].aabb.upperBound);

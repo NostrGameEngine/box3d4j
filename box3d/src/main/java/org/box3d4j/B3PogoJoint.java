@@ -28,6 +28,8 @@ final class B3PogoJoint extends B3JointSolver {
     float velocity;
     private b3Vec3 anchorA;
     private b3Vec3 anchorB;
+    private b3Quat frameA;
+    private b3Quat frameB;
     private b3Vec3 axis;
     private b3Vec3 deltaCenter;
     private float linearMass;
@@ -57,13 +59,48 @@ final class B3PogoJoint extends B3JointSolver {
             boolean warm, float h) {
         anchorA = b3RotateVector(bodyA.rotation, b3Sub(localA.p, bodyA.localCenter));
         anchorB = b3RotateVector(bodyB.rotation, b3Sub(localB.p, bodyB.localCenter));
-        axis = b3RotateVector(b3MulQuat(bodyB.rotation, localB.q), b3Vec3_axisY);
+        frameA = b3MulQuat(bodyA.rotation, localA.q);
+        frameB = b3MulQuat(bodyB.rotation, localB.q);
+        axis = b3RotateVector(frameB, b3Vec3_axisY);
         deltaCenter = b3SubPos(bodyB.worldCenter, bodyA.worldCenter);
         linearMass = effectiveMass(anchorA, anchorB, normal);
         if (!warm) {
             velocity = 0;
             impulse = 0;
         }
+    }
+
+    @Override
+    void writeSnapshot(B3SnapshotWriter w) {
+        w.vec3(normal);
+        w.f32(restLength);
+        w.f32(hertz);
+        w.f32(dampingRatio);
+        w.f32(maxTensionForce);
+        w.f32(maxCompressionForce);
+        w.f32(impulse);
+        w.i32(indexA);
+        w.i32(indexB);
+        w.vec3OrZero(anchorA);
+        w.quatOrZero(frameA);
+        w.vec3OrZero(anchorB);
+        w.quatOrZero(frameB);
+        w.vec3OrZero(deltaCenter);
+        w.f32(linearMass);
+        w.f32(velocity);
+    }
+
+    @Override
+    void readSnapshot(B3RecordingPort.WireReader r) {
+        indexA = r.i32();
+        indexB = r.i32();
+        anchorA = r.vec3();
+        frameA = r.quat();
+        anchorB = r.vec3();
+        frameB = r.quat();
+        deltaCenter = r.vec3();
+        linearMass = r.f32();
+        velocity = r.f32();
     }
 
     @Override

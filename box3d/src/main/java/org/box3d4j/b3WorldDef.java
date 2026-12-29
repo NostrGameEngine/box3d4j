@@ -29,6 +29,11 @@ public class b3WorldDef {
     public boolean enableSleep;
     public boolean enableContinuous;
     /**
+     * Select the Box3D 804557e step, mesh contacts, TOI radius, spherical motor frame
+     * and native recording 9.11 with snapshot 12. Leave false for recording 6.9.
+     */
+    public boolean useCurrentRevision;
+    /**
      * Use the full radius target from Box3D 804557e for continuous collisions and mover sweeps.
      * This Java-specific recording option is fixed when the world is created.
      */

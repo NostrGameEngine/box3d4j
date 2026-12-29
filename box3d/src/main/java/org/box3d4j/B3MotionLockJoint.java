@@ -47,7 +47,6 @@ final class B3MotionLockJoint extends B3JointSolver {
     private float angularX;
     private float angularY;
     private boolean diagonal;
-    private boolean fixed;
     private final float[] linear = new float[3];
     private final int[] indices = new int[3];
     private final float[] rhs = new float[3];
@@ -145,6 +144,52 @@ final class B3MotionLockJoint extends B3JointSolver {
         if (dynamicB) {
             b.angularVelocity = b3Add(b.angularVelocity, b3MulMV(inertiaB, torqueB));
         }
+    }
+
+    @Override
+    void writeSnapshot(B3SnapshotWriter w) {
+        w.vec3OrZero(anchorA);
+        w.quatOrZero(frameA);
+        w.vec3OrZero(anchorB);
+        w.quatOrZero(frameB);
+        w.vec3OrZero(separation);
+        w.f32(linear[0]);
+        w.f32(linear[1]);
+        w.f32(linear[2]);
+        w.f32(angularX);
+        w.f32(angularY);
+        w.vec3(perpX);
+        w.vec3(perpY);
+        w.i32(indexA);
+        w.i32(indexB);
+        w.u8(locked[0] ? 1 : 0);
+        w.u8(locked[1] ? 1 : 0);
+        w.u8(locked[2] ? 1 : 0);
+        w.u8(lockAngular ? 1 : 0);
+        w.u8(diagonal ? 1 : 0);
+    }
+
+    @Override
+    void readSnapshot(B3RecordingPort.WireReader r) {
+        anchorA = r.vec3();
+        frameA = r.quat();
+        anchorB = r.vec3();
+        frameB = r.quat();
+        separation = r.vec3();
+        linear[0] = r.f32();
+        linear[1] = r.f32();
+        linear[2] = r.f32();
+        angularX = r.f32();
+        angularY = r.f32();
+        perpX = r.vec3();
+        perpY = r.vec3();
+        indexA = r.i32();
+        indexB = r.i32();
+        locked[0] = r.bool();
+        locked[1] = r.bool();
+        locked[2] = r.bool();
+        lockAngular = r.bool();
+        diagonal = r.bool();
     }
 
     @Override

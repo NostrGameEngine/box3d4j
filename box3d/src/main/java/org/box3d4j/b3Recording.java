@@ -12,6 +12,7 @@ public final class b3Recording {
     ByteBuffer allocation;
     int size;
     boolean destroyed;
+    boolean revised;
     boolean haveBounds;
     b3AABB accumulatedBounds;
     final ArrayList<Integer> registryKinds = new ArrayList<>();

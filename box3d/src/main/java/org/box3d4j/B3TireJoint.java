@@ -39,10 +39,11 @@ final class B3TireJoint extends B3JointSolver {
     Softness contact;
     float contactSpeed;
     boolean saturated;
-    private b3Vec3 localNormal;
+    b3Vec3 localNormal;
     private b3Vec3 normal = new b3Vec3();
     private b3Vec3 lateral = new b3Vec3();
     private b3Vec3 rolling = new b3Vec3();
+    private b3Vec3 axis;
     private b3Vec3 origin;
     private b3Vec3 mount;
     private b3Vec3 deltaCenter;
@@ -78,6 +79,8 @@ final class B3TireJoint extends B3JointSolver {
     float rollingImpulse;
 
     B3TireJoint(b3TireJointDef def, BodySlot bodyA, BodySlot bodyB) {
+        indexA = -1;
+        indexB = -1;
         this.bodyA = bodyA;
         this.bodyB = bodyB;
         checkNormal(def.normal);
@@ -122,11 +125,17 @@ final class B3TireJoint extends B3JointSolver {
         rollingImpulse = def.rollingImpulse;
     }
 
-    void setContact(b3Vec3 point, b3Vec3 direction) {
+    boolean setContact(b3Vec3 point, b3Vec3 direction) {
         checkVector(point);
         checkNormal(direction);
+        b3Vec3 next = b3InvRotateVector(bodyA.rotation, direction);
+        if (localA.p.x == point.x && localA.p.y == point.y && localA.p.z == point.z
+                && localNormal.x == next.x && localNormal.y == next.y && localNormal.z == next.z) {
+            return false;
+        }
         localA.p.set(point);
-        localNormal = b3InvRotateVector(bodyA.rotation, direction);
+        localNormal = next;
+        return true;
     }
 
     b3Vec3 normal() {
@@ -163,7 +172,7 @@ final class B3TireJoint extends B3JointSolver {
         b3Quat frame = b3MulQuat(bodyB.rotation, localB.q);
         origin = b3RotateVector(bodyA.rotation, b3Sub(localA.p, bodyA.localCenter));
         mount = b3RotateVector(bodyB.rotation, b3Sub(localB.p, bodyB.localCenter));
-        b3Vec3 axis = b3RotateVector(frame, b3Vec3_axisX);
+        axis = b3RotateVector(frame, b3Vec3_axisX);
         deltaCenter = b3SubPos(bodyB.worldCenter, bodyA.worldCenter);
         normal = normal();
         cosine = b3MaxFloat(b3Dot(axis, normal), MIN_COSINE);
@@ -191,6 +200,86 @@ final class B3TireJoint extends B3JointSolver {
             rollingImpulse = 0;
             lateralImpulse = 0;
         }
+    }
+
+    private static void writeSoftness(B3SnapshotWriter w, Softness value) {
+        if (value == null) {
+            w.zeros(12);
+        } else {
+            w.f32(value.biasRate);
+            w.f32(value.massScale);
+            w.f32(value.impulseScale);
+        }
+    }
+
+    @Override
+    void writeSnapshot(B3SnapshotWriter w) {
+        w.vec3OrZero(localNormal);
+        w.f32(radius);
+        w.f32(halfWidth);
+        w.f32(maxSuspensionLength);
+        w.f32(restLength);
+        w.f32(suspensionHertz);
+        w.f32(suspensionDampingRatio);
+        w.f32(bumpDampingRatio);
+        w.f32(maxSuspensionForce);
+        w.f32(bumpStopHertz);
+        w.f32(bumpStopDampingRatio);
+        w.f32(lateralFriction);
+        w.f32(rollingFriction);
+        w.f32(rollingResistance);
+        w.f32(brakeForce);
+        w.f32(tireForceHeight);
+        w.f32(suspensionImpulse);
+        w.f32(stopImpulse);
+        w.f32(lateralImpulse);
+        w.f32(rollingImpulse);
+        w.i32(indexA);
+        w.i32(indexB);
+        w.vec3OrZero(origin);
+        w.vec3OrZero(mount);
+        w.vec3OrZero(axis);
+        w.vec3OrZero(deltaCenter);
+        w.vec3(normal);
+        w.vec3(lateral);
+        w.vec3(rolling);
+        w.vec3OrZero(anchorA);
+        w.vec3OrZero(anchorB);
+        w.vec3OrZero(frictionAnchor);
+        w.f32(normalMass);
+        w.f32(lateralMass);
+        w.f32(rollingMass);
+        w.f32(cosine);
+        w.f32(contactRadius);
+        writeSoftness(w, spring);
+        writeSoftness(w, bump);
+        writeSoftness(w, stop);
+        w.u8(saturated ? 1 : 0);
+    }
+
+    @Override
+    void readSnapshot(B3RecordingPort.WireReader r) {
+        indexA = r.i32();
+        indexB = r.i32();
+        origin = r.vec3();
+        mount = r.vec3();
+        axis = r.vec3();
+        deltaCenter = r.vec3();
+        normal = r.vec3();
+        lateral = r.vec3();
+        rolling = r.vec3();
+        anchorA = r.vec3();
+        anchorB = r.vec3();
+        frictionAnchor = r.vec3();
+        normalMass = r.f32();
+        lateralMass = r.f32();
+        rollingMass = r.f32();
+        cosine = r.f32();
+        contactRadius = r.f32();
+        spring = new Softness(r.f32(), r.f32(), r.f32());
+        bump = new Softness(r.f32(), r.f32(), r.f32());
+        stop = new Softness(r.f32(), r.f32(), r.f32());
+        saturated = r.bool();
     }
 
     @Override

@@ -2,6 +2,7 @@
 
 import argparse
 import difflib
+import gzip
 import hashlib
 from pathlib import Path
 import re
@@ -39,6 +40,12 @@ def check_fixture(source, output, stem):
         "-I", source / "include", "-I", source / "src", probe,
         *sorted((source / "src").glob("*.c")), "-lm", "-pthread", "-o", output,
     ], check=True)
+    if stem == "box3d_recording911":
+        resource = ROOT / "box3d/src/test/resources/org/box3d4j/recordings911-804557e.bin.gz"
+        if subprocess.check_output([output]) != gzip.decompress(resource.read_bytes()):
+            raise SystemExit(f"Recording stream differs from {resource}")
+        print(f"Matched {resource.name}")
+        return
     actual = subprocess.check_output([output], text=True)
     compare(expected, actual)
     if stem == "box3d_extensions":
@@ -87,7 +94,7 @@ def main():
                              "box3d_world_spherical_joint", "box3d_distance", "box3d_world_ccd",
                              "box3d_world_parallel_joint", "box3d_world_prismatic_joint",
                              "box3d_world_wheel_joint", "box3d_geometry", "box3d_stages",
-                             "box3d_mesh_contacts"):
+                             "box3d_mesh_contacts", "box3d_recording911"):
                     check_fixture(source, Path(tmp) / "probe", stem)
 
 
