@@ -21,8 +21,7 @@ int main(int argc,char**argv)
 	bodyDef.gravityScale=0.75f;
 	bodyDef.sleepThreshold=0.1f;
 	bodyDef.name="dynamic-snapshot";
-	bodyDef.motionLocks.linearY=true;
-	bodyDef.motionLocks.angularX=true;
+	bodyDef.fixedRotation = true;
 	bodyDef.isBullet=true;
 	b3CreateBody(id,&bodyDef);
 	b3World*world=b3GetWorldFromId(id);

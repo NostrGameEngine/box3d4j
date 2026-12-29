@@ -318,7 +318,7 @@ final class PairedTreeMutationTest {
     void nativeMutationsQueriesAndSaveLoadMatchUpstream() throws Exception {
         ByteBuffer b;
         try (final InputStream input = getClass()
-                .getResourceAsStream("paired-tree-mutation-f36d061.bin.gz")) {
+                .getResourceAsStream("paired-tree-mutation.bin.gz")) {
             assertNotNull(input);
             try (final GZIPInputStream gzip = new GZIPInputStream(input)) {
                 b = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);

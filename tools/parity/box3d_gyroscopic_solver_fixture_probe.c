@@ -1,5 +1,4 @@
-// Generate against d421e45 or f36d061 with scalar C and -ffp-contract=off.
-// Both native revisions produce identical fixtures for these anisotropic inertias.
+// Generate against 804557e with scalar C and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include <stdint.h>
 #include <stdio.h>

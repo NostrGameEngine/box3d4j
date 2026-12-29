@@ -1,9 +1,10 @@
-// Generate against f36d061 with scalar C and -ffp-contract=off.
+// Generate against 804557e with scalar C and -ffp-contract=off.
 // Pass a temporary native tree file path as argv[1].
 #include "box3d/box3d.h"
 #include "broad_phase.h"
 #include "dynamic_tree.h"
 #include "physics_world.h"
+#include "pairs_probe.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,7 +38,7 @@ int main(int argc,char** argv){
    }
   }
   w32((uint32_t)sample);for(int type=0;type<3;type++)dumpTree(world->broadPhase.trees+type,argv[1]);
-  b3UpdateBroadPhasePairs(world);
+  UpdatePairs(world);
   int count=world->taskContexts.data[0].pairKeys.count;w32((uint32_t)count);
   for(int i=0;i<count;i++)w64(world->taskContexts.data[0].pairKeys.data[i]);
   b3DestroyWorld(id);

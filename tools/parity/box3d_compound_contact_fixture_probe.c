@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Generate against f36d061 scalar C with -DNDEBUG and -ffp-contract=off.
+// Generate against 804557e scalar C with -DNDEBUG and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include "body.h"
 #include "contact.h"

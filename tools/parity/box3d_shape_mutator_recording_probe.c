@@ -44,8 +44,8 @@ static void mutate_shape(b3ShapeId shape, b3ShapeId capsuleShape, b3ShapeId sacr
 	b3Capsule replacementCapsule = {{0.1f, -0.5f, 0.0f}, {0.9f, 0.25f, 0.4f}, 0.2f};
 	b3Shape_SetCapsule(shape, &replacementCapsule);
 	b3DestroyShape(sacrificial, true);
-	b3Shape_ApplyWind(capsuleShape, (b3Vec3){3.0f, -1.0f, 2.0f}, 0.8f, 0.25f, 12.0f, true);
-	b3Shape_ApplyWind(shape, (b3Vec3){-2.0f, 4.0f, 0.5f}, 0.65f, 0.4f, 9.0f, true);
+	b3Shape_ApplyWind(capsuleShape, (b3Vec3){3.0f, -1.0f, 2.0f}, 0.8f, 0.25f, true);
+	b3Shape_ApplyWind(shape, (b3Vec3){-2.0f, 4.0f, 0.5f}, 0.65f, 0.4f, true);
 }
 
 int main(int argc, char** argv)

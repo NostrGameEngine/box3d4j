@@ -82,7 +82,7 @@ final class BodyMoverTOITest {
 
     private static void verify(int selectedGroup) throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = BodyMoverTOITest.class.getResourceAsStream("body-mover-toi-f36d061.bin")) {
+        try (InputStream input = BodyMoverTOITest.class.getResourceAsStream("body-mover-toi.bin")) {
             assertNotNull(input);
             fixture = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

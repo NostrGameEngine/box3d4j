@@ -46,7 +46,7 @@ final class CurrentContinuousTreeTest {
 
     private void verify(int workers) throws Exception {
         ByteBuffer bytes;
-        try (InputStream resource = getClass().getResourceAsStream("ccd-tree-f36d061.bin.gz");
+        try (InputStream resource = getClass().getResourceAsStream("ccd-tree.bin.gz");
                 GZIPInputStream gzip = new GZIPInputStream(resource)) {
             bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
@@ -59,7 +59,7 @@ final class CurrentContinuousTreeTest {
             wd.gravity = new b3Vec3(1, -10, -2);
             wd.enableSleep = false;
             wd.workerCount = workers;
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(wd);
+            b3WorldId world = B3.b3CreateWorld(wd);
             List<String> calls = Collections.synchronizedList(new ArrayList<>());
             int[] phase = { 0 };
             try {

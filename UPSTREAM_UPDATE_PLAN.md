@@ -1,7 +1,7 @@
 # Upstream update to f36d061
 
-> This document covers the `f36d061` baseline. See the [upstream review](UPSTREAM_REVIEW.md)
-> for backports, tests and remaining gaps through `804557e`.
+> Historical notes for Box3D `f36d061`. For the current implementation,
+> see [porting status](PORTING_STATUS.md) and [migration notes](UPSTREAM_REVIEW.md).
 
 ## Scope and invariants
 

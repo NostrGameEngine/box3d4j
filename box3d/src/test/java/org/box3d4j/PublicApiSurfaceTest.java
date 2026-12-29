@@ -44,8 +44,8 @@ final class PublicApiSurfaceTest {
         missingExports.removeAll(javaApi);
         missingInline.removeAll(javaApi);
 
-        assertEquals(596, exports.size(), "unexpected pinned Box3D exported API count");
-        assertEquals(122, inline.size(), "unexpected pinned Box3D inline API count");
+        assertEquals(651, exports.size(), "unexpected pinned Box3D exported API count");
+        assertEquals(126, inline.size(), "unexpected pinned Box3D inline API count");
         assertEquals(EXPECTED_MISSING_EXPORTS, missingExports, "exported API inventory changed");
         assertEquals(EXPECTED_MISSING_INLINE, missingInline, "inline API inventory changed");
     }

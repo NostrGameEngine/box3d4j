@@ -1,7 +1,7 @@
 # box3d4j
 
 An experimental Java 11 port of the
-[Box3D 3D physics engine](https://github.com/erincatto/box3d/tree/f36d061ba26998c87cb7dc593a4065aaa03fb7eb).
+[Box3D 3D physics engine](https://github.com/erincatto/box3d/tree/804557eb957ae77454c33f09b34a23bd4ffb0708).
 The core uses no JNI. Most functions keep their original `b3...` names as
 static methods on `org.box3d4j.B3`. An optional Java 26 solver uses the
 Vector API for SIMD.
@@ -9,9 +9,7 @@ Vector API for SIMD.
 > [!WARNING]
 > **box3d4j is an experimental, AI-assisted port with limited human review.**
 > Validate it with your own scenes, recordings and target hardware before
-> shipping. The compatibility baseline is Box3D `f36d061`. The
-> [upstream review](UPSTREAM_REVIEW.md) lists the compatibility settings
-> and native comparisons for `804557e`.
+> shipping. The core, scalar and SIMD solvers target Box3D `804557e`.
 
 ## Quick start
 
@@ -46,6 +44,34 @@ public class HelloBox3D {
 
 See the [HelloWorld sample](box3d-samples/src/main/java/org/box3d4j/samples/HelloWorld.java)
 for a falling box with a ground collider.
+
+## Buoyancy
+
+In the [Single Buoyancy sample](box3d-samples/src/main/java/org/box3d4j/samples/SingleBuoyancy.java),
+a box starts one unit below the surface. Its density is half the water
+density, so it rises and settles with half its volume submerged. Run
+`./gradlew runDebugger`, choose **Shapes / Single Buoyancy** and switch
+between the box, sphere and capsule. The blue grid marks the water surface.
+
+Apply buoyancy once per shape before each physics step. The first step
+with a positive duration initializes the time scale used to limit drag.
+Given a dynamic shape with density 1 and a world with downward gravity,
+this loop uses still water with density 2 and a surface at Y = 0.
+
+```java
+b3Pos surface = new b3Pos(0, 0, 0);
+b3Vec3 current = new b3Vec3();
+for (int step = 0; step < 600; step++) {
+    B3.b3Shape_ApplyBuoyancy(shape, B3.b3Vec3_axisY, surface, 2.0f, current, 1.0f, 1.0f, false);
+    B3.b3World_Step(world, 1.0f / 60.0f, 4);
+}
+```
+
+The force acts at the center of the displaced fluid. A tilted body can
+rotate as it rises. For a boat, attach several convex hulls or capsules
+to the same body and apply buoyancy to each one. The application supplies
+the water plane and current. Box3D computes rigid-body motion without
+simulating waves or moving the water surface.
 
 ## Build and test
 
@@ -102,12 +128,10 @@ Keep the SIMD JAR off the classpath when running Java 11.
 The default selection uses four lanes on NEON and SSE2 and eight on AVX2.
 For experiments, use `-PsimdVectorBits=128` or `-PsimdVectorBits=256` in Gradle.
 
-**Box3D revisions.** To use [Box3D `804557e`](https://github.com/erincatto/box3d/tree/804557eb957ae77454c33f09b34a23bd4ffb0708),
-set `worldDef.useCurrentRevision = true` before `b3CreateWorld`. This selects
-staged steps, mesh ghost filtering, the full time-of-impact radius, spherical
-motor velocities in frame A and the newer recording format. The setting
-works with the core, scalar and SIMD solvers. For individual axis locks
-in this mode, create a motion lock joint.
+**Motion constraints.** Set `b3BodyDef.fixedRotation` to prevent rotation.
+Use a motion lock joint for individual translation axes. Spherical motor
+velocities are relative to joint frame A. The mover and pogo joints control
+planar motion and suspension. The tire joint models grip and braking.
 
 **Task scheduling.** Use `b3WorldDef.workerCount` to enable world-owned workers
 or install an application-owned scheduler with `setTaskScheduler` before
@@ -123,53 +147,28 @@ non-deferred tasks and the entries in `joinTasks` before calling
 overlap later work until its join. For push scheduling, `enqueueTypedTask`
 receives the task type and takes precedence over the string callback.
 
-Set `b3WorldDef.enableAdaptiveSolverWorkers` to `true` to cap the number of
-solver tasks according to the number of awake bodies and constraints. The
-configured worker count remains available to other stages. This option is
-off by default. Measure it with your scene and scheduler before enabling it.
-
 **Allocation.** Install a global allocator with `B3.b3SetAllocator` before
 creating objects. Explicit buffers use 32-byte alignment. The JVM manages
 ordinary objects and collections.
 
-**Meshes.** The baseline visits up to 512 nearby triangles per query.
-Set `b3WorldDef.enableDynamicMeshContacts` to retain more triangles on dense
-surfaces. `enableMeshGhostFiltering` also enables dynamic storage and uses
-neighbor information to suppress contacts at internal edges. Cook meshes
-with `identifyEdges` enabled to include this information. For standalone
-queries use `b3CollideMeshAndHull` or `b3CollideMeshAndSphere`. Each returns
-up to eight manifolds. Meshes, height fields and compounds provide
-`toCurrentBytes()` for the newer binary layout.
+**Meshes.** Mesh and height-field contacts use dynamically sized triangle
+queries. Cook meshes with `identifyEdges` enabled so neighboring triangles
+can suppress contacts at internal edges. Use `b3CollideMeshAndHull` and
+`b3CollideMeshAndSphere` for direct queries. Each returns up to eight
+manifolds.
 
-**Continuous collision.** Set `b3TOIInput.useFullTOIRadius` for direct
-time-of-impact queries. To select the newer target independently on a
-baseline world, set `b3WorldDef.useFullTOIRadius`. The baseline recording
-format uses Java-specific flags for the full radius and dynamic mesh storage.
-
-**Spherical motors.** In a baseline world the motor velocity uses world
-coordinates by default. Set `b3SphericalJointDef.motorInFrameA` to follow the
-rotation of joint frame A on each substep.
-
-**Recordings.** The player detects both supported formats. Keep the world
-settings consistent with the C version you use for capture and replay.
-Native comparisons use 64-bit release builds with single-precision floats.
-
-| World setting | Recording | Snapshot |
-| --- | --- | --- |
-| Default | 6.9 | 11 |
-| `useCurrentRevision = true` | 9.11 | 12 |
-
-Use 9.11 for mover, pogo, motion lock and tire joints, spherical motors in
-frame A and custom revolute spring torque limits. The
-[upstream review](UPSTREAM_REVIEW.md) describes the tested cases.
+**Recordings.** Capture and playback use recording 9.11 and snapshot 12.
+Regenerate older recordings and rebuild cooked meshes, height fields and
+compounds from their source geometry. Use `toBytes()` on meshes and height
+fields. For compounds, `b3ConvertCompoundToBytes` invalidates the original
+tree. Native comparisons use 64-bit release builds with single-precision
+floats. See the [migration notes](UPSTREAM_REVIEW.md).
 
 ## Documentation
 
 - [Porting status](PORTING_STATUS.md) covers the API, solvers and samples.
-- [Upstream review](UPSTREAM_REVIEW.md) tracks changes since the pinned revision.
-- [Parity report](FINAL_PARITY_REPORT.md) lists the executable checks.
-- [Java adaptations](UPSTREAM_DIVERGENCES.md) explains the differences from C.
-- [Performance](BENCHMARK_RESULTS.md) documents the solver comparisons.
+- [Historical Java adaptations](UPSTREAM_DIVERGENCES.md) documents the earlier port.
+- [Historical benchmarks](BENCHMARK_RESULTS.md) compare earlier solver builds.
 
 ## License
 

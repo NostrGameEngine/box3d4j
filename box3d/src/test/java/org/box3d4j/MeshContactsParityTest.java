@@ -27,9 +27,9 @@ final class MeshContactsParityTest {
         for (int i = 0; i < 3; ++i) {
             b3HeightFieldData source = i == 0 ? B3.b3CreateGrid(4, 5, new b3Vec3(1, 1, 1), false)
                     : B3.b3CreateWave(9, 10, new b3Vec3(1, 2, 1), 0.4f, 0.7f, i == 2);
-            byte[] bytes = source.toCurrentBytes();
+            byte[] bytes = source.toBytes();
             b3HeightFieldData field = b3HeightFieldData.fromBytes(bytes);
-            assertArrayEquals(bytes, field.toCurrentBytes());
+            assertArrayEquals(bytes, field.toBytes());
             rows.add(String.format(Locale.ROOT, "height %d %d %d %016x", i, field.byteCount,
                     field.vertexFlagOffset, field.hash));
         }
@@ -41,9 +41,9 @@ final class MeshContactsParityTest {
     }
 
     private static void trace(List<String> rows, int scene, b3MeshData source) {
-        byte[] bytes = source.toCurrentBytes();
+        byte[] bytes = source.toBytes();
         b3MeshData data = b3MeshData.fromBytes(bytes);
-        assertArrayEquals(bytes, data.toCurrentBytes());
+        assertArrayEquals(bytes, data.toBytes());
         rows.add(String.format(Locale.ROOT, "mesh %d %d %d %d %d %016x", scene, data.byteCount,
                 data.edgeAngleOffset, data.vertexFlagOffset, data.vertexRingOffset, data.hash));
         b3HullData hull = B3.b3MakeCubeHull(0.5f).base;

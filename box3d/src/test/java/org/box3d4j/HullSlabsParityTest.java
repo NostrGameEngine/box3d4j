@@ -48,8 +48,7 @@ final class HullSlabsParityTest {
 
     @Test
     void minimumWidthUsesLinearSlopOnSmallHulls() {
-        assertNull(B3.b3CreateComplexHull(0.001f, true));
-        assertNotNull(B3.b3CreateComplexHull(0.001f));
+        assertNull(B3.b3CreateComplexHull(0.001f));
         b3Vec3[] points = b3Vec3.array(8);
         for (float scale : new float[] { 0.4f, 0.6f }) {
             float h = scale * B3_LINEAR_SLOP();

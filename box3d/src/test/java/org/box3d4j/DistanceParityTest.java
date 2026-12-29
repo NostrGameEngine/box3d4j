@@ -26,16 +26,16 @@ import org.junit.jupiter.api.Test;
 final class DistanceParityTest {
     @Test
     void gjkWitnessesCacheAndIterationsMatchUpstreamCBitForBit() throws Exception {
-        assertEquals(runProbe(), distanceTrace(false));
+        assertEquals(runProbe(), distanceTrace());
     }
 
     @Test
     void fullRadiusMatchesRevisedTimeOfImpact() throws Exception {
         Path reference = Path.of("tools/parity/box3d_distance_804557e.txt");
-        assertEquals(Files.readString(reference).trim(), distanceTrace(true));
+        assertEquals(Files.readString(reference).trim(), distanceTrace());
     }
 
-    private static String distanceTrace(boolean useFullTOIRadius) {
+    private static String distanceTrace() {
         List<String> lines = new ArrayList<>();
         b3Vec3[] a2 = { v(-1, -1, 0), v(1, -1, 0), v(1, 1, 0), v(-1, 1, 0) };
         b3Vec3[] b2 = { v(2, -1, 0), v(2, 1, 0) };
@@ -85,19 +85,19 @@ final class DistanceParityTest {
         add(lines, "overlap", b3ShapeDistance(input(tetra, 0, tetra, 0, overlap, false), cache, null, 0),
                 cache);
 
-        b3TOIInput toi = toiInput(useFullTOIRadius, a2, 0, b2, 0);
+        b3TOIInput toi = toiInput(a2, 0, b2, 0);
         toi.sweepB.c2 = v(-2, 0, 0);
         addTOI(lines, "toiBasic", b3TimeOfImpact(toi));
 
         b3Vec3[] onePoint = { v(0, 0, 0) };
-        b3TOIInput overlapping = toiInput(useFullTOIRadius, onePoint, 1, onePoint, 1);
+        b3TOIInput overlapping = toiInput(onePoint, 1, onePoint, 1);
         addTOI(lines, "toiOverlap", b3TimeOfImpact(overlapping));
-        b3TOIInput separated = toiInput(useFullTOIRadius, onePoint, 0.5f, onePoint, 0.5f);
+        b3TOIInput separated = toiInput(onePoint, 0.5f, onePoint, 0.5f);
         separated.sweepB.c1 = v(4, 0, 0);
         separated.sweepB.c2 = v(6, 0, 0);
         addTOI(lines, "toiSeparated", b3TimeOfImpact(separated));
 
-        b3TOIInput rotating = toiInput(useFullTOIRadius, tetra, 0.1f, tetra, 0.15f);
+        b3TOIInput rotating = toiInput(tetra, 0.1f, tetra, 0.15f);
         rotating.sweepB.c1 = v(4, 0.3f, -0.2f);
         rotating.sweepB.c2 = v(-1, 0.2f, 0.1f);
         rotating.sweepB.q2 = b3MakeQuatFromAxisAngle(b3Normalize(v(1, 2, 3)), 1.0f);
@@ -133,10 +133,9 @@ final class DistanceParityTest {
                 out.usedFallback ? 1 : 0));
     }
 
-    private static b3TOIInput toiInput(boolean useFullTOIRadius, b3Vec3[] a, float radiusA,
+    private static b3TOIInput toiInput(b3Vec3[] a, float radiusA,
             b3Vec3[] b, float radiusB) {
         b3TOIInput input = new b3TOIInput();
-        input.useFullTOIRadius = useFullTOIRadius;
         input.proxyA = new b3ShapeProxy(a, a.length, radiusA);
         input.proxyB = new b3ShapeProxy(b, b.length, radiusB);
         input.maxFraction = 1.0f;

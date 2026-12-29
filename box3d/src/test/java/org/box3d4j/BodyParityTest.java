@@ -13,7 +13,7 @@ import static org.box3d4j.B3.b3Body_GetLinearVelocity;
 import static org.box3d4j.B3.b3Body_GetLocalPoint;
 import static org.box3d4j.B3.b3Body_GetMass;
 import static org.box3d4j.B3.b3Body_GetMassData;
-import static org.box3d4j.B3.b3Body_GetMotionLocks;
+import static org.box3d4j.B3.b3Body_IsFixedRotation;
 import static org.box3d4j.B3.b3Body_GetName;
 import static org.box3d4j.B3.b3Body_GetPosition;
 import static org.box3d4j.B3.b3Body_GetShapeCount;
@@ -37,7 +37,7 @@ import static org.box3d4j.B3.b3Body_SetGravityScale;
 import static org.box3d4j.B3.b3Body_SetLinearDamping;
 import static org.box3d4j.B3.b3Body_SetLinearVelocity;
 import static org.box3d4j.B3.b3Body_SetMassData;
-import static org.box3d4j.B3.b3Body_SetMotionLocks;
+import static org.box3d4j.B3.b3Body_SetFixedRotation;
 import static org.box3d4j.B3.b3Body_SetName;
 import static org.box3d4j.B3.b3Body_SetSleepThreshold;
 import static org.box3d4j.B3.b3Body_SetTransform;
@@ -92,7 +92,6 @@ final class BodyParityTest {
             dd.sleepThreshold = .75f;
             dd.isBullet = true;
             dd.allowFastRotation = true;
-            dd.motionLocks.angularX = true;
             b3BodyId d = b3CreateBody(world, dd);
             b3WorldId owner = b3Body_GetWorld(d);
             lines.add(f("dynamic %d %d %d %d %d %d %d %d %d %d owner %d %d", d.index1, d.world0, d.generation,
@@ -106,15 +105,10 @@ final class BodyParityTest {
                     b(b3Body_GetSleepThreshold(d))));
             b3Body_SetAngularVelocity(d, new b3Vec3(7, 8, 9));
             b3Body_SetLinearVelocity(d, new b3Vec3(10, 11, 12));
-            b3MotionLocks locks = new b3MotionLocks();
-            locks.linearY = true;
-            locks.angularZ = true;
-            b3Body_SetMotionLocks(d, locks);
-            locks = b3Body_GetMotionLocks(d);
+            b3Body_SetFixedRotation(d, true);
             vec(lines, "mlinear", b3Body_GetLinearVelocity(d));
             vec(lines, "mangular", b3Body_GetAngularVelocity(d));
-            lines.add(f("locks %d%d%d%d%d%d", z(locks.linearX), z(locks.linearY), z(locks.linearZ),
-                    z(locks.angularX), z(locks.angularY), z(locks.angularZ)));
+            lines.add(f("fixed %d", z(b3Body_IsFixedRotation(d))));
             b3Body_SetLinearDamping(d, 1.25f);
             b3Body_SetAngularDamping(d, 1.5f);
             b3Body_SetGravityScale(d, 3);

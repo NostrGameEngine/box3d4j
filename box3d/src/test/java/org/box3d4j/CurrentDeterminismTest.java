@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 final class CurrentDeterminismTest {
     @Test
     void WavePileTest() {
-        check(WAVE_PILE, 272, 0x266f83b0, 0, 0);
+        check(WAVE_PILE, 300, 0x3155da54, 0, 0);
     }
 
     @Test
@@ -25,7 +25,7 @@ final class CurrentDeterminismTest {
 
     @Test
     void MeshDropTest() {
-        check(MESH_DROP, 226, 0xd2ff069d, 0, 0);
+        check(MESH_DROP, 221, 0xd1421fcf, 0, 0);
     }
 
     private static void check(DeterminismScenes.Scenario scenario, int sleepStep, int hash,

@@ -36,9 +36,8 @@ int main(void)
         Bits(bodyDef.rotation.v.z), Bits(bodyDef.rotation.s), Bits(bodyDef.sleepThreshold),
         bodyDef.enableSleep, bodyDef.isAwake, bodyDef.isBullet, bodyDef.isEnabled,
         bodyDef.allowFastRotation, bodyDef.enableContactRecycling, bodyDef.internalValue);
-    printf("body2 %08x %d%d%d%d%d%d %d %d\n", Bits(bodyDef.gravityScale),
-        bodyDef.motionLocks.linearX, bodyDef.motionLocks.linearY, bodyDef.motionLocks.linearZ,
-        bodyDef.motionLocks.angularX, bodyDef.motionLocks.angularY, bodyDef.motionLocks.angularZ,
+    printf("body2 %08x %d %d %d\n", Bits(bodyDef.gravityScale),
+        bodyDef.fixedRotation,
         bodyDef.name == NULL, bodyDef.userData == NULL);
 
     b3Filter filter = b3DefaultFilter();

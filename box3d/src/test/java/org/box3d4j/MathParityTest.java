@@ -1,7 +1,6 @@
 package org.box3d4j;
 
 import static org.box3d4j.B3.B3_GYROSCOPIC_ITERATIONS;
-import static org.box3d4j.B3.B3_MAX_MESH_CONTACT_TRIANGLES;
 import static org.box3d4j.B3.B3_PARALLEL_EDGE_TOL;
 import static org.box3d4j.B3.B3_PI;
 import static org.box3d4j.B3.b3AABB_Area;
@@ -41,8 +40,8 @@ final class MathParityTest {
                 version.revision,
                 b3IsDoublePrecision() ? 1 : 0));
 
-        actual.add(String.format(Locale.ROOT, "constants %d %d %08x", B3_GYROSCOPIC_ITERATIONS,
-                B3_MAX_MESH_CONTACT_TRIANGLES, bits(B3_PARALLEL_EDGE_TOL)));
+        actual.add(String.format(Locale.ROOT, "constants %d %08x", B3_GYROSCOPIC_ITERATIONS,
+                bits(B3_PARALLEL_EDGE_TOL)));
 
         float[][] atanInputs = {
                 { 1.0f, 0.0f }, { -1.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, -1.0f },

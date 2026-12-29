@@ -539,17 +539,16 @@ static void SphereStack(void)
 	b3DestroyWorld(worldId);
 }
 
+#include "sample_lock.h"
+
 static void CapsuleStack(void)
 {
 	b3WorldDef worldDef = b3DefaultWorldDef();
 	b3WorldId worldId = b3CreateWorld(&worldDef);
-	AddGround(worldId, 40.0f);
+	b3BodyId ground = AddGround(worldId, 40.0f);
 	b3BodyDef bodyDef = b3DefaultBodyDef();
 	bodyDef.type = b3_dynamicBody;
-	bodyDef.motionLocks.linearZ = true;
-	bodyDef.motionLocks.angularX = true;
-	bodyDef.motionLocks.angularY = true;
-	bodyDef.motionLocks.angularZ = true;
+	bodyDef.fixedRotation = true;
 	float radius = 0.5f;
 	b3Capsule capsule = {{-1.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, radius};
 	b3ShapeDef shapeDef = b3DefaultShapeDef();
@@ -559,6 +558,7 @@ static void CapsuleStack(void)
 		bodyDef.position = (b3Vec3){0.0f, y, 0.0f};
 		b3BodyId body = b3CreateBody(worldId, &bodyDef);
 		b3CreateCapsuleShape(body, &shapeDef, &capsule);
+		SampleLock(ground, body, false, false, true, false, b3Quat_identity);
 		y += 2.0f * radius;
 	}
 	Print("capsule-stack", worldId);
@@ -675,14 +675,11 @@ static void Pyramid2D(void)
 {
 	b3WorldDef worldDef = b3DefaultWorldDef();
 	b3WorldId worldId = b3CreateWorld(&worldDef);
-	AddGround(worldId, 40.0f);
+	b3BodyId ground = AddGround(worldId, 40.0f);
 	float a = 1.0f;
 	b3BoxHull box = b3MakeBoxHull(a, a, a);
 	b3BodyDef bodyDef = b3DefaultBodyDef();
 	bodyDef.type = b3_dynamicBody;
-	bodyDef.motionLocks.linearZ = true;
-	bodyDef.motionLocks.angularX = true;
-	bodyDef.motionLocks.angularY = true;
 	b3ShapeDef shapeDef = b3DefaultShapeDef();
 	for (int row = 0; row < 12; ++row)
 	{
@@ -691,6 +688,7 @@ static void Pyramid2D(void)
 			bodyDef.position = (b3Vec3){(-10.0f + 2.0f * column + row) * a,
 				(1.5f + 2.5f * row) * a, 0.0f};
 			b3BodyId body = b3CreateBody(worldId, &bodyDef);
+			SampleLock(ground, body, false, false, true, true, b3Quat_identity);
 			b3CreateHullShape(body, &shapeDef, &box.base);
 		}
 	}
@@ -1006,7 +1004,7 @@ static void LockMixing(void)
 {
 	b3WorldDef worldDef = b3DefaultWorldDef();
 	b3WorldId worldId = b3CreateWorld(&worldDef);
-	AddGround(worldId, 20.0f);
+	b3BodyId ground = AddGround(worldId, 20.0f);
 	b3BoxHull cube = b3MakeBoxHull(1.0f, 1.0f, 1.0f);
 	b3ShapeDef shapeDef = b3DefaultShapeDef();
 	b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -1019,31 +1017,24 @@ static void LockMixing(void)
 	bodyDef.type = b3_dynamicBody;
 	bodyDef.name = "angular xz";
 	bodyDef.position = (b3Vec3){2.0f, 2.0f, 0.0f};
-	bodyDef.motionLocks.angularX = true;
-	bodyDef.motionLocks.angularZ = true;
 	body = b3CreateBody(worldId, &bodyDef);
 	b3CreateHullShape(body, &shapeDef, &cube.base);
+	SampleLock(ground, body, false, false, false, true, b3MakeQuatFromAxisAngle(b3Vec3_axisX, -0.5f * B3_PI));
 	bodyDef = b3DefaultBodyDef();
 	bodyDef.type = b3_dynamicBody;
 	bodyDef.name = "linear xyz";
 	bodyDef.position = (b3Vec3){-2.0f, 2.0f, 0.0f};
-	bodyDef.motionLocks.linearX = true;
-	bodyDef.motionLocks.linearY = true;
-	bodyDef.motionLocks.linearZ = true;
 	body = b3CreateBody(worldId, &bodyDef);
 	b3CreateHullShape(body, &shapeDef, &cube.base);
+	SampleLock(ground, body, true, true, true, false, b3Quat_identity);
 	bodyDef = b3DefaultBodyDef();
 	bodyDef.type = b3_dynamicBody;
 	bodyDef.name = "full";
 	bodyDef.position = (b3Vec3){0.0f, 1.0f, 2.0f};
-	bodyDef.motionLocks.linearX = true;
-	bodyDef.motionLocks.linearY = true;
-	bodyDef.motionLocks.linearZ = true;
-	bodyDef.motionLocks.angularX = true;
-	bodyDef.motionLocks.angularY = true;
-	bodyDef.motionLocks.angularZ = true;
+	bodyDef.fixedRotation = true;
 	body = b3CreateBody(worldId, &bodyDef);
 	b3CreateHullShape(body, &shapeDef, &cube.base);
+	SampleLock(ground, body, true, true, true, false, b3Quat_identity);
 	bodyDef = b3DefaultBodyDef();
 	bodyDef.name = "static";
 	bodyDef.position = (b3Vec3){0.0f, 1.0f, -3.0f};
@@ -1070,9 +1061,7 @@ static void FixedRotation(void)
 	bodyDef.type = b3_dynamicBody;
 	bodyDef.gravityScale = 0.0f;
 	bodyDef.enableSleep = false;
-	bodyDef.motionLocks.angularX = true;
-	bodyDef.motionLocks.angularY = true;
-	bodyDef.motionLocks.angularZ = true;
+	bodyDef.fixedRotation = true;
 	capsule.radius = 0.2f;
 	body = b3CreateBody(worldId, &bodyDef);
 	b3CreateCapsuleShape(body, &shapeDef, &capsule);
@@ -3045,7 +3034,7 @@ static void WindSetup(void)
 		{
 			b3ShapeId shapes[1];
 			int count = b3Body_GetShapes(bodies[i], shapes, 1);
-			for (int j = 0; j < count; ++j) b3Shape_ApplyWind(shapes[j], actualWind, 1.0f, 0.75f, 10.0f, true);
+			for (int j = 0; j < count; ++j) b3Shape_ApplyWind(shapes[j], actualWind, 1.0f, 0.75f, true);
 		}
 		b3Vec3 target = {WindRandomRange(-0.3f,0.3f),WindRandomRange(-0.3f,0.3f),WindRandomRange(-0.3f,0.3f)};
 		noise = b3Lerp(noise, target, 0.05f);
@@ -3074,7 +3063,7 @@ static void WindDropSetup(void)
 	for (int step = 0; step < 2; ++step)
 	{
 		b3World_Step(worldId, 1.0f / 60.0f, 4);
-		b3Shape_ApplyWind(shape, b3Vec3_zero, 1.0f, 4.0f, 10.0f, true);
+		b3Shape_ApplyWind(shape, b3Vec3_zero, 1.0f, 4.0f, true);
 	}
 	Print("wind-drop-step2", worldId);
 	b3DestroyWorld(worldId);
@@ -3126,8 +3115,8 @@ static void WindFlapSetup(void)
 	for (int step = 0; step < 2; ++step)
 	{
 		b3World_Step(worldId, 1.0f / 60.0f, 4);
-		b3Shape_ApplyWind(shape1, b3Vec3_zero, 1.0f, 2.0f, 10.0f, false);
-		b3Shape_ApplyWind(shape2, b3Vec3_zero, 1.0f, 2.0f, 10.0f, false);
+		b3Shape_ApplyWind(shape1, b3Vec3_zero, 1.0f, 2.0f, false);
+		b3Shape_ApplyWind(shape2, b3Vec3_zero, 1.0f, 2.0f, false);
 		float angle = b3Sin(10.0f * time);
 		b3RevoluteJoint_SetTargetAngle(joint1, angle);
 		b3RevoluteJoint_SetTargetAngle(joint2, -angle);

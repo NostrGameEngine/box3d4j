@@ -47,7 +47,7 @@ final class CurrentConfigurationApiTest {
     @Test
     void currentMutatorsFlagsAndJournalPayloadsMatchNative() throws Exception {
         ByteBuffer expected;
-        try (InputStream input = getClass().getResourceAsStream("configuration-api-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("configuration-api.bin")) {
             assertNotNull(input);
             expected = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

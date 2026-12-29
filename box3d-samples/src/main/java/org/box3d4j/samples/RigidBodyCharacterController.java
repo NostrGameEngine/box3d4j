@@ -92,9 +92,7 @@ final class RigidBodyCharacterController {
         b3BodyDef bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
         bodyDef.position = position;
-        bodyDef.motionLocks.angularX = true;
-        bodyDef.motionLocks.angularY = true;
-        bodyDef.motionLocks.angularZ = true;
+        bodyDef.fixedRotation = true;
         bodyDef.enableSleep = false;
         bodyDef.enableContactRecycling = false;
         bodyDef.name = "character";

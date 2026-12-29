@@ -64,9 +64,7 @@ public final class IssueSBoxMover {
         bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
         bodyDef.position = new b3Pos(0.0f, 3.5f, 0.0f);
-        bodyDef.motionLocks.angularX = true;
-        bodyDef.motionLocks.angularY = true;
-        bodyDef.motionLocks.angularZ = true;
+        bodyDef.fixedRotation = true;
         bodyDef.enableContactRecycling = false;
         b3BodyId mover = b3CreateBody(world, bodyDef);
         b3CreateHullShape(mover, b3DefaultShapeDef(),

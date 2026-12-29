@@ -4,7 +4,7 @@ import static org.box3d4j.B3.b3Body_GetLocalRotationalInertia;
 import static org.box3d4j.B3.b3Body_GetMass;
 import static org.box3d4j.B3.b3Body_GetWorldInverseRotationalInertia;
 import static org.box3d4j.B3.b3Body_SetAwake;
-import static org.box3d4j.B3.b3Body_SetMotionLocks;
+import static org.box3d4j.B3.b3Body_SetFixedRotation;
 import static org.box3d4j.B3.b3CreateBody;
 import static org.box3d4j.B3.b3CreateHullShape;
 import static org.box3d4j.B3.b3CreateWorld;
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 
 class MotionLockMassUpdateTest {
     @Test
-    void fullRotationLockRecomputesInertiaAndUnlockRestoresShapeMass() {
+    void fixedRotationPreservesMassAndOnlyZerosInverseInertia() {
         for (boolean awake : new boolean[] { true, false }) {
             b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
             try {
@@ -31,20 +31,17 @@ class MotionLockMassUpdateTest {
                 b3Matrix3 initial = b3Body_GetLocalRotationalInertia(body);
                 float mass = b3Body_GetMass(body);
                 b3Body_SetAwake(body, awake);
-                b3MotionLocks locks = new b3MotionLocks();
-                locks.angularX = locks.angularY = locks.angularZ = true;
-                b3Body_SetMotionLocks(body, locks);
+                b3Body_SetFixedRotation(body, true);
                 b3Matrix3 locked = b3Body_GetLocalRotationalInertia(body);
-                assertEquals(0, locked.cx.x);
-                assertEquals(0, locked.cy.y);
-                assertEquals(0, locked.cz.z);
+                assertEquals(initial.cx.x, locked.cx.x);
+                assertEquals(initial.cy.y, locked.cy.y);
+                assertEquals(initial.cz.z, locked.cz.z);
                 b3Matrix3 inverse = b3Body_GetWorldInverseRotationalInertia(body);
                 assertEquals(0, inverse.cx.x);
                 assertEquals(0, inverse.cy.y);
                 assertEquals(0, inverse.cz.z);
                 assertEquals(mass, b3Body_GetMass(body));
-                locks.angularZ = false;
-                b3Body_SetMotionLocks(body, locks);
+                b3Body_SetFixedRotation(body, false);
                 b3Matrix3 restored = b3Body_GetLocalRotationalInertia(body);
                 assertEquals(initial.cx.x, restored.cx.x);
                 assertEquals(initial.cy.y, restored.cy.y);

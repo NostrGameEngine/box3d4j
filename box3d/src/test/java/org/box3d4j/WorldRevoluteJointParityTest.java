@@ -102,8 +102,7 @@ final class WorldRevoluteJointParityTest {
         b3World_Step(w, 1f / 60, 4);
         P(l, "combined", j, b);
         b3DestroyWorld(w);
-        JointReactionParity.check("revolute", probe(), l, 17, 3,
-                WorldRevoluteJointParityTest::near);
+        near(probe(), String.join("\n", l));
     }
 
     private static void P(List<String> l, String n, b3JointId j, b3BodyId b) {

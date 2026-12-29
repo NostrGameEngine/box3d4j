@@ -37,7 +37,7 @@ final class HeightFieldTest {
             assertEquals(32767, height);
         }
 
-        // Native b3CreateWave at f36d061 uses b3ComputeCosSin.
+        // Native b3CreateWave at 804557e uses b3ComputeCosSin.
         b3HeightFieldData oblique = b3CreateWave(4, 6, new b3Vec3(1.625f, .75f, 1.25f),
                 2.25f, 1.125f, false);
         assertArrayEquals(new char[] {

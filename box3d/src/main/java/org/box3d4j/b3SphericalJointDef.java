@@ -18,9 +18,7 @@ public class b3SphericalJointDef {
     public float maxMotorTorque;
 
     /**
-     * Interpret motor velocity in joint frame A on every substep. The default uses world
-     * coordinates for compatibility with Box3D recording 6.9, which cannot store this option.
+     * Motor angular velocity in joint frame A, in radians per second.
      */
-    public boolean motorInFrameA;
     public b3Vec3 motorVelocity = new b3Vec3();
 }

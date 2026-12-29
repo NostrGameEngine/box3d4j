@@ -56,9 +56,7 @@ public final class IssueCapsuleMesh {
         bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
         bodyDef.position = new b3Pos(0.0f, 4.0f, 10.0f);
-        bodyDef.motionLocks.angularX = true;
-        bodyDef.motionLocks.angularY = true;
-        bodyDef.motionLocks.angularZ = true;
+        bodyDef.fixedRotation = true;
         bodyDef.enableSleep = false;
         bodyDef.enableContactRecycling = false;
         b3BodyId capsuleBody = b3CreateBody(world, bodyDef);

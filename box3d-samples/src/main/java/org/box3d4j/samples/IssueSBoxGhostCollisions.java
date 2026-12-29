@@ -124,9 +124,7 @@ public final class IssueSBoxGhostCollisions {
             b3BodyDef bodyDef = b3DefaultBodyDef();
             bodyDef.type = b3_dynamicBody;
             bodyDef.position = new b3Pos(-WALK_RANGE_X, BODY_HALF_HEIGHT + 0.1f, 0);
-            bodyDef.motionLocks.angularX = true;
-            bodyDef.motionLocks.angularY = true;
-            bodyDef.motionLocks.angularZ = true;
+            bodyDef.fixedRotation = true;
             bodyDef.enableSleep = false;
             bodyDef.enableContactRecycling = false;
             bodyDef.gravityScale = 2.03f;

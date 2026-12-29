@@ -116,7 +116,7 @@ final class HeightFieldParityTest {
             }
             b3Triangle t = b3GetHeightFieldTriangle(hf, i);
             lines.add(format("tri %d %d %d %d %02x %d %08x %08x %08x %08x %08x %08x %08x %08x %08x",
-                    i, t.i1, t.i2, t.i3, t.flags, b3GetHeightFieldMaterial(hf, i),
+                    i, t.i1, t.i2, t.i3, hf.flags[i] & 0xff, b3GetHeightFieldMaterial(hf, i),
                     bits(t.vertices[0].x), bits(t.vertices[0].y), bits(t.vertices[0].z),
                     bits(t.vertices[1].x), bits(t.vertices[1].y), bits(t.vertices[1].z),
                     bits(t.vertices[2].x), bits(t.vertices[2].y), bits(t.vertices[2].z)));

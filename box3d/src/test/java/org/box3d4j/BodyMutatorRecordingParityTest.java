@@ -20,7 +20,7 @@ import static org.box3d4j.B3.b3Body_SetGravityScale;
 import static org.box3d4j.B3.b3Body_SetLinearDamping;
 import static org.box3d4j.B3.b3Body_SetLinearVelocity;
 import static org.box3d4j.B3.b3Body_SetMassData;
-import static org.box3d4j.B3.b3Body_SetMotionLocks;
+import static org.box3d4j.B3.b3Body_SetFixedRotation;
 import static org.box3d4j.B3.b3Body_SetName;
 import static org.box3d4j.B3.b3Body_SetSleepThreshold;
 import static org.box3d4j.B3.b3Body_SetTargetTransform;
@@ -118,10 +118,7 @@ final class BodyMutatorRecordingParityTest {
         b3Body_Disable(body);
         b3Body_Enable(body);
 
-        b3MotionLocks locks = new b3MotionLocks();
-        locks.linearZ = true;
-        locks.angularY = true;
-        b3Body_SetMotionLocks(body, locks);
+        b3Body_SetFixedRotation(body, true);
         b3Body_SetLinearVelocity(body, new b3Vec3(2.0f, -1.0f, 0.5f));
         b3Body_SetAngularVelocity(body, new b3Vec3(0.25f, -0.5f, 0.75f));
         b3Body_SetBullet(body, true);

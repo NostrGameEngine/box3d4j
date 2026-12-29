@@ -1,4 +1,4 @@
-// Generate with Box3D f36d061ba26998c87cb7dc593a4065aaa03fb7eb.
+// Generate with Box3D 804557e.
 // Compile with -ffp-contract=off and link the corresponding native library.
 #include "box3d/collision.h"
 #include "box3d/constants.h"
@@ -40,7 +40,7 @@ int main(void) {
             points[i] = (b3Point2D){{x,y}, -(float)i * (1.0f / 128.0f), i};
             writePoint(points[i]);
         }
-        int hullCount = b3Hull2D(points,count,hull);
+        int hullCount = b3Hull2D(points,count,hull,0);
         write32((uint32_t)hullCount);
         for(int i = 0; i < hullCount; i++) writePoint(hull[i]);
         int simplified = b3SimplifyHull2D(hull,hullCount,target);

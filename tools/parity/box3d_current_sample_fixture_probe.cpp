@@ -1,5 +1,6 @@
+#include "sample_lock.h"
 // SPDX-License-Identifier: MIT
-// Physics setup extracted from pinned f36d061 samples; renderer and timing UI omitted.
+// Physics setup extracted from pinned 804557e samples; renderer and timing UI omitted.
 #include "box3d/box3d.h"
 #include <cstdio>
 struct SampleContext { bool restart=false; };
@@ -1184,7 +1185,7 @@ struct ThinWallPushOut : Sample {
 		// Furniture is dragged into place, never dropped
 		b3World_SetGravity( m_worldId, b3Vec3_zero );
 
-		AddGroundBox( 20.0f );
+		b3BodyId groundId = AddGroundBox( 20.0f );
 
 		b3ShapeDef shapeDef = b3DefaultShapeDef();
 		b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -1204,12 +1205,12 @@ struct ThinWallPushOut : Sample {
 		bodyDef.enableSleep = false;
 
 		// A room planner slides items on the floor plane and yaws them to face a wall
-		bodyDef.motionLocks = { false, true, false, true, false, true };
 		m_moverId = b3CreateBody( m_worldId, &bodyDef );
 
 		b3BoxHull mover = b3MakeBoxHull( m_moverHalfExtent, m_moverHalfExtent, m_moverHalfExtent );
 		shapeDef.baseMaterial.friction = 0.0f;
 		b3CreateHullShape( m_moverId, &shapeDef, &mover.base );
+		SampleLock(groundId, m_moverId, false, false, true, true, b3MakeQuatFromAxisAngle(b3Vec3_axisX, -0.5f * B3_PI));
 	}
 
 

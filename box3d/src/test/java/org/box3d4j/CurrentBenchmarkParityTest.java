@@ -39,7 +39,7 @@ final class CurrentBenchmarkParityTest {
     private static void verify(int workers) throws Exception {
         ByteBuffer expected;
         try (InputStream input = CurrentBenchmarkParityTest.class
-                .getResourceAsStream("current-benchmarks-f36d061.bin")) {
+                .getResourceAsStream("current-benchmarks.bin")) {
             assertNotNull(input);
             expected = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

@@ -145,8 +145,8 @@ final class ShapeMutatorRecordingParityTest {
         b3Shape_SetCapsule(shape, new b3Capsule(new b3Vec3(0.1f, -0.5f, 0.0f),
                 new b3Vec3(0.9f, 0.25f, 0.4f), 0.2f));
         b3DestroyShape(sacrificial, true);
-        b3Shape_ApplyWind(capsuleShape, new b3Vec3(3.0f, -1.0f, 2.0f), 0.8f, 0.25f, 12.0f, true);
-        b3Shape_ApplyWind(shape, new b3Vec3(-2.0f, 4.0f, 0.5f), 0.65f, 0.4f, 9.0f, true);
+        b3Shape_ApplyWind(capsuleShape, new b3Vec3(3.0f, -1.0f, 2.0f), 0.8f, 0.25f, true);
+        b3Shape_ApplyWind(shape, new b3Vec3(-2.0f, 4.0f, 0.5f), 0.65f, 0.4f, true);
     }
 
     private static int bits(float value) {

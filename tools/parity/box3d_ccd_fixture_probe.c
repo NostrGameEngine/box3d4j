@@ -1,4 +1,4 @@
-// Generate against f36d061 with scalar C and -ffp-contract=off.
+// Generate against 804557e with scalar C and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include "physics_world.h"
 #include "body.h"
@@ -14,8 +14,8 @@ int main(void){w32(192);for(int sample=0;sample<192;sample++){
  b3WorldDef wd=b3DefaultWorldDef();wd.gravity=(b3Vec3){1.f,-10.f,-2.f};wd.enableSleep=false;
  b3WorldId world=b3CreateWorld(&wd);b3BodyDef groundDef=b3DefaultBodyDef();b3BodyId ground=b3CreateBody(world,&groundDef);
  b3ShapeDef sd=b3DefaultShapeDef();b3BoxHull floor=b3MakeBoxHull(20.f,.1f,20.f);b3CreateHullShape(ground,&sd,&floor.base);
- b3BodyDef bd=b3DefaultBodyDef();bd.type=b3_dynamicBody;bd.position=(b3Pos){0,2.f+.125f*(float)(sample%4),0};bd.rotation=b3MakeQuatFromAxisAngle(b3Vec3_axisZ,.0625f*(float)(sample%8));bd.linearVelocity=(b3Vec3){.125f*(float)(sample%5),-80.f,.25f};bd.angularVelocity=(b3Vec3){.125f,.25f,.375f};bd.safetyFactor=(sample%4==0)?0.f:(sample%4==1)?.5f:(sample%4==2)?100.f:1.f;bd.isBullet=(sample&4)!=0;bd.allowFastRotation=true;bd.motionLocks.linearX=(sample&8)!=0;bd.motionLocks.linearZ=(sample&16)!=0;
- w32((uint32_t)sample);wv(wd.gravity);wv((b3Vec3){bd.position.x,bd.position.y,bd.position.z});wq(bd.rotation);wv(bd.linearVelocity);wv(bd.angularVelocity);wf(bd.safetyFactor);w32(bd.isBullet);w32(bd.motionLocks.linearX);w32(bd.motionLocks.linearZ);int kind=sample%3;w32((uint32_t)kind);
+ b3BodyDef bd=b3DefaultBodyDef();bd.type=b3_dynamicBody;bd.position=(b3Pos){0,2.f+.125f*(float)(sample%4),0};bd.rotation=b3MakeQuatFromAxisAngle(b3Vec3_axisZ,.0625f*(float)(sample%8));bd.linearVelocity=(b3Vec3){.125f*(float)(sample%5),-80.f,.25f};bd.angularVelocity=(b3Vec3){.125f,.25f,.375f};bd.safetyFactor=(sample%4==0)?0.f:(sample%4==1)?.5f:(sample%4==2)?100.f:1.f;bd.isBullet=(sample&4)!=0;bd.allowFastRotation=true;bd.fixedRotation=(sample&8)!=0;
+ w32((uint32_t)sample);wv(wd.gravity);wv((b3Vec3){bd.position.x,bd.position.y,bd.position.z});wq(bd.rotation);wv(bd.linearVelocity);wv(bd.angularVelocity);wf(bd.safetyFactor);w32(bd.isBullet);w32(bd.fixedRotation);int kind=sample%3;w32((uint32_t)kind);
  b3BodyId body=b3CreateBody(world,&bd);
  if(kind==0){b3Sphere shape={{-.5f,0,.25f},.25f};b3CreateSphereShape(body,&sd,&shape);}
  else if(kind==1){b3Capsule shape={{-.5f,-.5f,.25f},{-.5f,.5f,.25f},.25f};b3CreateCapsuleShape(body,&sd,&shape);}

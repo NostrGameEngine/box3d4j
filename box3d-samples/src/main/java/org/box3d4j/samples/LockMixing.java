@@ -9,6 +9,7 @@ import static org.box3d4j.B3.b3DefaultWorldDef;
 import static org.box3d4j.B3.b3MakeBoxHull;
 import static org.box3d4j.B3.b3_dynamicBody;
 
+import org.box3d4j.B3;
 import org.box3d4j.b3BodyDef;
 import org.box3d4j.b3BodyId;
 import org.box3d4j.b3BoxHull;
@@ -34,7 +35,7 @@ public final class LockMixing {
             debugHooks.applyTo(worldDef);
         }
         b3WorldId world = b3CreateWorld(worldDef);
-        addGround(world, 20.0f);
+        b3BodyId ground = SampleGround.create(world, 20.0f);
         b3BoxHull cube = b3MakeBoxHull(1.0f, 1.0f, 1.0f);
         b3ShapeDef shapeDef = b3DefaultShapeDef();
 
@@ -48,30 +49,22 @@ public final class LockMixing {
         bodyDef.type = b3_dynamicBody;
         bodyDef.name = "angular xz";
         bodyDef.position = new b3Pos(2.0f, 2.0f, 0.0f);
-        bodyDef.motionLocks.angularX = true;
-        bodyDef.motionLocks.angularZ = true;
-        createBox(world, bodyDef, shapeDef, cube);
+        SampleMotionLock.spinY(ground, createBox(world, bodyDef, shapeDef, cube), false);
 
         bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
         bodyDef.name = "linear xyz";
         bodyDef.position = new b3Pos(-2.0f, 2.0f, 0.0f);
-        bodyDef.motionLocks.linearX = true;
-        bodyDef.motionLocks.linearY = true;
-        bodyDef.motionLocks.linearZ = true;
-        createBox(world, bodyDef, shapeDef, cube);
+        b3BodyId linear = createBox(world, bodyDef, shapeDef, cube);
+        SampleMotionLock.create(ground, linear, true, true, true, false, B3.b3Quat_identity);
 
         bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
         bodyDef.name = "full";
         bodyDef.position = new b3Pos(0.0f, 1.0f, 2.0f);
-        bodyDef.motionLocks.linearX = true;
-        bodyDef.motionLocks.linearY = true;
-        bodyDef.motionLocks.linearZ = true;
-        bodyDef.motionLocks.angularX = true;
-        bodyDef.motionLocks.angularY = true;
-        bodyDef.motionLocks.angularZ = true;
-        createBox(world, bodyDef, shapeDef, cube);
+        bodyDef.fixedRotation = true;
+        b3BodyId full = createBox(world, bodyDef, shapeDef, cube);
+        SampleMotionLock.create(ground, full, true, true, true, false, B3.b3Quat_identity);
 
         bodyDef = b3DefaultBodyDef();
         bodyDef.name = "static";
@@ -94,13 +87,5 @@ public final class LockMixing {
         b3BodyId body = b3CreateBody(world, bodyDef);
         b3CreateHullShape(body, shapeDef, cube.base);
         return body;
-    }
-
-    private static void addGround(b3WorldId world, float extent) {
-        b3BodyDef bodyDef = b3DefaultBodyDef();
-        bodyDef.name = "ground";
-        bodyDef.position = new b3Pos(0.0f, -1.0f, 0.0f);
-        b3BodyId ground = b3CreateBody(world, bodyDef);
-        b3CreateHullShape(ground, b3DefaultShapeDef(), b3MakeBoxHull(extent, 1.0f, extent).base);
     }
 }

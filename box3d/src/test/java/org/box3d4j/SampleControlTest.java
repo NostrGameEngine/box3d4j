@@ -166,10 +166,10 @@ final class SampleControlTest {
             scene.step();
         }
         try (SampleScene scene = MotionLocksSample.createScene()) {
-            assertJoint(scene, b3_distanceJoint, 7);
+            assertJoint(scene, b3_distanceJoint, 5);
             assertEquals(4, b3World_GetCounters(scene.worldId()).jointCount);
             scene.controls().get(0).activate();
-            scene.controls().get(6).activate();
+            scene.controls().get(4).activate();
             scene.step();
         }
         try (SampleScene scene = Driving.createScene()) {

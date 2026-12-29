@@ -12,7 +12,7 @@ import static org.box3d4j.B3.b3Body_IsContactRecyclingEnabled;
 import static org.box3d4j.B3.b3Body_IsSleepEnabled;
 import static org.box3d4j.B3.b3Body_IsValid;
 import static org.box3d4j.B3.b3Body_SetBullet;
-import static org.box3d4j.B3.b3Body_SetMotionLocks;
+import static org.box3d4j.B3.b3Body_SetFixedRotation;
 import static org.box3d4j.B3.b3Contact_IsValid;
 import static org.box3d4j.B3.b3CreateBody;
 import static org.box3d4j.B3.b3CreateCompound;
@@ -582,9 +582,7 @@ final class WorldUpstreamRegressionTest {
             assertFalse(b3Body_IsBullet(enabled));
             b3Body_SetBullet(enabled, true);
             assertTrue(b3Body_IsBullet(enabled));
-            b3MotionLocks locks = new b3MotionLocks();
-            locks.linearX = true;
-            b3Body_SetMotionLocks(enabled, locks);
+            b3Body_SetFixedRotation(enabled, true);
             assertTrue(b3Body_IsBullet(enabled));
 
             bodyDef = b3DefaultBodyDef();
@@ -594,9 +592,7 @@ final class WorldUpstreamRegressionTest {
             assertTrue(b3Body_IsBullet(disabled));
             b3Body_SetBullet(disabled, false);
             assertFalse(b3Body_IsBullet(disabled));
-            locks = new b3MotionLocks();
-            locks.linearX = true;
-            b3Body_SetMotionLocks(disabled, locks);
+            b3Body_SetFixedRotation(disabled, true);
             assertFalse(b3Body_IsBullet(disabled));
         } finally {
             b3DestroyWorld(world);

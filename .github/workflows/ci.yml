@@ -57,10 +57,8 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
       - run: clang --version
-      - name: Check the newer Box3D reference traces
-        run: |
-          git -C vendor/box3d fetch --depth=1 origin 804557eb957ae77454c33f09b34a23bd4ffb0708
-          python3 tools/parity/audit_upstream.py --check-api --check-fixture
+      - name: Check the Box3D reference traces
+        run: python3 tools/parity/audit_upstream.py --check-api --check-fixture
       - run: ./gradlew --no-daemon parityTest
 
   debugger-tests:

@@ -15,7 +15,7 @@ final class PairedTreeFormatTest {
     @Test
     void nativeInsertionRotationsAndDenseRebuildMatchFor48Trees() throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("paired-tree-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("paired-tree.bin")) {
             assertNotNull(input);
             fixture = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

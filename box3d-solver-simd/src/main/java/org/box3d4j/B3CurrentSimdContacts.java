@@ -58,10 +58,6 @@ final class B3CurrentSimdContacts {
     private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
     private static final ThreadLocal<Pool> COLORS = ThreadLocal.withInitial(Pool::new);
 
-    static boolean owns(Object prepared) {
-        return prepared instanceof Prepared;
-    }
-
     static void beginStep() {
         COLORS.get().cursor = 0;
     }
@@ -244,40 +240,37 @@ final class B3CurrentSimdContacts {
         FloatVector nx = FloatVector.fromArray(SPECIES, p.normal.x, manifoldStart);
         FloatVector ny = FloatVector.fromArray(SPECIES, p.normal.y, manifoldStart);
         FloatVector nz = FloatVector.fromArray(SPECIES, p.normal.z, manifoldStart);
-        if (p.current) {
-            FloatVector aX = dqAy.mul(nz).sub(dqAz.mul(ny));
-            FloatVector aY = dqAz.mul(nx).sub(dqAx.mul(nz));
-            FloatVector aZ = dqAx.mul(ny).sub(dqAy.mul(nx));
-            aX = aX.add(aX);
-            aY = aY.add(aY);
-            aZ = aZ.add(aZ);
-            FloatVector naX = nx.sub(dqAs.mul(aX)).add(dqAy.mul(aZ).sub(dqAz.mul(aY)));
-            FloatVector naY = ny.sub(dqAs.mul(aY)).add(dqAz.mul(aX).sub(dqAx.mul(aZ)));
-            FloatVector naZ = nz.sub(dqAs.mul(aZ)).add(dqAx.mul(aY).sub(dqAy.mul(aX)));
-            FloatVector bX = dqBy.mul(nz).sub(dqBz.mul(ny));
-            FloatVector bY = dqBz.mul(nx).sub(dqBx.mul(nz));
-            FloatVector bZ = dqBx.mul(ny).sub(dqBy.mul(nx));
-            bX = bX.add(bX);
-            bY = bY.add(bY);
-            bZ = bZ.add(bZ);
-            FloatVector nbX = nx.sub(dqBs.mul(bX)).add(dqBy.mul(bZ).sub(dqBz.mul(bY)));
-            FloatVector nbY = ny.sub(dqBs.mul(bY)).add(dqBz.mul(bX).sub(dqBx.mul(bZ)));
-            FloatVector nbZ = nz.sub(dqBs.mul(bZ)).add(dqBx.mul(bY).sub(dqBy.mul(bX)));
-            FloatVector normalSeparation = nx.mul(dpX).add(ny.mul(dpY)).add(nz.mul(dpZ));
-            int count = p.maxPointCount[manifoldStart] & 0xff;
-            for (int i = 0; i < count; ++i) {
-                PointSoa point = p.points[i];
-                FloatVector a = naX.mul(FloatVector.fromArray(SPECIES, point.rA.x, manifoldStart))
-                        .add(naY.mul(FloatVector.fromArray(SPECIES, point.rA.y, manifoldStart)))
-                        .add(naZ.mul(FloatVector.fromArray(SPECIES, point.rA.z, manifoldStart)));
-                FloatVector b = nbX.mul(FloatVector.fromArray(SPECIES, point.rB.x, manifoldStart))
-                        .add(nbY.mul(FloatVector.fromArray(SPECIES, point.rB.y, manifoldStart)))
-                        .add(nbZ.mul(FloatVector.fromArray(SPECIES, point.rB.z, manifoldStart)));
-                normalSeparation.add(b.sub(a))
-                        .add(FloatVector.fromArray(SPECIES, point.baseSeparation, manifoldStart))
-                        .intoArray(s.separation, i * WIDTH);
-            }
-            return;
+        FloatVector aX = dqAy.mul(nz).sub(dqAz.mul(ny));
+        FloatVector aY = dqAz.mul(nx).sub(dqAx.mul(nz));
+        FloatVector aZ = dqAx.mul(ny).sub(dqAy.mul(nx));
+        aX = aX.add(aX);
+        aY = aY.add(aY);
+        aZ = aZ.add(aZ);
+        FloatVector naX = nx.sub(dqAs.mul(aX)).add(dqAy.mul(aZ).sub(dqAz.mul(aY)));
+        FloatVector naY = ny.sub(dqAs.mul(aY)).add(dqAz.mul(aX).sub(dqAx.mul(aZ)));
+        FloatVector naZ = nz.sub(dqAs.mul(aZ)).add(dqAx.mul(aY).sub(dqAy.mul(aX)));
+        FloatVector bX = dqBy.mul(nz).sub(dqBz.mul(ny));
+        FloatVector bY = dqBz.mul(nx).sub(dqBx.mul(nz));
+        FloatVector bZ = dqBx.mul(ny).sub(dqBy.mul(nx));
+        bX = bX.add(bX);
+        bY = bY.add(bY);
+        bZ = bZ.add(bZ);
+        FloatVector nbX = nx.sub(dqBs.mul(bX)).add(dqBy.mul(bZ).sub(dqBz.mul(bY)));
+        FloatVector nbY = ny.sub(dqBs.mul(bY)).add(dqBz.mul(bX).sub(dqBx.mul(bZ)));
+        FloatVector nbZ = nz.sub(dqBs.mul(bZ)).add(dqBx.mul(bY).sub(dqBy.mul(bX)));
+        FloatVector normalSeparation = nx.mul(dpX).add(ny.mul(dpY)).add(nz.mul(dpZ));
+        int count = p.maxPointCount[manifoldStart] & 0xff;
+        for (int i = 0; i < count; ++i) {
+            PointSoa point = p.points[i];
+            FloatVector a = naX.mul(FloatVector.fromArray(SPECIES, point.rA.x, manifoldStart))
+                    .add(naY.mul(FloatVector.fromArray(SPECIES, point.rA.y, manifoldStart)))
+                    .add(naZ.mul(FloatVector.fromArray(SPECIES, point.rA.z, manifoldStart)));
+            FloatVector b = nbX.mul(FloatVector.fromArray(SPECIES, point.rB.x, manifoldStart))
+                    .add(nbY.mul(FloatVector.fromArray(SPECIES, point.rB.y, manifoldStart)))
+                    .add(nbZ.mul(FloatVector.fromArray(SPECIES, point.rB.z, manifoldStart)));
+            normalSeparation.add(b.sub(a))
+                    .add(FloatVector.fromArray(SPECIES, point.baseSeparation, manifoldStart))
+                    .intoArray(s.separation, i * WIDTH);
         }
     }
 
@@ -1400,7 +1393,6 @@ final class B3CurrentSimdContacts {
         B3WorldPort.SolverBodyStore bodyStore;
         boolean useBodyStore;
         boolean anyWide;
-        final boolean current = true;
         int[] indexA = new int[0];
         int[] indexB = new int[0];
         int[] manifoldStarts = new int[0];
@@ -1848,94 +1840,48 @@ final class B3CurrentSimdContacts {
         }
 
         private float quadratic(b3Matrix3 matrix, float x, float y, float z) {
-            float mx = current ? matrix.cx.x * x + (matrix.cx.y * y + matrix.cx.z * z)
-                    : matrix.cx.x * x + matrix.cy.x * y + matrix.cz.x * z;
-            float my = current ? matrix.cx.y * x + (matrix.cy.y * y + matrix.cy.z * z)
-                    : matrix.cx.y * x + matrix.cy.y * y + matrix.cz.y * z;
-            float mz = current ? matrix.cx.z * x + (matrix.cy.z * y + matrix.cz.z * z)
-                    : matrix.cx.z * x + matrix.cy.z * y + matrix.cz.z * z;
+            float mx = matrix.cx.x * x + (matrix.cx.y * y + matrix.cx.z * z);
+            float my = matrix.cx.y * x + (matrix.cy.y * y + matrix.cy.z * z);
+            float mz = matrix.cx.z * x + (matrix.cy.z * y + matrix.cz.z * z);
             return x * mx + y * my + z * mz;
         }
 
         private float bilinear(b3Matrix3 matrix, float x, float y, float z,
                 float u, float v, float w) {
-            float mx = current ? matrix.cx.x * u + (matrix.cx.y * v + matrix.cx.z * w)
-                    : matrix.cx.x * u + matrix.cy.x * v + matrix.cz.x * w;
-            float my = current ? matrix.cx.y * u + (matrix.cy.y * v + matrix.cy.z * w)
-                    : matrix.cx.y * u + matrix.cy.y * v + matrix.cz.y * w;
-            float mz = current ? matrix.cx.z * u + (matrix.cy.z * v + matrix.cz.z * w)
-                    : matrix.cx.z * u + matrix.cy.z * v + matrix.cz.z * w;
+            float mx = matrix.cx.x * u + (matrix.cx.y * v + matrix.cx.z * w);
+            float my = matrix.cx.y * u + (matrix.cy.y * v + matrix.cy.z * w);
+            float mz = matrix.cx.z * u + (matrix.cy.z * v + matrix.cz.z * w);
             return x * mx + y * my + z * mz;
         }
 
         private float quadraticSum(b3Matrix3 a, b3Matrix3 b, float x, float y, float z) {
-            if (current) {
-                float mx = (a.cx.x + b.cx.x) * x + ((a.cx.y + b.cx.y) * y + (a.cx.z + b.cx.z) * z);
-                float my = (a.cx.y + b.cx.y) * x + ((a.cy.y + b.cy.y) * y + (a.cy.z + b.cy.z) * z);
-                float mz = (a.cx.z + b.cx.z) * x + ((a.cy.z + b.cy.z) * y + (a.cz.z + b.cz.z) * z);
-                return x * mx + y * my + z * mz;
-            }
-            float mx = (a.cx.x + b.cx.x) * x + (a.cy.x + b.cy.x) * y + (a.cz.x + b.cz.x) * z;
-            float my = (a.cx.y + b.cx.y) * x + (a.cy.y + b.cy.y) * y + (a.cz.y + b.cz.y) * z;
-            float mz = (a.cx.z + b.cx.z) * x + (a.cy.z + b.cy.z) * y + (a.cz.z + b.cz.z) * z;
+            float mx = (a.cx.x + b.cx.x) * x + ((a.cx.y + b.cx.y) * y + (a.cx.z + b.cx.z) * z);
+            float my = (a.cx.y + b.cx.y) * x + ((a.cy.y + b.cy.y) * y + (a.cy.z + b.cy.z) * z);
+            float mz = (a.cx.z + b.cx.z) * x + ((a.cy.z + b.cy.z) * y + (a.cz.z + b.cz.z) * z);
             return x * mx + y * my + z * mz;
         }
 
         private void invertMatrixSum(Sym3Soa out, int index, b3Matrix3 a, b3Matrix3 b) {
-            if (current) {
-                float xx = a.cx.x + b.cx.x;
-                float xy = a.cx.y + b.cx.y;
-                float xz = a.cx.z + b.cx.z;
-                float yy = a.cy.y + b.cy.y;
-                float yz = a.cy.z + b.cy.z;
-                float zz = a.cz.z + b.cz.z;
-                float cxx = yy * zz - yz * yz;
-                float cxy = xz * yz - xy * zz;
-                float cxz = xy * yz - xz * yy;
-                float cyy = xx * zz - xz * xz;
-                float cyz = xy * xz - xx * yz;
-                float czz = xx * yy - xy * xy;
-                float det = xx * cxx + (xy * cxy + xz * cxz);
-                float inv = Math.abs(det) > 1000.0f * Float.MIN_NORMAL ? 1.0f / det : 0;
-                out.m00[index] = inv * cxx;
-                out.m01[index] = inv * cxy;
-                out.m02[index] = inv * cxz;
-                out.m11[index] = inv * cyy;
-                out.m12[index] = inv * cyz;
-                out.m22[index] = inv * czz;
-                return;
-            }
-            float x0 = a.cx.x + b.cx.x;
-            float x1 = a.cx.y + b.cx.y;
-            float x2 = a.cx.z + b.cx.z;
-            float y0 = a.cy.x + b.cy.x;
-            float y1 = a.cy.y + b.cy.y;
-            float y2 = a.cy.z + b.cy.z;
-            float z0 = a.cz.x + b.cz.x;
-            float z1 = a.cz.y + b.cz.y;
-            float z2 = a.cz.z + b.cz.z;
-            float c0x = y1 * z2 - y2 * z1;
-            float c0y = y2 * z0 - y0 * z2;
-            float c0z = y0 * z1 - y1 * z0;
-            float c1x = z1 * x2 - z2 * x1;
-            float c1y = z2 * x0 - z0 * x2;
-            float c1z = z0 * x1 - z1 * x0;
-            float c2x = x1 * y2 - x2 * y1;
-            float c2y = x2 * y0 - x0 * y2;
-            float c2z = x0 * y1 - x1 * y0;
-            float det = x0 * c0x + x1 * c0y + x2 * c0z;
-            if (Math.abs(det) > 1000.0f * Float.MIN_NORMAL) {
-                float invDet = 1.0f / det;
-                // b3InvertMatrix transposes the three scaled cofactor columns.
-                out.m00[index] = invDet * c0x;
-                out.m01[index] = invDet * c1x;
-                out.m02[index] = invDet * c2x;
-                out.m11[index] = invDet * c1y;
-                out.m12[index] = invDet * c2y;
-                out.m22[index] = invDet * c2z;
-            } else {
-                out.clear(index);
-            }
+            float xx = a.cx.x + b.cx.x;
+            float xy = a.cx.y + b.cx.y;
+            float xz = a.cx.z + b.cx.z;
+            float yy = a.cy.y + b.cy.y;
+            float yz = a.cy.z + b.cy.z;
+            float zz = a.cz.z + b.cz.z;
+            float cxx = yy * zz - yz * yz;
+            float cxy = xz * yz - xy * zz;
+            float cxz = xy * yz - xz * yy;
+            float cyy = xx * zz - xz * xz;
+            float cyz = xy * xz - xx * yz;
+            float czz = xx * yy - xy * xy;
+            float det = xx * cxx + (xy * cxy + xz * cxz);
+            float inv = Math.abs(det) > 1000.0f * Float.MIN_NORMAL ? 1.0f / det : 0;
+            out.m00[index] = inv * cxx;
+            out.m01[index] = inv * cxy;
+            out.m02[index] = inv * cxz;
+            out.m11[index] = inv * cyy;
+            out.m12[index] = inv * cyz;
+            out.m22[index] = inv * czz;
         }
     }
 

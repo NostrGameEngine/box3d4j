@@ -24,14 +24,12 @@ import org.junit.jupiter.api.Test;
 
 final class CurrentTriangleManifoldTest {
     @Test
-    void meshRestOffsetAppliesOnlyToTheNewTriangleOverload() {
+    void meshRestOffsetProducesShallowTriangleContacts() {
         b3Vec3 a = new b3Vec3(-3, -1.002f, -3);
         b3Vec3 b = new b3Vec3(0, -1.002f, 3);
         b3Vec3 c = new b3Vec3(3, -1.002f, -3);
         b3HullData hull = b3MakeCubeHull(1.0f).base;
         b3LocalManifold manifold = new b3LocalManifold(8);
-        b3CollideTriangleAndHull(manifold, 8, a, b, c, 0, hull, new b3SATCache(), false);
-        assertEquals(0, manifold.pointCount);
         b3CollideTriangleAndHull(manifold, 8, a, b, c, hull, new b3SATCache(), false);
         assertEquals(6, manifold.pointCount);
         assertEquals(1.002f - 1.0f, manifold.points[0].separation);
@@ -104,7 +102,7 @@ final class CurrentTriangleManifoldTest {
                 }
                 int[] capsuleBits = bits(capsuleResult);
                 b3LocalManifold hullResult = new b3LocalManifold(4);
-                b3CollideTriangleAndHull(hullResult, 4, triangle[0], triangle[1], triangle[2], flags,
+                b3CollideTriangleAndHull(hullResult, 4, triangle[0], triangle[1], triangle[2],
                         hulls[hull], sat, speculative);
                 assertArrayEquals(capsuleBits, bits(capsuleResult));
                 totalPoints += assertManifold(bytes, hullResult, sample, pass, "hull");
@@ -118,7 +116,7 @@ final class CurrentTriangleManifoldTest {
             }
         }
         assertFalse(bytes.hasRemaining());
-        assertEquals(10211, totalPoints);
+        assertEquals(9969, totalPoints);
     }
 
     private static int assertManifold(ByteBuffer bytes, b3LocalManifold manifold, int sample, int pass,
@@ -136,7 +134,7 @@ final class CurrentTriangleManifoldTest {
     }
 
     private static int[] bits(b3LocalManifold m) {
-        int[] result = new int[14 + 6 * m.pointCount];
+        int[] result = new int[9 + 6 * m.pointCount];
         result[0] = Float.floatToRawIntBits(m.normal.x);
         result[1] = Float.floatToRawIntBits(m.normal.y);
         result[2] = Float.floatToRawIntBits(m.normal.z);
@@ -145,15 +143,10 @@ final class CurrentTriangleManifoldTest {
         result[5] = Float.floatToRawIntBits(m.triangleNormal.z);
         result[6] = m.pointCount;
         result[7] = m.triangleIndex;
-        result[8] = m.i1;
-        result[9] = m.i2;
-        result[10] = m.i3;
-        result[11] = Float.floatToRawIntBits(m.squaredDistance);
-        result[12] = m.feature;
-        result[13] = m.triangleFlags;
+        result[8] = m.feature;
         for (int i = 0; i < m.pointCount; i++) {
             b3LocalManifoldPoint point = m.points[i];
-            int start = 14 + 6 * i;
+            int start = 9 + 6 * i;
             result[start] = Float.floatToRawIntBits(point.point.x);
             result[start + 1] = Float.floatToRawIntBits(point.point.y);
             result[start + 2] = Float.floatToRawIntBits(point.point.z);
@@ -166,7 +159,7 @@ final class CurrentTriangleManifoldTest {
 
     private static byte[] fixture() throws Exception {
         try (InputStream input = CurrentTriangleManifoldTest.class
-                .getResourceAsStream("triangle-manifold-f36d061.bin.gz")) {
+                .getResourceAsStream("triangle-manifold.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 return gzip.readAllBytes();

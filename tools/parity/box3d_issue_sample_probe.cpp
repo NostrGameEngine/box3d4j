@@ -156,8 +156,7 @@ static void SBoxMover()
 	b3HeightFieldData* height=b3CreateGrid(40,40,{.5f,1,.5f},false);b3CreateHeightFieldShape(terrain,&sd,height);
 	b3MeshData* grid=b3CreateGridMesh(40,40,.5f,1,true);bd=b3DefaultBodyDef();b3BodyId platform=b3CreateBody(w,&bd);
 	b3MeshData* box=b3CreatePlatformMesh({0,.5f,0},1,2,5);b3CreateMeshShape(platform,&sd,box,b3Vec3_one);
-	bd=b3DefaultBodyDef();bd.type=b3_dynamicBody;bd.position={0,3.5f,0};bd.motionLocks.angularX=true;
-	bd.motionLocks.angularY=true;bd.motionLocks.angularZ=true;bd.enableContactRecycling=false;b3BodyId mover=b3CreateBody(w,&bd);
+	bd=b3DefaultBodyDef();bd.type=b3_dynamicBody;bd.position={0,3.5f,0};bd.fixedRotation = true;bd.enableContactRecycling=false;b3BodyId mover=b3CreateBody(w,&bd);
 	b3BoxHull hull=b3MakeBoxHull(.25f,1,.25f);b3CreateHullShape(mover,&sd,&hull.base);
 	PrintWorld("issue-sbox-mover",w);Step2("issue-sbox-mover-step2",w);b3DestroyWorld(w);
 	b3DestroyMesh(box);b3DestroyHeightField(height);b3DestroyMesh(grid);
@@ -183,8 +182,7 @@ static void CapsuleMesh(const std::string& path)
 	b3BodyId ground=b3CreateBody(w,&bd);b3ShapeDef sd=b3DefaultShapeDef();b3BoxHull groundHull=b3MakeBoxHull(50,.1f,50);
 	b3CreateHullShape(ground,&sd,&groundHull.base);b3MeshData* building=LoadBuilding(path);bd=b3DefaultBodyDef();bd.position={0,.1f,0};
 	b3BodyId buildingBody=b3CreateBody(w,&bd);b3CreateMeshShape(buildingBody,&sd,building,b3Vec3_one);
-	bd=b3DefaultBodyDef();bd.type=b3_dynamicBody;bd.position={0,4,10};bd.motionLocks.angularX=true;bd.motionLocks.angularY=true;
-	bd.motionLocks.angularZ=true;bd.enableSleep=false;bd.enableContactRecycling=false;b3BodyId capsuleBody=b3CreateBody(w,&bd);
+	bd=b3DefaultBodyDef();bd.type=b3_dynamicBody;bd.position={0,4,10};bd.fixedRotation = true;bd.enableSleep=false;bd.enableContactRecycling=false;b3BodyId capsuleBody=b3CreateBody(w,&bd);
 	sd=b3DefaultShapeDef();sd.baseMaterial.friction=.3f;sd.baseMaterial.customColor=b3_colorMagenta;
 	b3Capsule capsule={{0,-.5f,0},{0,.5f,0},.3f};b3CreateCapsuleShape(capsuleBody,&sd,&capsule);
 	PrintWorld("issue-capsule-mesh",w);Step2("issue-capsule-mesh-step2",w);b3DestroyWorld(w);b3DestroyMesh(building);

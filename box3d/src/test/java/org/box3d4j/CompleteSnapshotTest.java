@@ -54,7 +54,7 @@ final class CompleteSnapshotTest {
 
     private void verify(int workers) throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("snapshots-complete-f36d061.bin.gz");
+        try (InputStream input = getClass().getResourceAsStream("snapshots-complete.bin.gz");
                 GZIPInputStream gzip = new GZIPInputStream(input)) {
             fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

@@ -40,8 +40,8 @@ final class RecordingFileParityTest {
         assertArrayEquals(nativeBytes, b3Recording_GetData(recording));
         assertEquals(0x42, nativeBytes[0] & 0xff);
         assertEquals(0x33, nativeBytes[1] & 0xff);
-        assertEquals(6, nativeBytes[4] & 0xff);
-        assertEquals(9, nativeBytes[6] & 0xff);
+        assertEquals(9, nativeBytes[4] & 0xff);
+        assertEquals(11, nativeBytes[6] & 0xff);
         assertTrue(b3SaveRecordingToFile(recording, javaFile.toString()));
         assertArrayEquals(nativeBytes, Files.readAllBytes(javaFile));
         assertEquals(run(executable, root, "read", nativeFile.toString()),

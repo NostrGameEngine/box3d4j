@@ -1,4 +1,4 @@
-// Generate against f36d061 with scalar C and -ffp-contract=off.
+// Generate against 804557e with scalar C and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include "physics_world.h"
 #include "body.h"
@@ -6,7 +6,8 @@
 #include <stdio.h>
 static void w32(uint32_t v){uint8_t b[4]={(uint8_t)v,(uint8_t)(v>>8),(uint8_t)(v>>16),(uint8_t)(v>>24)};fwrite(b,1,4,stdout);}
 static void wf(float v){union{float f;uint32_t u;}x={v};w32(x.u);}
-int main(void){b3WorldDef wd=b3DefaultWorldDef();wd.gravity=b3Vec3_zero;wd.enableSleep=false;b3WorldId world=b3CreateWorld(&wd);
+static void logMessage(const char* message){fprintf(stderr,"%s\n",message);}
+int main(void){b3SetLogFcn(logMessage);b3WorldDef wd=b3DefaultWorldDef();wd.gravity=b3Vec3_zero;wd.enableSleep=false;b3WorldId world=b3CreateWorld(&wd);
  b3BodyId bodies[3];b3BodyDef bd=b3DefaultBodyDef();b3ShapeDef sd=b3DefaultShapeDef();sd.filter.maskBits=0;
  for(int i=0;i<3;i++){bd.type=i;bodies[i]=b3CreateBody(world,&bd);b3BoxHull box=b3MakeBoxHull(1,1,1);b3CreateHullShape(bodies[i],&sd,&box.base);}
  b3Recording*rec=b3CreateRecording(64);b3World_StartRecording(world,rec);int start=b3Recording_GetSize(rec);

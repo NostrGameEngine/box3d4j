@@ -42,7 +42,7 @@ public final class IssueThinWallPushOut {
         }
         b3WorldId world = b3CreateWorld(def);
         b3World_SetGravity(world, b3Vec3_zero);
-        SampleGround.create(world, 20);
+        b3BodyId ground = SampleGround.create(world, 20);
         b3BodyDef body = b3DefaultBodyDef();
         body.name = "wall";
         body.position = new b3Pos(0, 1.5f, 0);
@@ -52,13 +52,11 @@ public final class IssueThinWallPushOut {
         body.type = b3_dynamicBody;
         body.position = new b3Pos(0.2f, 1.5f, 0);
         body.enableSleep = false;
-        body.motionLocks.linearY = true;
-        body.motionLocks.angularX = true;
-        body.motionLocks.angularZ = true;
         b3BodyId focus = b3CreateBody(world, body);
         b3ShapeDef shape = b3DefaultShapeDef();
         shape.baseMaterial.friction = 0;
         b3CreateHullShape(focus, shape, b3MakeCubeHull(0.5f).base);
+        SampleMotionLock.spinY(ground, focus, true);
         float[] startX = { 0.2f };
         Runnable reset = () -> {
             b3Body_SetTransform(focus, new b3Pos(startX[0], 1.5f, 0), b3Quat_identity);

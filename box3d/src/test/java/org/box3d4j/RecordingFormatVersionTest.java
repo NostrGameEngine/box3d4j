@@ -56,13 +56,13 @@ final class RecordingFormatVersionTest {
             b3DestroyRecording(rec);
         }
         ByteBuffer bytes = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-        assertEquals(6, bytes.getShort(4));
-        assertEquals(9, bytes.getShort(6));
-        assertEquals(11, bytes.getInt(52));
+        assertEquals(9, bytes.getShort(4));
+        assertEquals(11, bytes.getShort(6));
+        assertEquals(12, bytes.getInt(52));
         assertTrue(b3ValidateReplay(data, data.length, 1));
         int worldCount = b3GetWorldCount();
         float scale = b3GetLengthUnitsPerMeter();
-        for (int[] version : new int[][] { { 4, 3 }, { 6, 8 }, { 7, 0 } }) {
+        for (int[] version : new int[][] { { 4, 3 }, { 6, 8 }, { 6, 9 }, { 7, 0 } }) {
             byte[] old = data.clone();
             ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN)
                     .putShort(4, (short) version[0]).putShort(6, (short) version[1]);
@@ -70,7 +70,7 @@ final class RecordingFormatVersionTest {
             IllegalArgumentException invalid = assertThrows(IllegalArgumentException.class,
                     () -> b3ValidateReplay(old, old.length, 1));
             assertTrue(invalid.getMessage().contains(label));
-            assertTrue(invalid.getMessage().contains("6.9"));
+            assertTrue(invalid.getMessage().contains("9.11"));
             assertThrows(IllegalArgumentException.class, () -> b3CreatePlayer(old, old.length, 1));
             Path file = directory.resolve("recording-" + label + ".b3rec");
             Files.write(file, old);
@@ -78,13 +78,13 @@ final class RecordingFormatVersionTest {
             assertEquals(worldCount, b3GetWorldCount());
             assertEquals(scale, b3GetLengthUnitsPerMeter());
         }
-        for (int version : new int[] { 2, 10, 12 }) {
+        for (int version : new int[] { 2, 10, 11 }) {
             byte[] old = data.clone();
             ByteBuffer.wrap(old).order(ByteOrder.LITTLE_ENDIAN).putInt(52, version);
             IllegalArgumentException invalid = assertThrows(IllegalArgumentException.class,
                     () -> b3CreatePlayer(old, old.length, 1));
             assertTrue(invalid.getMessage().contains("snapshot format " + version));
-            assertTrue(invalid.getMessage().contains("11"));
+            assertTrue(invalid.getMessage().contains("12"));
             assertThrows(IllegalArgumentException.class, () -> b3ValidateReplay(old, old.length, 1));
             Path file = directory.resolve("snapshot-" + version + ".b3rec");
             Files.write(file, old);

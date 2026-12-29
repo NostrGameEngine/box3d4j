@@ -11,7 +11,7 @@ import static org.box3d4j.B3.b3Body_GetWorldInverseRotationalInertia;
 import static org.box3d4j.B3.b3Body_IsAwake;
 import static org.box3d4j.B3.b3Body_SetAwake;
 import static org.box3d4j.B3.b3Body_SetLinearVelocity;
-import static org.box3d4j.B3.b3Body_SetMotionLocks;
+import static org.box3d4j.B3.b3Body_SetFixedRotation;
 import static org.box3d4j.B3.b3Body_SetTransform;
 import static org.box3d4j.B3.b3Body_SetType;
 import static org.box3d4j.B3.b3CreateBody;
@@ -133,11 +133,9 @@ final class CurrentBodyLifecycleTest {
             b3BodyId id = b3CreateBody(world, body);
             b3CreateSphereShape(id, b3DefaultShapeDef(), new b3Sphere(b3Vec3_zero, 0.1f));
             step(world, 1);
-            assertEquals(64, B3WorldPort.getBodyFlagsForTest(id)[1] & 64);
-            b3MotionLocks locks = new b3MotionLocks();
-            locks.angularX = true;
-            b3Body_SetMotionLocks(id, locks);
-            assertEquals(64, B3WorldPort.getBodyFlagsForTest(id)[1] & 64);
+            assertEquals(2, B3WorldPort.getBodyFlagsForTest(id)[1] & 2);
+            b3Body_SetFixedRotation(id, true);
+            assertEquals(2, B3WorldPort.getBodyFlagsForTest(id)[1] & 2);
             step(world, 1);
         } finally {
             b3DestroyWorld(world);

@@ -37,7 +37,7 @@ final class GeometryBlobReadTest {
         b3HullData source = B3HullFormat.read(blob);
         assertTrue(b3IsValidHull(source));
         assertArrayEquals(blob, b3SerializeHull(b3CloneHull(source), false));
-        b3WorldId world = B3WorldPort.createWorldForCurrentReference(b3DefaultWorldDef());
+        b3WorldId world = B3.b3CreateWorld(b3DefaultWorldDef());
         try {
             b3BodyId body = b3CreateBody(world, b3DefaultBodyDef());
             b3HullData rejected = new b3HullData(source);
@@ -57,7 +57,7 @@ final class GeometryBlobReadTest {
 
     @Test
     void allNativeHullBlobsRoundTripWithFullWidthHashesAndDerivedData() throws Exception {
-        ByteBuffer fixture = fixture("hull-format-f36d061.bin");
+        ByteBuffer fixture = fixture("hull-format.bin");
         assertEquals(20, fixture.getInt());
         for (int i = 0; i < 20; i++) {
             fixture.getInt();
@@ -81,7 +81,7 @@ final class GeometryBlobReadTest {
 
     @Test
     void allNativeMeshBlobsRoundTripWithFullWidthHashesAndBvhTopology() throws Exception {
-        ByteBuffer fixture = fixture("mesh-format-f36d061.bin");
+        ByteBuffer fixture = fixture("mesh-format.bin");
         assertEquals(32, fixture.getInt());
         for (int i = 0; i < 32; i++) {
             fixture.position(fixture.position() + 12);
@@ -95,7 +95,7 @@ final class GeometryBlobReadTest {
 
     @Test
     void allNativeHeightFieldsRoundTripIncludingHolesAndWinding() throws Exception {
-        ByteBuffer fixture = fixture("height-field-format-f36d061.bin");
+        ByteBuffer fixture = fixture("height-field-format.bin");
         assertEquals(20, fixture.getInt());
         for (int i = 0; i < 20; i++) {
             fixture.getInt();

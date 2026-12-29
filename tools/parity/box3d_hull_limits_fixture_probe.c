@@ -1,4 +1,4 @@
-// Generate against f36d061. Coordinates are serialized so the Java test does not depend on libm setup.
+// Generate against 804557e. Coordinates are serialized so the Java test does not depend on libm setup.
 #include "box3d/box3d.h"
 #include <stdint.h>
 #include <stdio.h>

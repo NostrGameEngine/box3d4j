@@ -131,7 +131,6 @@ final class Recording911ParityTest {
 
     private static byte[] capture(int seed, int kind, b3DebugDraw draw) {
         b3WorldDef wd = B3.b3DefaultWorldDef();
-        wd.useCurrentRevision = true;
         b3WorldId world = B3.b3CreateWorld(wd);
         b3Recording rec = B3.b3CreateRecording(0);
         try {

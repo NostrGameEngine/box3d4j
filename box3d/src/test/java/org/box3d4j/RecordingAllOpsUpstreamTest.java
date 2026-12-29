@@ -12,17 +12,19 @@ import static org.box3d4j.B3.b3Body_Enable;
 import static org.box3d4j.B3.b3Body_EnableContactRecycling;
 import static org.box3d4j.B3.b3Body_EnableHitEvents;
 import static org.box3d4j.B3.b3Body_EnableSleep;
+import static org.box3d4j.B3.b3Body_GetLocalPoint;
+import static org.box3d4j.B3.b3Body_GetPosition;
 import static org.box3d4j.B3.b3Body_GetSafetyFactor;
 import static org.box3d4j.B3.b3Body_IsValid;
 import static org.box3d4j.B3.b3Body_SetAngularDamping;
 import static org.box3d4j.B3.b3Body_SetAngularVelocity;
 import static org.box3d4j.B3.b3Body_SetAwake;
 import static org.box3d4j.B3.b3Body_SetBullet;
+import static org.box3d4j.B3.b3Body_SetFixedRotation;
 import static org.box3d4j.B3.b3Body_SetGravityScale;
 import static org.box3d4j.B3.b3Body_SetLinearDamping;
 import static org.box3d4j.B3.b3Body_SetLinearVelocity;
 import static org.box3d4j.B3.b3Body_SetMassData;
-import static org.box3d4j.B3.b3Body_SetMotionLocks;
 import static org.box3d4j.B3.b3Body_SetName;
 import static org.box3d4j.B3.b3Body_SetSafetyFactor;
 import static org.box3d4j.B3.b3Body_SetSleepThreshold;
@@ -41,8 +43,11 @@ import static org.box3d4j.B3.b3CreateHeightFieldShape;
 import static org.box3d4j.B3.b3CreateHull;
 import static org.box3d4j.B3.b3CreateHullShape;
 import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateMotionLockJoint;
 import static org.box3d4j.B3.b3CreateMotorJoint;
+import static org.box3d4j.B3.b3CreateMoverJoint;
 import static org.box3d4j.B3.b3CreateParallelJoint;
+import static org.box3d4j.B3.b3CreatePogoJoint;
 import static org.box3d4j.B3.b3CreatePrismaticJoint;
 import static org.box3d4j.B3.b3CreateRecording;
 import static org.box3d4j.B3.b3CreateRevoluteJoint;
@@ -58,8 +63,11 @@ import static org.box3d4j.B3.b3DefaultDistanceJointDef;
 import static org.box3d4j.B3.b3DefaultExplosionDef;
 import static org.box3d4j.B3.b3DefaultFilter;
 import static org.box3d4j.B3.b3DefaultFilterJointDef;
+import static org.box3d4j.B3.b3DefaultMotionLockJointDef;
 import static org.box3d4j.B3.b3DefaultMotorJointDef;
+import static org.box3d4j.B3.b3DefaultMoverJointDef;
 import static org.box3d4j.B3.b3DefaultParallelJointDef;
+import static org.box3d4j.B3.b3DefaultPogoJointDef;
 import static org.box3d4j.B3.b3DefaultPrismaticJointDef;
 import static org.box3d4j.B3.b3DefaultQueryFilter;
 import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
@@ -99,6 +107,8 @@ import static org.box3d4j.B3.b3LoadRecordingFromFile;
 import static org.box3d4j.B3.b3MakeBoxHull;
 import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
 import static org.box3d4j.B3.b3Mat3_identity;
+import static org.box3d4j.B3.b3MotionLockJoint_EnableAngularLock;
+import static org.box3d4j.B3.b3MotionLockJoint_EnableLinearLock;
 import static org.box3d4j.B3.b3MotorJoint_SetAngularDampingRatio;
 import static org.box3d4j.B3.b3MotorJoint_SetAngularHertz;
 import static org.box3d4j.B3.b3MotorJoint_SetAngularVelocity;
@@ -109,9 +119,20 @@ import static org.box3d4j.B3.b3MotorJoint_SetMaxSpringForce;
 import static org.box3d4j.B3.b3MotorJoint_SetMaxSpringTorque;
 import static org.box3d4j.B3.b3MotorJoint_SetMaxVelocityForce;
 import static org.box3d4j.B3.b3MotorJoint_SetMaxVelocityTorque;
+import static org.box3d4j.B3.b3MoverJoint_SetLinearVelocity;
+import static org.box3d4j.B3.b3MoverJoint_SetMaxVelocityForce;
+import static org.box3d4j.B3.b3Normalize;
 import static org.box3d4j.B3.b3ParallelJoint_SetMaxTorque;
 import static org.box3d4j.B3.b3ParallelJoint_SetSpringDampingRatio;
 import static org.box3d4j.B3.b3ParallelJoint_SetSpringHertz;
+import static org.box3d4j.B3.b3PogoJoint_GetCurrentSpeed;
+import static org.box3d4j.B3.b3PogoJoint_GetImpulse;
+import static org.box3d4j.B3.b3PogoJoint_SetMaxCompressionForce;
+import static org.box3d4j.B3.b3PogoJoint_SetMaxTensionForce;
+import static org.box3d4j.B3.b3PogoJoint_SetNormal;
+import static org.box3d4j.B3.b3PogoJoint_SetRestLength;
+import static org.box3d4j.B3.b3PogoJoint_SetSpringDampingRatio;
+import static org.box3d4j.B3.b3PogoJoint_SetSpringHertz;
 import static org.box3d4j.B3.b3PrismaticJoint_EnableLimit;
 import static org.box3d4j.B3.b3PrismaticJoint_EnableMotor;
 import static org.box3d4j.B3.b3PrismaticJoint_EnableSpring;
@@ -138,11 +159,13 @@ import static org.box3d4j.B3.b3RevoluteJoint_EnableMotor;
 import static org.box3d4j.B3.b3RevoluteJoint_EnableSpring;
 import static org.box3d4j.B3.b3RevoluteJoint_SetLimits;
 import static org.box3d4j.B3.b3RevoluteJoint_SetMaxMotorTorque;
+import static org.box3d4j.B3.b3RevoluteJoint_SetMaxSpringTorque;
 import static org.box3d4j.B3.b3RevoluteJoint_SetMotorSpeed;
 import static org.box3d4j.B3.b3RevoluteJoint_SetSpringDampingRatio;
 import static org.box3d4j.B3.b3RevoluteJoint_SetSpringHertz;
 import static org.box3d4j.B3.b3RevoluteJoint_SetTargetAngle;
 import static org.box3d4j.B3.b3SaveRecordingToFile;
+import static org.box3d4j.B3.b3Shape_ApplyBuoyancy;
 import static org.box3d4j.B3.b3Shape_ApplyWind;
 import static org.box3d4j.B3.b3Shape_EnableContactEvents;
 import static org.box3d4j.B3.b3Shape_EnableHitEvents;
@@ -385,8 +408,6 @@ final class RecordingAllOpsParityTest {
             b3Shape_EnableContactEvents(capsuleShape, true);
             b3Shape_EnableHitEvents(boxShape, true);
             b3Shape_EnablePreSolveEvents(boxShape, true);
-            b3Shape_ApplyWind(capsuleShape, new b3Vec3(1.0f, 0.0f, 0.0f),
-                    0.1f, 0.0f, 10.0f, true);
             b3Shape_SetSphere(sphereShape, new b3Sphere(new b3Vec3(), 0.45f));
             b3Shape_SetCapsule(capsuleShape,
                     new b3Capsule(new b3Vec3(0.0f, -0.3f, 0.0f),
@@ -410,9 +431,7 @@ final class RecordingAllOpsParityTest {
             b3Body_SetBullet(body, true);
             b3Body_EnableContactRecycling(body, false);
             b3Body_EnableHitEvents(body, true);
-            b3MotionLocks locks = new b3MotionLocks();
-            locks.angularZ = true;
-            b3Body_SetMotionLocks(body, locks);
+            b3Body_SetFixedRotation(body, true);
             b3MassData massData = new b3MassData();
             massData.mass = 2.0f;
             massData.center = new b3Vec3();
@@ -476,6 +495,7 @@ final class RecordingAllOpsParityTest {
             revoluteDef.base.bodyIdB = jointBodies[1];
             revoluteDef.base.localFrameA.p = new b3Vec3(1.0f, 0.0f, 0.0f);
             revoluteDef.base.localFrameB.p = new b3Vec3(-1.0f, 0.0f, 0.0f);
+            revoluteDef.maxSpringTorque = 20.0f;
             b3JointId revolute = b3CreateRevoluteJoint(world, revoluteDef);
             assertTrue(b3Joint_IsValid(revolute));
             b3RevoluteJoint_EnableLimit(revolute, true);
@@ -487,6 +507,7 @@ final class RecordingAllOpsParityTest {
             b3RevoluteJoint_SetSpringHertz(revolute, 2.0f);
             b3RevoluteJoint_SetSpringDampingRatio(revolute, 0.5f);
             b3RevoluteJoint_SetTargetAngle(revolute, 0.25f);
+            b3RevoluteJoint_SetMaxSpringTorque(revolute, 5.0f);
             b3Joint_SetLocalFrameA(revolute,
                     new b3Transform(new b3Vec3(1.0f, 0.0f, 0.0f), b3Quat_identity));
             b3Joint_SetLocalFrameB(revolute,
@@ -606,6 +627,55 @@ final class RecordingAllOpsParityTest {
             b3ParallelJoint_SetSpringHertz(parallel, 2.0f);
             b3ParallelJoint_SetSpringDampingRatio(parallel, 0.5f);
             b3ParallelJoint_SetMaxTorque(parallel, 20.0f);
+            b3MotionLockJointDef motionLockDef = b3DefaultMotionLockJointDef();
+            motionLockDef.base.bodyIdA = ground;
+            motionLockDef.base.bodyIdB = jointBodies[0];
+            motionLockDef.lockLinearZ = true;
+            motionLockDef.lockAngularXY = true;
+            b3JointId motionLockId = b3CreateMotionLockJoint(world, motionLockDef);
+            b3MotionLockJoint_EnableLinearLock(motionLockId, 0, true);
+            b3MotionLockJoint_EnableAngularLock(motionLockId, false);
+            b3MotionLockJoint_EnableAngularLock(motionLockId, true);
+
+            // Dynamic mover: a rotation locked capsule driven by a mover joint and held up by a pogo joint
+            b3BodyDef moverBodyDef = b3DefaultBodyDef();
+            moverBodyDef.type = b3_dynamicBody;
+            moverBodyDef.position = new b3Pos(-20.0f, 3.0f, 0.0f);
+            moverBodyDef.fixedRotation = true;
+            b3BodyId moverBodyId = b3CreateBody(world, moverBodyDef);
+            b3ShapeDef moverShapeDef = b3DefaultShapeDef();
+            moverShapeDef.density = 1.0f;
+            moverShapeDef.baseMaterial.friction = 0.0f;
+            b3Capsule moverCapsule = new b3Capsule(new b3Vec3(0.0f, -0.5f, 0.0f),
+                    new b3Vec3(0.0f, 0.5f, 0.0f), 0.3f);
+            b3CreateCapsuleShape(moverBodyId, moverShapeDef, moverCapsule);
+
+            b3MoverJointDef moverDef = b3DefaultMoverJointDef();
+            moverDef.base.bodyIdA = ground;
+            moverDef.base.bodyIdB = moverBodyId;
+            moverDef.base.collideConnected = true;
+            moverDef.linearVelocity = new b3Vec3(1.0f, 0.0f, 0.5f);
+            moverDef.maxForce = 0.5f;
+            b3JointId moverJointId = b3CreateMoverJoint(world, moverDef);
+
+            b3PogoJointDef pogoDef = b3DefaultPogoJointDef();
+            pogoDef.base.bodyIdA = ground;
+            pogoDef.base.bodyIdB = moverBodyId;
+            pogoDef.base.localFrameA.p = new b3Vec3(-20.0f, 1.0f, 0.0f);
+            pogoDef.base.localFrameB.p = moverCapsule.center1;
+            pogoDef.base.collideConnected = true;
+            pogoDef.restLength = 1.0f;
+            pogoDef.hertz = 5.0f;
+            pogoDef.dampingRatio = 0.8f;
+            pogoDef.maxCompressionForce = 1000.0f;
+            pogoDef.maxTensionForce = 1000.0f;
+            b3JointId pogoJointId = b3CreatePogoJoint(world, pogoDef);
+            b3PogoJoint_SetRestLength(pogoJointId, 0.9f);
+            b3PogoJoint_SetSpringHertz(pogoJointId, 4.0f);
+            b3PogoJoint_SetSpringDampingRatio(pogoJointId, 0.7f);
+            b3PogoJoint_SetNormal(pogoJointId, b3Normalize(new b3Vec3(0.2f, 1.0f, 0.0f)));
+            b3PogoJoint_SetMaxTensionForce(pogoJointId, 800.0f);
+            b3PogoJoint_SetMaxCompressionForce(pogoJointId, 900.0f);
 
             b3World_SetGravity(world, new b3Vec3(0.0f, -9.8f, 0.0f));
             b3World_EnableSleeping(world, true);
@@ -654,6 +724,20 @@ final class RecordingAllOpsParityTest {
                             new b3Vec3(2.0f, 0.0f, 0.0f), true);
                     b3Body_SetGravityScale(body, 1.0f);
                     b3Body_SetSafetyFactor(fastBody, .4f);
+                    b3MoverJoint_SetMaxVelocityForce(moverJointId, 60.0f);
+                    b3Shape_ApplyWind(capsuleShape, new b3Vec3(1, 0, 0), 0.1f, 0, true);
+                    b3Shape_ApplyBuoyancy(capsuleShape, new b3Vec3(0, 1, 0), new b3Pos(0, 100, 0), 2,
+                            new b3Vec3(0.5f, 0, 0), 1, 0.5f, true);
+                }
+                if (i >= 6) {
+                    pogoDef.impulse = b3PogoJoint_GetImpulse(pogoJointId);
+                    pogoDef.velocity = b3PogoJoint_GetCurrentSpeed(pogoJointId);
+                    pogoDef.base.localFrameA.p = b3Body_GetLocalPoint(ground,
+                            b3Body_GetPosition(moverBodyId));
+                    pogoDef.base.localFrameA.p.y = 1.0f;
+                    b3DestroyJoint(pogoJointId, false);
+                    pogoJointId = b3CreatePogoJoint(world, pogoDef);
+                    b3MoverJoint_SetLinearVelocity(moverJointId, new b3Vec3(-0.5f, 0, 1));
                 }
                 if (i == 3) {
                     b3World_OverlapAABB(world, queryAabb, queryFilter,

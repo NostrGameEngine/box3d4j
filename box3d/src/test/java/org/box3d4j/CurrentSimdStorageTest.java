@@ -23,7 +23,6 @@ final class CurrentSimdStorageTest {
             int maximum = 16;
             for (int i = 0; i < contacts.length; i++) {
                 B3WorldPort.ContactConstraint contact = new B3WorldPort.ContactConstraint();
-                contact.current = true;
                 contact.wide = true;
                 contact.directWide = true;
                 contact.meshContact = i >= 3;

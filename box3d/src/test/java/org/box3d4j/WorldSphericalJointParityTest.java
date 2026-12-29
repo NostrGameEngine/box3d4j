@@ -45,16 +45,16 @@ import org.junit.jupiter.api.Test;
 final class WorldSphericalJointParityTest {
     @Test
     void allConstraintBranchesMatchUpstream() throws Exception {
-        assertNear(probe(), exerciseConstraints(false));
+        assertNear(probe(), exerciseConstraints());
     }
 
     @Test
     void motorInJointFrameMatchesRevisedSphericalSolver() throws Exception {
         Path reference = Path.of("tools/parity/box3d_world_spherical_joint_804557e.txt");
-        assertNear(Files.readString(reference).trim(), exerciseConstraints(true));
+        assertNear(Files.readString(reference).trim(), exerciseConstraints());
     }
 
-    private static String exerciseConstraints(boolean motorInFrameA) {
+    private static String exerciseConstraints() {
         List<String> l = new ArrayList<>();
         b3SphericalJointDef d = b3DefaultSphericalJointDef();
         l.add(f("defaults %d %08x %08x %08x %d %d %d", d.enableSpring ? 1 : 0, B(d.hertz), B(d.dampingRatio),
@@ -100,7 +100,6 @@ final class WorldSphericalJointParityTest {
         d.dampingRatio = .7f;
         d.targetRotation = b3MakeQuatFromAxisAngle(b3Vec3_axisZ, .1f);
         d.enableMotor = true;
-        d.motorInFrameA = motorInFrameA;
         d.maxMotorTorque = 8;
         d.motorVelocity = new b3Vec3(.2f, -.3f, .4f);
         d.enableConeLimit = true;

@@ -29,7 +29,7 @@ final class HullCullingSampleBehaviorTest {
     void nativeFeatureStatesAndBoundsMatchForAllModes() throws Exception {
         ByteBuffer bytes;
         try (InputStream resource = getClass()
-                .getResourceAsStream("/org/box3d4j/hull-culling-f36d061.bin.gz");
+                .getResourceAsStream("/org/box3d4j/hull-culling.bin.gz");
                 GZIPInputStream gzip = new GZIPInputStream(resource)) {
             bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

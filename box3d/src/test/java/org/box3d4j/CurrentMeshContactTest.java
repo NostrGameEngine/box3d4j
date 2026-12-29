@@ -1,6 +1,5 @@
 package org.box3d4j;
 
-import static org.box3d4j.B3.B3_MAX_MESH_CONTACT_TRIANGLES;
 import static org.box3d4j.B3.b3Body_SetTransform;
 import static org.box3d4j.B3.b3Contact_GetData;
 import static org.box3d4j.B3.b3CreateBakedCompoundShape;
@@ -43,18 +42,9 @@ final class CurrentMeshContactTest {
         verify(4);
     }
 
-    @Test
-    void nativeTriangleLimitMatchesTheFullFixture() throws Exception {
-        verify(1, false);
-    }
-
     private void verify(int workers) throws Exception {
-        verify(workers, true);
-    }
-
-    private void verify(int workers, boolean dynamicContacts) throws Exception {
         ByteBuffer bytes;
-        try (InputStream input = getClass().getResourceAsStream("mesh-contact-f36d061.bin.gz")) {
+        try (InputStream input = getClass().getResourceAsStream("mesh-contact.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
@@ -65,7 +55,6 @@ final class CurrentMeshContactTest {
         int points = 0;
         int maximumCache = 0;
         int maximumNativeCache = 0;
-        int extendedContacts = 0;
         for (int sample = 0; sample < 96; sample++) {
             assertEquals(sample, bytes.getInt());
             int terrain = bytes.getInt();
@@ -78,12 +67,11 @@ final class CurrentMeshContactTest {
             int kind = bytes.getInt();
             float radius = bytes.getFloat();
             b3WorldDef definition = b3DefaultWorldDef();
-            definition.enableDynamicMeshContacts = dynamicContacts;
             definition.enableSleep = false;
             definition.enableContinuous = false;
             definition.gravity = new b3Vec3();
             definition.workerCount = workers;
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
+            b3WorldId world = B3.b3CreateWorld(definition);
             try {
                 b3SurfaceMaterial[] materials = new b3SurfaceMaterial[3];
                 for (int i = 0; i < 3; i++) {
@@ -151,21 +139,6 @@ final class CurrentMeshContactTest {
                         }
                         maximumCache = Math.max(maximumCache, state[9]);
                         maximumNativeCache = Math.max(maximumNativeCache, expectedState[9]);
-                        if (expectedState[9] == B3_MAX_MESH_CONTACT_TRIANGLES
-                                && state[9] > expectedState[9]) {
-                            // These native samples deliberately truncate the contact query. Java retains
-                            // the complete support surface, covered by DenseMeshSupportTest instead.
-                            extendedContacts++;
-                            int nativeManifolds = bytes.getInt();
-                            manifolds += nativeManifolds;
-                            for (int m = 0; m < nativeManifolds; m++) {
-                                bytes.position(bytes.position() + 10 * Integer.BYTES);
-                                int nativePoints = bytes.getInt();
-                                points += nativePoints;
-                                bytes.position(bytes.position() + 14 * Integer.BYTES * nativePoints);
-                            }
-                            continue;
-                        }
                         assertEquals(expectedState.length, state.length, context + " cache fields");
                         for (int field = 0; field < state.length; field++) {
                             if (field < 3 || field >= 9) {
@@ -210,16 +183,10 @@ final class CurrentMeshContactTest {
                 b3DestroyWorld(world);
             }
         }
-        assertEquals(2437, manifolds);
-        assertEquals(5444, points);
-        assertEquals(512, maximumNativeCache);
-        if (dynamicContacts) {
-            assertTrue(maximumCache > maximumNativeCache);
-            assertTrue(extendedContacts > 0, "Fixture must exercise native query truncation");
-        } else {
-            assertEquals(maximumNativeCache, maximumCache);
-            assertEquals(0, extendedContacts);
-        }
+        assertEquals(437, manifolds);
+        assertEquals(1176, points);
+        assertTrue(maximumNativeCache > 512);
+        assertEquals(maximumNativeCache, maximumCache);
         assertFalse(bytes.hasRemaining());
     }
 

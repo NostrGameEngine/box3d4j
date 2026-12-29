@@ -35,7 +35,7 @@ static void PrintHeightField(const char* label, const b3HeightFieldData* hf)
         if (materials[i >> 1] == B3_HEIGHT_FIELD_HOLE) continue;
         b3Triangle t = b3GetHeightFieldTriangle(hf, i);
         printf("tri %d %d %d %d %02x %u %08x %08x %08x %08x %08x %08x %08x %08x %08x\n",
-               i, t.i1, t.i2, t.i3, t.flags, b3GetHeightFieldMaterial(hf, i),
+               i, t.i1, t.i2, t.i3, flags[i], b3GetHeightFieldMaterial(hf, i),
                Bits(t.vertices[0].x), Bits(t.vertices[0].y), Bits(t.vertices[0].z),
                Bits(t.vertices[1].x), Bits(t.vertices[1].y), Bits(t.vertices[1].z),
                Bits(t.vertices[2].x), Bits(t.vertices[2].y), Bits(t.vertices[2].z));

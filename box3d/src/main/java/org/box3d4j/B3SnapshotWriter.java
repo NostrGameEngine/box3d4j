@@ -9,11 +9,6 @@ import java.util.Arrays;
 final class B3SnapshotWriter {
     private byte[] data = new byte[1024];
     private int size;
-    final boolean revised;
-
-    B3SnapshotWriter(boolean revised) {
-        this.revised = revised;
-    }
 
     int position() {
         return size;

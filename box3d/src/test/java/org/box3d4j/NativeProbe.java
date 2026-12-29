@@ -25,6 +25,11 @@ final class NativeProbe {
     static void compile(Path root, String source, Path executable) throws IOException, InterruptedException {
         List<String> command = compiler(root);
         command.addAll(engineObjects(root));
+        if ("box3d_all_ops_probe.c".equals(source)) {
+            Path shared = root.resolve("vendor/box3d/shared");
+            command.add("-I" + shared);
+            command.add(shared.resolve("wagon.c").toString());
+        }
         command.add(root.resolve("tools/parity").resolve(source).toString());
         command.add("-lm");
         command.add("-o");

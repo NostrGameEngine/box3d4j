@@ -42,7 +42,6 @@ final class StepFreeParityTest {
             bd.linearDamping = .25f;
             bd.angularDamping = .5f;
             bd.gravityScale = 1.5f;
-            bd.motionLocks.linearZ = true;
             Object ud = new Object();
             bd.userData = ud;
             b3BodyId b = b3CreateBody(w, bd);

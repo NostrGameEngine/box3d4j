@@ -16,7 +16,7 @@ final class NormalizationTest {
     void nativeLengthAndNormalizationMatchAcrossAllFloatExponentsAndTheSmallVectorBoundary()
             throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("normalization-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("normalization.bin")) {
             assertNotNull(input);
             fixture = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

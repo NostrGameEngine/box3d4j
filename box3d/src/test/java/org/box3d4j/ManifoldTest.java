@@ -133,7 +133,7 @@ final class ManifoldTest {
         b3SATCache cache = new b3SATCache();
         b3LocalManifold manifold = new b3LocalManifold(8);
         b3CollideHullAndTriangle(manifold, 8, box, v1, v2, v3, b3_allFlatEdges, cache);
-        // Native f36d061 preserves all six clipped points when capacity permits.
+        // Native 804557e preserves all six clipped points when capacity permits.
         assertEquals(6, manifold.pointCount);
         assertNotEquals(b3_invalidAxis, cache.type);
 

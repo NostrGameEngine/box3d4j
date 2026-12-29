@@ -3,7 +3,6 @@ package org.box3d4j;
 import static org.box3d4j.B3.b3Body_GetAngularVelocity;
 import static org.box3d4j.B3.b3Body_GetJointCount;
 import static org.box3d4j.B3.b3Body_GetLinearVelocity;
-import static org.box3d4j.B3.b3Body_GetMotionLocks;
 import static org.box3d4j.B3.b3Body_GetPosition;
 import static org.box3d4j.B3.b3Body_GetWorldInverseRotationalInertia;
 import static org.box3d4j.B3.b3Body_IsAwake;
@@ -118,21 +117,20 @@ final class UpstreamExtensionsTest {
     }
 
     @Test
-    void fixedRotationPreservesLinearLocksAndClearsAngularVelocity() {
+    void fixedRotationClearsAngularVelocityWithoutChangingDefinition() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
             b3BodyDef def = b3DefaultBodyDef();
             def.type = b3_dynamicBody;
             def.fixedRotation = true;
-            def.motionLocks.linearZ = true;
             def.angularVelocity.x = 2.0f;
             b3BodyId body = b3CreateBody(world, def);
             b3CreateSphereShape(body, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 1));
             assertTrue(b3Body_IsFixedRotation(body));
             assertEquals(0.0f, b3Body_GetAngularVelocity(body).x);
-            assertFalse(def.motionLocks.angularX);
+            assertEquals(2.0f, def.angularVelocity.x);
             b3Body_SetFixedRotation(body, false);
-            assertTrue(b3Body_GetMotionLocks(body).linearZ);
+            assertFalse(b3Body_IsFixedRotation(body));
             assertTrue(b3Body_GetWorldInverseRotationalInertia(body).cx.x > 0.0f);
             b3Body_SetAngularVelocity(body, new b3Vec3(3, 4, 5));
             b3Body_SetFixedRotation(body, true);
@@ -241,7 +239,6 @@ final class UpstreamExtensionsTest {
             def.base.bodyIdB = body;
             def.base.localFrameA.q = b3MakeQuatFromAxisAngle(b3Vec3_axisY, 0.5f * B3.B3_PI);
             def.enableMotor = true;
-            def.motorInFrameA = true;
             def.motorVelocity.x = 2;
             def.maxMotorTorque = 1;
             b3JointId joint = b3CreateSphericalJoint(world, def);
@@ -258,32 +255,29 @@ final class UpstreamExtensionsTest {
 
     @Test
     void replayPreservesTheContinuousCollisionTarget() {
-        for (boolean fullRadius : new boolean[] { false, true }) {
-            b3WorldDef wd = b3DefaultWorldDef();
-            wd.gravity = new b3Vec3();
-            wd.useFullTOIRadius = fullRadius;
-            b3WorldId world = b3CreateWorld(wd);
-            b3Recording recording = b3CreateRecording(64);
-            try {
-                b3World_StartRecording(world, recording);
-                b3BodyId wall = b3CreateBody(world, b3DefaultBodyDef());
-                b3CreateSphereShape(wall, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.5f));
-                b3BodyDef bd = b3DefaultBodyDef();
-                bd.type = b3_dynamicBody;
-                bd.position.x = -2;
-                bd.linearVelocity.x = 240;
-                b3BodyId body = b3CreateBody(world, bd);
-                b3CreateSphereShape(body, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.2f));
-                b3World_Step(world, STEP, 4);
-                b3World_StopRecording(world);
-                assertEquals(fullRadius ? -0.7f : -0.695f, b3Body_GetPosition(body).x, 1e-6f);
-                byte[] data = b3Recording_GetData(recording);
-                assertTrue(b3ValidateReplay(data, data.length, 1));
-                assertTrue(b3ValidateReplay(data, data.length, 4));
-            } finally {
-                b3DestroyWorld(world);
-                b3DestroyRecording(recording);
-            }
+        b3WorldDef wd = b3DefaultWorldDef();
+        wd.gravity = new b3Vec3();
+        b3WorldId world = b3CreateWorld(wd);
+        b3Recording recording = b3CreateRecording(64);
+        try {
+            b3World_StartRecording(world, recording);
+            b3BodyId wall = b3CreateBody(world, b3DefaultBodyDef());
+            b3CreateSphereShape(wall, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.5f));
+            b3BodyDef bd = b3DefaultBodyDef();
+            bd.type = b3_dynamicBody;
+            bd.position.x = -2;
+            bd.linearVelocity.x = 240;
+            b3BodyId body = b3CreateBody(world, bd);
+            b3CreateSphereShape(body, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.2f));
+            b3World_Step(world, STEP, 4);
+            b3World_StopRecording(world);
+            assertEquals(-0.7f, b3Body_GetPosition(body).x, 1e-6f);
+            byte[] data = b3Recording_GetData(recording);
+            assertTrue(b3ValidateReplay(data, data.length, 1));
+            assertTrue(b3ValidateReplay(data, data.length, 4));
+        } finally {
+            b3DestroyWorld(world);
+            b3DestroyRecording(recording);
         }
     }
 
@@ -383,7 +377,7 @@ final class UpstreamExtensionsTest {
     }
 
     @Test
-    void recordingRejectsNewJointStateBeforeMutatingTheWorld() {
+    void recordingPreservesMotionLockAndSphericalJoints() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         b3Recording recording = b3CreateRecording(64);
         try {
@@ -398,19 +392,16 @@ final class UpstreamExtensionsTest {
             assertFalse(b3MotionLockJoint_IsAngularLockEnabled(joint));
             assertThrows(IllegalArgumentException.class,
                     () -> b3MotionLockJoint_EnableLinearLock(joint, 3, true));
-            assertThrows(IllegalStateException.class, () -> b3World_StartRecording(world, recording));
+            b3World_StartRecording(world, recording);
             b3DestroyJoint(joint, true);
             b3SphericalJointDef sphere = b3DefaultSphericalJointDef();
             sphere.base = def.base;
-            sphere.motorInFrameA = true;
-            b3JointId spherical = b3CreateSphericalJoint(world, sphere);
-            assertThrows(IllegalStateException.class, () -> b3World_StartRecording(world, recording));
-            b3DestroyJoint(spherical, true);
-            b3World_StartRecording(world, recording);
-            assertThrows(IllegalStateException.class, () -> b3CreateSphericalJoint(world, sphere));
-            assertThrows(IllegalStateException.class, () -> b3CreateMotionLockJoint(world, def));
-            assertEquals(0, b3Body_GetJointCount(def.base.bodyIdB));
+            b3CreateSphericalJoint(world, sphere);
+            b3CreateMotionLockJoint(world, def);
+            assertEquals(2, b3Body_GetJointCount(def.base.bodyIdB));
             b3World_StopRecording(world);
+            byte[] data = b3Recording_GetData(recording);
+            assertTrue(b3ValidateReplay(data, data.length, 1));
         } finally {
             b3DestroyWorld(world);
             b3DestroyRecording(recording);

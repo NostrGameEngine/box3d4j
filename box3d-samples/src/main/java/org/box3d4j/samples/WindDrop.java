@@ -54,7 +54,6 @@ public final class WindDrop {
         b3BodyId body = b3CreateBody(world, bodyDef);
         b3ShapeId shape = b3CreateHullShape(body, shapeDef, box.base);
         SampleScene.StepHook afterStep = (float timeStep) -> b3Shape_ApplyWind(shape, b3Vec3_zero, 1.0f, 4.0f,
-                10.0f,
                 true);
         return new SampleScene("wind-drop", world, body, null, afterStep, java.util.List.of());
     }

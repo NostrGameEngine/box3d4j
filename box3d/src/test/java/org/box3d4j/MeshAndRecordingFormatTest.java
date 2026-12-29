@@ -11,7 +11,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.junit.jupiter.api.Test;
 
-final class RevisionCompatibilityTest {
+final class MeshAndRecordingFormatTest {
     @Test
     void meshQueriesHonorOutputCapacityAndLeaveUnusedEntriesAlone() {
         b3Mesh mesh = new b3Mesh(B3.b3CreateGridMesh(3, 3, 1, 1, true), new b3Vec3(1, 1, 1));
@@ -32,7 +32,7 @@ final class RevisionCompatibilityTest {
 
     @Test
     void inconsistentVertexRingOffsetsAreRejected() {
-        byte[] bytes = B3.b3CreateGridMesh(3, 3, 1, 1, true).toCurrentBytes();
+        byte[] bytes = B3.b3CreateGridMesh(3, 3, 1, 1, true).toBytes();
         ByteBuffer data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
         int rings = data.getInt(100);
         assertTrue(rings > 0);
@@ -52,9 +52,9 @@ final class RevisionCompatibilityTest {
         def.meshes = new b3CompoundMeshDef[] { child };
         def.meshCount = 1;
         b3CompoundData compound = B3.b3CreateCompound(def);
-        byte[] bytes = compound.toCurrentBytes();
+        byte[] bytes = B3CompoundFormat.write(compound);
         child.meshData.edgeAngles[0]++;
-        assertArrayEquals(bytes, compound.toCurrentBytes());
+        assertArrayEquals(bytes, B3CompoundFormat.write(compound));
         b3CompoundData decoded = B3.b3ConvertBytesToCompound(bytes, bytes.length);
         assertNotNull(decoded);
         assertNotNull(B3.b3GetMeshVertexFlags(decoded.meshes[0].meshData));
@@ -62,12 +62,11 @@ final class RevisionCompatibilityTest {
     }
 
     @Test
-    void currentAndBaselineCapturesCanReuseOneRecorder() {
+    void recorderCanBeReusedAndRejectsLegacyHeaders() {
         b3Recording recording = B3.b3CreateRecording(0);
         try {
-            for (boolean current : new boolean[] { true, false, true }) {
+            for (int capture = 0; capture < 3; capture++) {
                 b3WorldDef def = B3.b3DefaultWorldDef();
-                def.useCurrentRevision = current;
                 b3WorldId world = B3.b3CreateWorld(def);
                 try {
                     B3.b3World_StartRecording(world, recording);
@@ -75,12 +74,17 @@ final class RevisionCompatibilityTest {
                     B3.b3World_StopRecording(world);
                     byte[] data = B3.b3Recording_GetData(recording);
                     ByteBuffer header = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-                    assertEquals(current ? 9 : 6, header.getShort(4));
-                    assertEquals(current ? 11 : 9, header.getShort(6));
-                    assertEquals(current ? 12 : 11, header.getInt(52));
+                    assertEquals(9, header.getShort(4));
+                    assertEquals(11, header.getShort(6));
+                    assertEquals(12, header.getInt(52));
                     assertTrue(B3.b3ValidateReplay(data, data.length, 1));
-                    header.putInt(52, current ? 11 : 12);
-                    assertThrows(IllegalArgumentException.class, () -> B3.b3CreatePlayer(data, data.length, 1));
+                    header.putInt(52, 11);
+                    assertThrows(IllegalArgumentException.class,
+                            () -> B3.b3CreatePlayer(data, data.length, 1));
+                    header.putShort(4, (short) 6);
+                    header.putShort(6, (short) 9);
+                    assertThrows(IllegalArgumentException.class,
+                            () -> B3.b3CreatePlayer(data, data.length, 1));
                 } finally {
                     B3.b3DestroyWorld(world);
                 }

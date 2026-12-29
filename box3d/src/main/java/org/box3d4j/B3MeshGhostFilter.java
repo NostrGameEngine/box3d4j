@@ -93,7 +93,8 @@ final class B3MeshGhostFilter {
                 cache.separation = faceCache.separation;
                 cache.indexA = faceCache.indexA;
                 cache.indexB = faceCache.indexB;
-                cache.hit = faceCache.hit;
+                // The native face rebuild starts with an empty cache.
+                cache.hit = 0;
             }
             if (depth > 0) {
                 boundaryEdge(hull, (speculative ? 4 : 1) * B3_LINEAR_SLOP());

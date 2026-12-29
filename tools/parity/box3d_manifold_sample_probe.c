@@ -27,11 +27,10 @@ static void Print(const char* name, const b3LocalManifold* m,
 	b3SATCache zeroSat = {0};
 	if (simplex == NULL) simplex = &zeroSimplex;
 	if (sat == NULL) sat = &zeroSat;
-	printf("%s %d %08x %08x %08x %08x %08x %08x %d %08x %d %d %d %d %d %08x %d %d %d %d %d",
+	printf("%s %d %08x %08x %08x %08x %08x %08x %d %d %08x %d %d %d %d %d",
 		name, m->pointCount, Bits(m->normal.x), Bits(m->normal.y), Bits(m->normal.z),
 		Bits(m->triangleNormal.x), Bits(m->triangleNormal.y), Bits(m->triangleNormal.z),
-		m->feature, Bits(m->squaredDistance), m->triangleIndex, m->i1, m->i2, m->i3,
-		m->triangleFlags, Bits(sat->separation), sat->type, sat->indexA, sat->indexB,
+		m->feature, m->triangleIndex, Bits(sat->separation), sat->type, sat->indexA, sat->indexB,
 		sat->hit, simplex->count);
 	printf(" %08x", Bits(simplex->metric));
 	for (int i = 0; i < 4; ++i) printf(" %d %d", simplex->indexA[i], simplex->indexB[i]);
@@ -162,18 +161,18 @@ int main(void)
 	triangleToShape = b3InvMulWorldTransforms(transformB, transformA);
 	for (int i = 0; i < 3; ++i) localTriangle[i] = b3TransformPoint(triangleToShape, triangleHull[i]);
 	b3SATCache triangleHullCache = {0};
-	b3CollideTriangleAndHull(&manifold, 8, localTriangle[0], localTriangle[1], localTriangle[2], 0, &triangleBox.base, &triangleHullCache, true);
+	b3CollideTriangleAndHull(&manifold, 8, localTriangle[0], localTriangle[1], localTriangle[2], &triangleBox.base, &triangleHullCache, true);
 	Print("triangle-hull", &manifold, NULL, &triangleHullCache);
-	b3CollideTriangleAndHull(&manifold, 8, localTriangle[0], localTriangle[1], localTriangle[2], 0, &triangleBox.base, &triangleHullCache, true);
+	b3CollideTriangleAndHull(&manifold, 8, localTriangle[0], localTriangle[1], localTriangle[2], &triangleBox.base, &triangleHullCache, true);
 	Print("triangle-hull-cached", &manifold, NULL, &triangleHullCache);
 	triangleHullCache.type = b3_manualFaceAxisA;
-	b3CollideTriangleAndHull(&manifold, 8, localTriangle[0], localTriangle[1], localTriangle[2], 0, &triangleBox.base, &triangleHullCache, true);
+	b3CollideTriangleAndHull(&manifold, 8, localTriangle[0], localTriangle[1], localTriangle[2], &triangleBox.base, &triangleHullCache, true);
 	Print("triangle-hull-face-a", &manifold, NULL, &triangleHullCache);
 	triangleHullCache.type = b3_manualFaceAxisB;
-	b3CollideTriangleAndHull(&manifold, 8, localTriangle[0], localTriangle[1], localTriangle[2], 0, &triangleBox.base, &triangleHullCache, true);
+	b3CollideTriangleAndHull(&manifold, 8, localTriangle[0], localTriangle[1], localTriangle[2], &triangleBox.base, &triangleHullCache, true);
 	Print("triangle-hull-face-b", &manifold, NULL, &triangleHullCache);
 	triangleHullCache.type = b3_manualEdgePairAxis;
-	b3CollideTriangleAndHull(&manifold, 8, localTriangle[0], localTriangle[1], localTriangle[2], 0, &triangleBox.base, &triangleHullCache, true);
+	b3CollideTriangleAndHull(&manifold, 8, localTriangle[0], localTriangle[1], localTriangle[2], &triangleBox.base, &triangleHullCache, true);
 	Print("triangle-hull-edge", &manifold, NULL, &triangleHullCache);
 	return 0;
 }

@@ -34,7 +34,7 @@ final class HullFormatTest {
     @Test
     void currentNativeBlobsMatchForBoxesTransformsAndGenericHulls() throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("hull-format-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("hull-format.bin")) {
             assertNotNull(input);
             fixture = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
@@ -89,7 +89,7 @@ final class HullFormatTest {
     @Test
     void publicSoaViewsAndBoxCopiesPreserveNativePaddingAndOwnership() throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("hull-format-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("hull-format.bin")) {
             assertNotNull(input);
             fixture = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
@@ -147,7 +147,7 @@ final class HullFormatTest {
     @Test
     void complexHullFactoryMatchesNativeRandomSequenceTopologyAndBlob() throws Exception {
         ByteBuffer expected;
-        try (InputStream input = getClass().getResourceAsStream("complex-hull-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("complex-hull.bin")) {
             assertNotNull(input);
             expected = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
@@ -174,7 +174,7 @@ final class HullFormatTest {
     @Test
     void nativeTopologyLimitsAcceptThe256thHalfEdgeAndRejectLargerHulls() throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("hull-limits-f36d061.bin.gz");
+        try (InputStream input = getClass().getResourceAsStream("hull-limits.bin.gz");
                 java.util.zip.GZIPInputStream gzip = new java.util.zip.GZIPInputStream(input)) {
             fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

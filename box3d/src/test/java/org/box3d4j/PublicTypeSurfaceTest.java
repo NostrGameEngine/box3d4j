@@ -27,6 +27,8 @@ final class PublicTypeSurfaceTest {
 
     private static final Set<String> INT_ENUM_TYPES = Set.of(
             "b3BodyType", "b3DebugMaterial", "b3HexColor", "b3JointType", "b3MeshEdgeFlags",
+            "b3SeparatingFeature", "b3TriangleFeature",
+            "b3TaskType", "b3MeshVertexFlags", "b3MeshContactFlags", "b3Hull2DFlags",
             "b3RecQueryType", "b3ShapeType", "b3TOIState");
 
     @Test
@@ -44,7 +46,7 @@ final class PublicTypeSurfaceTest {
             }
         }
 
-        assertEquals(146, typedefs.size(), "unexpected public typedef inventory");
+        assertEquals(157, typedefs.size(), "unexpected public typedef inventory");
         assertEquals(INT_ENUM_TYPES, missingJavaTypes,
                 "only C enum type wrappers may be represented directly as Java int constants");
 

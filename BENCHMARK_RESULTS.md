@@ -1,5 +1,8 @@
 # Java versus C solver benchmark
 
+> These measurements describe earlier implementations. Rerun the
+> [benchmark harness](README.md#build-and-test) on the current checkout.
+
 ## December 2026 solver comparison
 
 Apple M2, macOS arm64, Temurin 26.0.1, Apple Clang 21 and the pinned

@@ -1,4 +1,4 @@
-// Generate with the pinned f36d061 release library and -ffp-contract=off.
+// Generate with the pinned 804557e release library and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include "recording.h"
 #include <stdint.h>

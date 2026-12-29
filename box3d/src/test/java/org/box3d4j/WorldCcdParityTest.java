@@ -39,43 +39,43 @@ import org.junit.jupiter.api.Test;
 final class WorldCcdParityTest {
     @Test
     void convexContinuousCollisionMatchesUpstream() throws Exception {
-        near(probe(), collisionTrace(false));
+        near(probe(), collisionTrace());
     }
 
     @Test
     void fullRadiusMatchesRevisedContinuousCollision() throws Exception {
         Path reference = Path.of("tools/parity/box3d_world_ccd_804557e.txt");
-        near(Files.readString(reference).trim(), collisionTrace(true));
+        near(Files.readString(reference).trim(), collisionTrace());
     }
 
-    private static String collisionTrace(boolean fullRadius) {
+    private static String collisionTrace() {
         List<String> l = new ArrayList<>();
-        b3WorldId w = createWorld(true, fullRadius);
+        b3WorldId w = createWorld(true);
         b3BodyId wall = S(w, b3_staticBody, 0, .5f, false, 0);
         b3BodyId fast = S(w, b3_dynamicBody, -2, .2f, false, 240);
         b3World_Step(w, 1f / 60, 4);
         P(l, "static", fast);
         b3DestroyWorld(w);
-        w = createWorld(false, fullRadius);
+        w = createWorld(false);
         wall = S(w, b3_staticBody, 0, .5f, false, 0);
         fast = S(w, b3_dynamicBody, -2, .2f, false, 240);
         b3World_Step(w, 1f / 60, 4);
         P(l, "disabled", fast);
         b3DestroyWorld(w);
-        w = createWorld(true, fullRadius);
+        w = createWorld(true);
         b3BodyId target = S(w, b3_dynamicBody, 0, .5f, false, 0);
         fast = S(w, b3_dynamicBody, -2, .2f, false, 240);
         b3World_Step(w, 1f / 60, 4);
         P(l, "nonbullet", fast);
         b3DestroyWorld(w);
-        w = createWorld(true, fullRadius);
+        w = createWorld(true);
         target = S(w, b3_dynamicBody, 0, .5f, false, 0);
         fast = S(w, b3_dynamicBody, -2, .2f, true, 240);
         b3World_Step(w, 1f / 60, 4);
         P(l, "bullet", fast);
         P(l, "target", target);
         b3DestroyWorld(w);
-        w = createWorld(true, fullRadius);
+        w = createWorld(true);
         target = S(w, b3_dynamicBody, 0, .5f, true, 0);
         fast = S(w, b3_dynamicBody, -2, .2f, true, 240);
         b3World_Step(w, 1f / 60, 4);
@@ -83,7 +83,7 @@ final class WorldCcdParityTest {
         b3DestroyWorld(w);
         b3MeshData mesh = b3CreateGridMesh(2, 2, 2, 1, true);
         try {
-            w = createWorld(true, fullRadius);
+            w = createWorld(true);
             b3BodyId ground = b3CreateBody(w, b3DefaultBodyDef());
             b3CreateMeshShape(ground, b3DefaultShapeDef(), mesh, new b3Vec3(1, 1, 1));
             fast = Y(w, 2);
@@ -95,7 +95,7 @@ final class WorldCcdParityTest {
         }
         b3HeightFieldData height = b3CreateGrid(3, 3, new b3Vec3(2, 1, 2), false);
         try {
-            w = createWorld(true, fullRadius);
+            w = createWorld(true);
             b3BodyId ground = b3CreateBody(w, b3DefaultBodyDef());
             b3CreateHeightFieldShape(ground, b3DefaultShapeDef(), height);
             fast = Y(w, 2);
@@ -113,7 +113,7 @@ final class WorldCcdParityTest {
         cd.hullCount = 1;
         b3CompoundData compound = b3CreateCompound(cd);
         try {
-            w = createWorld(true, fullRadius);
+            w = createWorld(true);
             b3BodyId ground = b3CreateBody(w, b3DefaultBodyDef());
             b3CreateCompoundShape(ground, b3DefaultShapeDef(), compound);
             fast = Y(w, 2);
@@ -123,7 +123,7 @@ final class WorldCcdParityTest {
         } finally {
             b3DestroyCompound(compound);
         }
-        w = createWorld(true, fullRadius);
+        w = createWorld(true);
         b3BodyId ground = b3CreateBody(w, b3DefaultBodyDef());
         b3ShapeDef sensorDef = b3DefaultShapeDef();
         sensorDef.isSensor = true;
@@ -143,12 +143,11 @@ final class WorldCcdParityTest {
         return String.join("\n", l);
     }
 
-    private static b3WorldId createWorld(boolean continuous, boolean fullRadius) {
+    private static b3WorldId createWorld(boolean continuous) {
         b3WorldDef d = b3DefaultWorldDef();
         d.gravity = new b3Vec3();
         d.enableSleep = false;
         d.enableContinuous = continuous;
-        d.useFullTOIRadius = fullRadius;
         return b3CreateWorld(d);
     }
 

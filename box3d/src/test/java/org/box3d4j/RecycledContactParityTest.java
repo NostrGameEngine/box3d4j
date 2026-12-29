@@ -20,7 +20,6 @@ final class RecycledContactParityTest {
         int row = 0;
         for (int kind = 0; kind < 9; ++kind) {
             b3WorldDef wd = B3.b3DefaultWorldDef();
-            wd.useCurrentRevision = true;
             wd.enableSleep = false;
             b3WorldId world = B3.b3CreateWorld(wd);
             try {

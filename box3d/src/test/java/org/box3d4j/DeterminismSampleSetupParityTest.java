@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Test;
  * Pinned native Box3D determinism oracle for the complete Falling Ragdolls run.
  */
 final class DeterminismSampleSetupParityTest {
-    private static final int EXPECTED_STEP_COUNT = 292;
-    private static final int EXPECTED_SLEEP_STEP = 291;
-    private static final int EXPECTED_HASH = 0xff4c605b;
+    private static final int EXPECTED_STEP_COUNT = 307;
+    private static final int EXPECTED_SLEEP_STEP = 306;
+    private static final int EXPECTED_HASH = 0xacfd7f3b;
 
     @Test
     void fallingRagdollsMatchesPinnedNativeRun() throws Exception {
@@ -45,9 +45,9 @@ final class DeterminismSampleSetupParityTest {
         FallingRagdolls.Result result = FallingRagdolls.runUntilSleep(1, 2400);
         List<String> nativeLines = List.of(runProbe().split("\\R"));
         assertEquals(nativeLines.subList(0, lines.size()), lines);
-        assertEquals("result 1 292 291 ff4c605b 0", nativeLines.get(lines.size()),
+        assertEquals("result 1 307 306 acfd7f3b 0", nativeLines.get(lines.size()),
                 "pinned upstream sleep step and transform hash changed");
-        assertEquals("true 292 291 ff4c605b 0", String.format(Locale.ROOT,
+        assertEquals("true 307 306 acfd7f3b 0", String.format(Locale.ROOT,
                 "%s %d %d %08x %d", result.done, result.stepCount, result.sleepStep,
                 result.hash, result.sample.awakeBodyCount));
     }

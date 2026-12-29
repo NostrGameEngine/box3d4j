@@ -17,7 +17,7 @@ final class CurrentSatBenchmarkTest {
     @Test
     void nativePlacementCachesAndAllQueryModesMatch() throws Exception {
         ByteBuffer bytes;
-        try (InputStream input = getClass().getResourceAsStream("sat-benchmark-f36d061.bin.gz")) {
+        try (InputStream input = getClass().getResourceAsStream("sat-benchmark.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);

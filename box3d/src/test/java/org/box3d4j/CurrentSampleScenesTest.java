@@ -51,7 +51,7 @@ final class CurrentSampleScenesTest {
     private static void verify(int workers) throws Exception {
         ByteBuffer bytes;
         try (InputStream input = CurrentSampleScenesTest.class
-                .getResourceAsStream("current-samples-f36d061.bin.gz")) {
+                .getResourceAsStream("current-samples.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);

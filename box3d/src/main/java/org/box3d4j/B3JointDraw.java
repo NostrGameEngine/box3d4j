@@ -42,7 +42,7 @@ import java.util.Locale;
 import org.box3d4j.B3WorldPort.BodySlot;
 
 /**
- * Diagnostic geometry for the four joint types introduced after Box3D f36d061.
+ * Diagnostic geometry for motion lock, mover, pogo and tire joints.
  */
 final class B3JointDraw {
     private B3JointDraw() {

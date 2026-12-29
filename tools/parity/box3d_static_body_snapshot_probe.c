@@ -18,8 +18,7 @@ int main(int argc,char**argv)
 	bodyDef.gravityScale=1.5f;
 	bodyDef.sleepThreshold=0.075f;
 	bodyDef.name="static-snapshot";
-	bodyDef.motionLocks.linearX=true;
-	bodyDef.motionLocks.angularZ=true;
+	bodyDef.fixedRotation = true;
 	bodyDef.isBullet=true;
 	bodyDef.allowFastRotation=true;
 	b3CreateBody(id,&bodyDef);

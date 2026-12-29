@@ -103,8 +103,7 @@ final class WorldPrismaticJointParityTest {
         b3World_Step(w, 1f / 60, 4);
         P(l, "combined", j, b);
         b3DestroyWorld(w);
-        JointReactionParity.check("prismatic", probe(), l, 14, 6,
-                WorldPrismaticJointParityTest::near);
+        near(probe(), String.join("\n", l));
     }
 
     private static void P(List<String> l, String n, b3JointId j, b3BodyId b) {

@@ -1,6 +1,5 @@
 package org.box3d4j;
 
-import static org.box3d4j.B3.B3_HASH_INIT;
 import static org.box3d4j.B3.B3_HEIGHT_FIELD_HOLE;
 import static org.box3d4j.B3.B3_HEIGHT_FIELD_VERSION;
 import static org.box3d4j.B3.B3_LINEAR_SLOP;
@@ -16,7 +15,6 @@ import static org.box3d4j.B3.b3ComputeCosSin;
 import static org.box3d4j.B3.b3Cross;
 import static org.box3d4j.B3.b3Dot;
 import static org.box3d4j.B3.b3GetLengthUnitsPerMeter;
-import static org.box3d4j.B3.b3Hash;
 import static org.box3d4j.B3.b3Hash64NonZero;
 import static org.box3d4j.B3.b3InvertTransform;
 import static org.box3d4j.B3.b3IsValidRay;
@@ -48,8 +46,6 @@ import static org.box3d4j.B3.b3_inverseConcaveEdge1;
 import static org.box3d4j.B3.b3_inverseConcaveEdge3;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
@@ -92,7 +88,8 @@ final class B3HeightFieldPort {
         hf.heightsOffset = align8(96);
         hf.materialOffset = hf.heightsOffset + align8(2 * heightCount);
         hf.flagsOffset = hf.materialOffset + align8(cellCount);
-        hf.byteCount = hf.flagsOffset + align8(triangleCount);
+        hf.vertexFlagOffset = hf.flagsOffset + align8(triangleCount);
+        hf.byteCount = hf.vertexFlagOffset + align8((heightCount + 7) / 8);
         hf.compressedHeights = new char[heightCount];
         hf.materialIndices = new byte[cellCount];
         hf.flags = new byte[triangleCount];
@@ -122,6 +119,7 @@ final class B3HeightFieldPort {
             heights[i] = hf.minHeight + hf.heightScale * hf.compressedHeights[i];
         }
         buildFlags(hf, heights);
+        hf.vertexFlags = B3MeshNeighbors.heightFlags(hf);
         hf.hash = computeHash(hf);
         return hf;
     }
@@ -837,43 +835,11 @@ final class B3HeightFieldPort {
 
     private static long computeHash(b3HeightFieldData hf) {
         byte[] data = serialize(hf, true);
-        if (hf.version == B3HeightFieldFormat.VERSION || hf.version == B3HeightFieldFormat.CURRENT) {
-            return b3Hash64NonZero(data, data.length);
-        }
-        int hash = b3Hash(B3_HASH_INIT, data, data.length);
-        return Integer.toUnsignedLong(hash != 0 ? hash : 1);
+        return b3Hash64NonZero(data, data.length);
     }
 
     static byte[] serialize(b3HeightFieldData hf, boolean clearHash) {
-        if (hf.version == B3HeightFieldFormat.VERSION || hf.version == B3HeightFieldFormat.CURRENT) {
-            return B3HeightFieldFormat.write(hf, clearHash);
-        }
-        ByteBuffer bytes = ByteBuffer.allocate(hf.byteCount).order(ByteOrder.LITTLE_ENDIAN);
-        bytes.putLong(0, hf.version);
-        bytes.putInt(8, hf.byteCount);
-        bytes.putInt(12, clearHash ? 0 : (int) hf.hash);
-        putVec(bytes, 16, hf.aabb.lowerBound);
-        putVec(bytes, 28, hf.aabb.upperBound);
-        bytes.putFloat(40, hf.minHeight);
-        bytes.putFloat(44, hf.maxHeight);
-        bytes.putFloat(48, hf.heightScale);
-        putVec(bytes, 52, hf.scale);
-        bytes.putInt(64, hf.columnCount);
-        bytes.putInt(68, hf.rowCount);
-        bytes.putInt(72, hf.heightsOffset);
-        bytes.putInt(76, hf.materialOffset);
-        bytes.putInt(80, hf.flagsOffset);
-        bytes.put(84, (byte) (hf.clockwise ? 1 : 0));
-        for (int i = 0; i < hf.compressedHeights.length; ++i) {
-            bytes.putChar(hf.heightsOffset + 2 * i, hf.compressedHeights[i]);
-        }
-        for (int i = 0; i < hf.materialIndices.length; ++i) {
-            bytes.put(hf.materialOffset + i, hf.materialIndices[i]);
-        }
-        for (int i = 0; i < hf.flags.length; ++i) {
-            bytes.put(hf.flagsOffset + i, hf.flags[i]);
-        }
-        return bytes.array();
+        return B3HeightFieldFormat.write(hf, clearHash);
     }
 
     static b3HeightFieldData convertFromBytes(byte[] raw) {
@@ -885,16 +851,6 @@ final class B3HeightFieldPort {
         } catch (IllegalArgumentException | IndexOutOfBoundsException malformed) {
             return null;
         }
-    }
-
-    private static b3Vec3 getVec(ByteBuffer bytes, int offset) {
-        return new b3Vec3(bytes.getFloat(offset), bytes.getFloat(offset + 4), bytes.getFloat(offset + 8));
-    }
-
-    private static void putVec(ByteBuffer bytes, int offset, b3Vec3 value) {
-        bytes.putFloat(offset, value.x);
-        bytes.putFloat(offset + 4, value.y);
-        bytes.putFloat(offset + 8, value.z);
     }
 
     private static int align8(int value) {

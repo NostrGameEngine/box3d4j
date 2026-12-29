@@ -30,13 +30,4 @@ public class b3CompoundData {
     public b3CompoundMesh[] meshes = new b3CompoundMesh[0];
     public b3CompoundSphere[] spheres = new b3CompoundSphere[0];
 
-    /**
-     * Serializes a Box3D 804557e compound, including the adjacency of embedded
-     * meshes when available. The in-memory tree remains usable.
-     *
-     * @return the self-contained compound bytes
-     */
-    public byte[] toCurrentBytes() {
-        return B3CompoundFormat.write(this, true);
-    }
 }

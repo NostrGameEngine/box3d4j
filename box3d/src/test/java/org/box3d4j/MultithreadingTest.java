@@ -80,61 +80,15 @@ final class MultithreadingTest {
             long serial = simulate(1, null, 1);
             long scheduled = simulate(3, scheduler, 1);
             assertEquals(serial, scheduled);
-            assertEquals(76, scheduler.enqueueCount.get());
-            assertEquals(76, scheduler.finishCount.get());
-            assertEquals(Set.of("self pairs", "rebuild tree", "solve[0]", "solve[1]", "solve[2]", "ccd"),
+            assertEquals(52, scheduler.enqueueCount.get());
+            assertEquals(52, scheduler.finishCount.get());
+            assertEquals(Set.of("pairs", "tree", "solve", "finalize"),
                     scheduler.taskNames);
             assertTrue(scheduler.threadNames.size() > 1, scheduler.threadNames.toString());
         } finally {
             executor.shutdownNow();
             assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS));
         }
-    }
-
-    @Test
-    void adaptiveWorkersRespectBlockThresholdsAndTheConfiguredLimit() {
-        assertEquals(1, B3WorldPort.computeSolverWorkerCount(0, 0, 0, 8));
-        assertEquals(1, B3WorldPort.computeSolverWorkerCount(1, 1, 1, 8));
-        assertEquals(2, B3WorldPort.computeSolverWorkerCount(1, 2, 1, 8));
-        assertEquals(2, B3WorldPort.computeSolverWorkerCount(4, 4, 1, 8));
-        assertEquals(3, B3WorldPort.computeSolverWorkerCount(4, 5, 1, 8));
-        assertEquals(4, B3WorldPort.computeSolverWorkerCount(32, 0, 0, 4));
-    }
-
-    @Test
-    void adaptiveWorkersLimitOnlySolverCallbacksAndPreserveState() throws Exception {
-        ExecutorService executor = Executors.newFixedThreadPool(4);
-        try {
-            TrackingScheduler scheduler = new TrackingScheduler(executor, 4);
-            b3WorldDef def = b3DefaultWorldDef();
-            def.enableAdaptiveSolverWorkers = true;
-            def.enableSleep = false;
-            def.setTaskScheduler(scheduler);
-            b3WorldId world = b3CreateWorld(def);
-            try {
-                populate(world);
-                for (int i = 0; i < 10; ++i) {
-                    b3World_Step(world, 1.0f / 60.0f, 2);
-                }
-                assertEquals(4, b3World_GetWorkerCount(world));
-                assertEquals(Set.of("self pairs", "rebuild tree", "solve[0]", "solve[1]", "solve[2]", "ccd"),
-                        scheduler.taskNames);
-                assertEquals(scheduler.enqueueCount.get(), scheduler.finishCount.get());
-                assertEquals(simulate(1, null, 2), B3WorldPort.getWorldStateHashForTest(world));
-            } finally {
-                b3DestroyWorld(world);
-            }
-        } finally {
-            executor.shutdown();
-            assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS));
-        }
-    }
-
-    @Test
-    void adaptiveWorkersPreserveColoredContactResults() {
-        long serial = simulateColoredContacts(1);
-        assertEquals(serial, simulateColoredContacts(4, true));
-        assertEquals(serial, simulateColoredContacts(8, true));
     }
 
     @Test
@@ -164,8 +118,8 @@ final class MultithreadingTest {
         TrackingScheduler scheduler = new TrackingScheduler(executor, 3);
         try {
             assertEquals(serial, simulateBullets(3, scheduler));
-            assertTrue(scheduler.taskNames.contains("ccd"), scheduler.taskNames.toString());
-            assertTrue(scheduler.taskNames.contains("bullets"), scheduler.taskNames.toString());
+            assertTrue(scheduler.taskNames.contains("finalize"), scheduler.taskNames.toString());
+            assertTrue(scheduler.taskNames.contains("continuous"), scheduler.taskNames.toString());
             assertEquals(scheduler.enqueueCount.get(), scheduler.finishCount.get());
         } finally {
             executor.shutdownNow();
@@ -209,9 +163,9 @@ final class MultithreadingTest {
 
             b3World_Step(world, 1.0f / 60.0f, 1);
             assertEquals(2, B3WorldPort.getIslandCountForTest(world));
-            assertEquals(5, scheduler.enqueueCount.get());
-            assertEquals(5, scheduler.finishCount.get());
-            assertEquals(Set.of("split", "solve[0]", "solve[1]", "solve[2]", "ccd"),
+            assertEquals(3, scheduler.enqueueCount.get());
+            assertEquals(3, scheduler.finishCount.get());
+            assertEquals(Set.of("split", "solve"),
                     scheduler.taskNames);
         } finally {
             b3DestroyWorld(world);
@@ -419,12 +373,7 @@ final class MultithreadingTest {
     }
 
     private static long simulateColoredContacts(int workerCount) {
-        return simulateColoredContacts(workerCount, false);
-    }
-
-    private static long simulateColoredContacts(int workerCount, boolean adaptive) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        worldDef.enableAdaptiveSolverWorkers = adaptive;
         worldDef.gravity = new b3Vec3();
         worldDef.enableSleep = false;
         worldDef.workerCount = workerCount;

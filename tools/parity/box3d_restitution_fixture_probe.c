@@ -1,4 +1,4 @@
-// Generate the full f36d061 restitution battery with observable state after every step.
+// Generate the full 804557e restitution battery with observable state after every step.
 // Compile with -DNDEBUG -ffp-contract=off and -I upstream/test.
 #include "box3d/box3d.h"
 #include "body.h"

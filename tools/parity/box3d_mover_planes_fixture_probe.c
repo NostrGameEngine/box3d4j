@@ -1,4 +1,4 @@
-// Generate against stable f36d061, excluding mover_02, with scalar C and -ffp-contract=off.
+// Generate against stable 804557e, excluding mover_02, with scalar C and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include "shape.h"
 #include "compound.h"
