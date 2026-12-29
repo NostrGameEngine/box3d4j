@@ -148,6 +148,11 @@ static void jointTrace(int kind)
     b3BodyId ground = b3CreateBody(world, &bd);
     bd.type = b3_dynamicBody;
     bd.position.y = kind == 1 ? 0.6f : 0.0f;
+    if (kind == 3)
+    {
+        bd.angularVelocity = (b3Vec3){1, -3, 5};
+        bd.linearVelocity = (b3Vec3){3, 1, 2};
+    }
     b3BodyId body = b3CreateBody(world, &bd);
     b3ShapeDef shape = b3DefaultShapeDef();
     b3Sphere sphere = {{0}, 0.5f};
@@ -179,6 +184,16 @@ static void jointTrace(int kind)
         def.velocity = 0.5f;
         joint = b3CreatePogoJoint(world, &def);
     }
+    else if (kind == 3)
+    {
+        b3MotionLockJointDef def = b3DefaultMotionLockJointDef();
+        def.base = base;
+        def.base.localFrameB.p.x = 0.05f;
+        def.lockLinearX = true;
+        def.lockLinearY = true;
+        def.lockAngularXY = true;
+        joint = b3CreateMotionLockJoint(world, &def);
+    }
     else
     {
         b3RevoluteJointDef def = b3DefaultRevoluteJointDef();
@@ -204,6 +219,11 @@ static void jointTrace(int kind)
                 b3PogoJoint_SetNormal(joint, (b3Vec3){0, 1, 0});
                 b3PogoJoint_SetRestLength(joint, 0.25f);
             }
+            else if (kind == 3)
+            {
+                b3MotionLockJoint_EnableLinearLock(joint, 2, true);
+                b3MotionLockJoint_EnableAngularLock(joint, false);
+            }
             else
             {
                 b3RevoluteJoint_SetMaxSpringTorque(joint, 0);
@@ -212,6 +232,11 @@ static void jointTrace(int kind)
         if (step == 5)
         {
             b3World_EnableWarmStarting(world, false);
+            if (kind == 3)
+            {
+                b3MotionLockJoint_EnableLinearLock(joint, 0, false);
+                b3MotionLockJoint_EnableLinearLock(joint, 1, false);
+            }
         }
         b3World_Step(world, 1.0f / 60, 4);
         printf("joint %d %d", kind, step);
@@ -247,7 +272,7 @@ int main(void)
             fluid(kind,sample);
         }
     }
-    for (int kind = 0; kind < 3; ++kind)
+    for (int kind = 0; kind < 4; ++kind)
     {
         jointTrace(kind);
     }

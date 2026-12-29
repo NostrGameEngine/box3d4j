@@ -2579,6 +2579,37 @@ final class B3WorldPort {
         return id;
     }
 
+    static synchronized b3JointId createMotionLockJoint(b3WorldId worldId, b3MotionLockJointDef def) {
+        if (def == null) {
+            throw new IllegalArgumentException("missing motion lock joint definition");
+        }
+        return createExtendedJoint(worldId, def.base, B3.b3_motionLockJoint, new B3MotionLockJoint(def));
+    }
+
+    private static B3MotionLockJoint requireMotionLockJoint(b3JointId id) {
+        JointSlot joint = requireJoint(id);
+        if (joint.type != B3.b3_motionLockJoint) {
+            throw new IllegalArgumentException("expected a motion lock joint");
+        }
+        return (B3MotionLockJoint) joint.extension;
+    }
+
+    static synchronized void enableLinearLock(b3JointId id, int axis, boolean flag) {
+        requireMotionLockJoint(id).enableLinear(axis, flag);
+    }
+
+    static synchronized boolean isLinearLockEnabled(b3JointId id, int axis) {
+        return requireMotionLockJoint(id).linearEnabled(axis);
+    }
+
+    static synchronized void enableAngularLock(b3JointId id, boolean flag) {
+        requireMotionLockJoint(id).enableAngular(flag);
+    }
+
+    static synchronized boolean isAngularLockEnabled(b3JointId id) {
+        return requireMotionLockJoint(id).lockAngular;
+    }
+
     static synchronized b3JointId createMoverJoint(b3WorldId worldId, b3MoverJointDef def) {
         if (def == null) {
             throw new IllegalArgumentException("missing mover joint definition");
@@ -3269,6 +3300,16 @@ final class B3WorldPort {
 
     static synchronized float getJointLinearSeparation(b3JointId id) {
         JointSlot j = requireJoint(id);
+        if (j.type == B3.b3_motionLockJoint) {
+            WorldSlot world = WORLDS.get(j.worldIndex);
+            BodySlot a = world.bodies.get(j.bodyA);
+            BodySlot b = world.bodies.get(j.bodyB);
+            b3Pos pA = B3.b3OffsetPos(a.position, b3RotateVector(a.rotation, j.localFrameA.p));
+            b3Pos pB = B3.b3OffsetPos(b.position, b3RotateVector(b.rotation, j.localFrameB.p));
+            b3Vec3 d = B3.b3InvRotateVector(b3MulQuat(a.rotation, j.localFrameA.q), B3.b3SubPos(pB, pA));
+            boolean[] lock = ((B3MotionLockJoint) j.extension).locked;
+            return b3Length(new b3Vec3(lock[0] ? d.x : 0, lock[1] ? d.y : 0, lock[2] ? d.z : 0));
+        }
         if (j.extension != null || j.type == b3_filterJoint || j.type == b3_motorJoint
                 || j.type == b3_parallelJoint) {
             return 0.0f;
@@ -3335,6 +3376,14 @@ final class B3WorldPort {
 
     static synchronized float getJointAngularSeparation(b3JointId id) {
         JointSlot j = requireJoint(id);
+        if (j.type == B3.b3_motionLockJoint && ((B3MotionLockJoint) j.extension).lockAngular) {
+            WorldSlot world = WORLDS.get(j.worldIndex);
+            b3Quat qa = b3MulQuat(world.bodies.get(j.bodyA).rotation, j.localFrameA.q);
+            b3Quat qb = b3MulQuat(world.bodies.get(j.bodyB).rotation, j.localFrameB.q);
+            b3Vec3 a = b3RotateVector(qa, b3Vec3_axisZ);
+            b3Vec3 b = b3RotateVector(qb, b3Vec3_axisZ);
+            return B3.b3Atan2(b3Length(b3Cross(a, b)), b3Dot(a, b));
+        }
         if (j.type != b3_parallelJoint && j.type != b3_weldJoint && j.type != b3_sphericalJoint
                 && j.type != b3_revoluteJoint && j.type != b3_prismaticJoint) {
             return 0;
@@ -9639,6 +9688,7 @@ final class B3WorldPort {
             case b3_filterJoint:
                 draw.DrawSegmentFcn.invoke(pA, pB, b3_colorGold, draw.context);
                 break;
+            case B3.b3_motionLockJoint:
             case B3.b3_moverJoint:
             case B3.b3_pogoJoint:
             case b3_motorJoint:
@@ -12766,6 +12816,11 @@ final class B3WorldPort {
             prepared.type = joint.type;
             prepared.joint = joint;
             if (joint.extension != null) {
+                if (joint.type == B3.b3_motionLockJoint) {
+                    B3MotionLockJoint lock = (B3MotionLockJoint) joint.extension;
+                    lock.softness = makeSoft(b3MinFloat(joint.constraintHertz, 0.25f / h),
+                            joint.constraintDampingRatio, h);
+                }
                 joint.extension.prepare(a, b, sa, sb, joint.localFrameA, joint.localFrameB,
                         world.enableWarmStarting, h);
             } else if (joint.type == b3_distanceJoint) {
@@ -13687,7 +13742,7 @@ final class B3WorldPort {
         return c;
     }
 
-    private static b3Vec3 parallelAxis(b3Quat qA, b3Quat rel, b3Vec3 axis) {
+    static b3Vec3 parallelAxis(b3Quat qA, b3Quat rel, b3Vec3 axis) {
         return b3MulSV(.5f, b3RotateVector(qA, b3Add(b3MulSV(rel.s, axis), b3Cross(rel.v, axis))));
     }
 
