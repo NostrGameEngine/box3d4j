@@ -2579,6 +2579,85 @@ final class B3WorldPort {
         return id;
     }
 
+    static synchronized b3JointId createTireJoint(b3WorldId worldId, b3TireJointDef def) {
+        if (def == null || def.base == null) {
+            throw new IllegalArgumentException("missing tire joint definition");
+        }
+        B3TireJoint tire = new B3TireJoint(def, requireBody(def.base.bodyIdA), requireBody(def.base.bodyIdB));
+        b3JointId id = createExtendedJoint(worldId, def.base, B3.b3_tireJoint, tire);
+        JointSlot joint = requireJoint(id);
+        tire.localA = joint.localFrameA;
+        tire.localB = joint.localFrameB;
+        return id;
+    }
+
+    private static B3TireJoint requireTireJoint(b3JointId id) {
+        JointSlot joint = requireJoint(id);
+        if (joint.type != B3.b3_tireJoint) {
+            throw new IllegalArgumentException("expected a tire joint");
+        }
+        return (B3TireJoint) joint.extension;
+    }
+
+    static synchronized void setTireContact(b3JointId id, b3Vec3 localPointA, b3Vec3 normal) {
+        requireTireJoint(id).setContact(localPointA, normal);
+    }
+
+    static synchronized void setTireBrakeForce(b3JointId id, float force) {
+        checkJointParameter(force);
+        requireTireJoint(id).brakeForce = force;
+    }
+
+    static synchronized b3Vec3 getTireNormal(b3JointId id) {
+        return requireTireJoint(id).normal();
+    }
+
+    static synchronized float getTireBrakeForce(b3JointId id) {
+        return requireTireJoint(id).brakeForce;
+    }
+
+    static synchronized float getTireSuspensionLength(b3JointId id) {
+        return requireTireJoint(id).length();
+    }
+
+    static synchronized float getTireNormalForce(b3JointId id) {
+        B3TireJoint tire = requireTireJoint(id);
+        float invH = WORLDS.get(tire.bodyA.worldIndex).lastInvH;
+        return invH * (tire.suspensionImpulse + tire.stopImpulse);
+    }
+
+    static synchronized float getTireLateralForce(b3JointId id) {
+        B3TireJoint tire = requireTireJoint(id);
+        float invH = WORLDS.get(tire.bodyA.worldIndex).lastInvH;
+        return invH * tire.lateralImpulse;
+    }
+
+    static synchronized float getTireRollingForce(b3JointId id) {
+        B3TireJoint tire = requireTireJoint(id);
+        float invH = WORLDS.get(tire.bodyA.worldIndex).lastInvH;
+        return invH * tire.rollingImpulse;
+    }
+
+    static synchronized boolean isTireSaturated(b3JointId id) {
+        return requireTireJoint(id).saturated;
+    }
+
+    static synchronized float getTireSuspensionImpulse(b3JointId id) {
+        return requireTireJoint(id).suspensionImpulse;
+    }
+
+    static synchronized float getTireStopImpulse(b3JointId id) {
+        return requireTireJoint(id).stopImpulse;
+    }
+
+    static synchronized float getTireLateralImpulse(b3JointId id) {
+        return requireTireJoint(id).lateralImpulse;
+    }
+
+    static synchronized float getTireRollingImpulse(b3JointId id) {
+        return requireTireJoint(id).rollingImpulse;
+    }
+
     static synchronized b3JointId createMotionLockJoint(b3WorldId worldId, b3MotionLockJointDef def) {
         if (def == null) {
             throw new IllegalArgumentException("missing motion lock joint definition");
@@ -3114,6 +3193,9 @@ final class B3WorldPort {
             B3RecordingPort.recordJointSetLocalFrameA(world.recording, id, frame);
         }
         joint.localFrameA = frame.copy();
+        if (joint.type == B3.b3_tireJoint) {
+            ((B3TireJoint) joint.extension).localA = joint.localFrameA;
+        }
     }
 
     static synchronized b3Transform getJointLocalFrameA(b3JointId id) {
@@ -3130,6 +3212,9 @@ final class B3WorldPort {
             B3RecordingPort.recordJointSetLocalFrameB(world.recording, id, frame);
         }
         joint.localFrameB = frame.copy();
+        if (joint.type == B3.b3_tireJoint) {
+            ((B3TireJoint) joint.extension).localB = joint.localFrameB;
+        }
     }
 
     static synchronized b3Transform getJointLocalFrameB(b3JointId id) {
@@ -9688,6 +9773,7 @@ final class B3WorldPort {
             case b3_filterJoint:
                 draw.DrawSegmentFcn.invoke(pA, pB, b3_colorGold, draw.context);
                 break;
+            case B3.b3_tireJoint:
             case B3.b3_motionLockJoint:
             case B3.b3_moverJoint:
             case B3.b3_pogoJoint:
@@ -12775,7 +12861,7 @@ final class B3WorldPort {
         }
     }
 
-    private static Softness makeSoft(float hertz, float dampingRatio, float h) {
+    static Softness makeSoft(float hertz, float dampingRatio, float h) {
         if (hertz == 0.0f) {
             return new Softness();
         }
@@ -12805,7 +12891,8 @@ final class B3WorldPort {
     }
 
     private static java.util.ArrayList<PreparedJoint> prepareJoints(WorldSlot world, SolverState[] states,
-            float h, java.util.List<JointSlot> candidates) {
+            float h, Softness contactSoftness, Softness staticSoftness,
+            java.util.List<JointSlot> candidates) {
         java.util.ArrayList<PreparedJoint> result = new java.util.ArrayList<>(candidates.size());
         for (JointSlot joint : candidates) {
             BodySlot a = world.bodies.get(joint.bodyA);
@@ -12820,6 +12907,10 @@ final class B3WorldPort {
                     B3MotionLockJoint lock = (B3MotionLockJoint) joint.extension;
                     lock.softness = makeSoft(b3MinFloat(joint.constraintHertz, 0.25f / h),
                             joint.constraintDampingRatio, h);
+                } else if (joint.type == B3.b3_tireJoint) {
+                    B3TireJoint tire = (B3TireJoint) joint.extension;
+                    tire.contact = sa == null ? staticSoftness : contactSoftness;
+                    tire.contactSpeed = world.contactSpeed;
                 }
                 joint.extension.prepare(a, b, sa, sb, joint.localFrameA, joint.localFrameB,
                         world.enableWarmStarting, h);
@@ -13083,7 +13174,7 @@ final class B3WorldPort {
                     });
             runSolverStage(coordinator, jointCandidates.size(), 4, (int start, int end, int workerIndex) -> {
                 java.util.ArrayList<PreparedJoint> range = prepareJoints(world, states, h,
-                        jointCandidates.subList(start, end));
+                        contactSoftness, staticSoftness, jointCandidates.subList(start, end));
                 if (range.size() != end - start) {
                     throw new IllegalStateException("joint preparation range mismatch");
                 }

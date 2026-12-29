@@ -1,6 +1,7 @@
 package org.box3d4j;
 
 import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetJointCount;
 import static org.box3d4j.B3.b3Body_GetLinearVelocity;
 import static org.box3d4j.B3.b3Body_GetMotionLocks;
 import static org.box3d4j.B3.b3Body_GetWorldInverseRotationalInertia;
@@ -12,23 +13,45 @@ import static org.box3d4j.B3.b3Body_SetFixedRotation;
 import static org.box3d4j.B3.b3Body_SetLinearVelocity;
 import static org.box3d4j.B3.b3ClosestPointOnTriangle;
 import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateMotionLockJoint;
 import static org.box3d4j.B3.b3CreateMotorJoint;
+import static org.box3d4j.B3.b3CreateMoverJoint;
+import static org.box3d4j.B3.b3CreatePogoJoint;
 import static org.box3d4j.B3.b3CreateRecording;
 import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateTireJoint;
 import static org.box3d4j.B3.b3CreateWorld;
 import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultMotionLockJointDef;
 import static org.box3d4j.B3.b3DefaultMotorJointDef;
+import static org.box3d4j.B3.b3DefaultMoverJointDef;
+import static org.box3d4j.B3.b3DefaultPogoJointDef;
 import static org.box3d4j.B3.b3DefaultQueryFilter;
 import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultTireJointDef;
 import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyJoint;
 import static org.box3d4j.B3.b3DestroyRecording;
 import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3GetTaskTypeName;
+import static org.box3d4j.B3.b3Joint_GetLocalFrameA;
+import static org.box3d4j.B3.b3Joint_SetLocalFrameA;
 import static org.box3d4j.B3.b3LengthSquared;
+import static org.box3d4j.B3.b3MotionLockJoint_EnableLinearLock;
+import static org.box3d4j.B3.b3MotionLockJoint_IsAngularLockEnabled;
+import static org.box3d4j.B3.b3MotionLockJoint_IsLinearLockEnabled;
 import static org.box3d4j.B3.b3MotorJoint_SetMaxVelocityForce;
 import static org.box3d4j.B3.b3MotorJoint_SetMaxVelocityTorque;
+import static org.box3d4j.B3.b3MoverJoint_GetLinearVelocity;
+import static org.box3d4j.B3.b3MoverJoint_SetMaxVelocityForce;
+import static org.box3d4j.B3.b3PogoJoint_GetImpulse;
 import static org.box3d4j.B3.b3Recording_GetData;
 import static org.box3d4j.B3.b3Shape_ApplyBuoyancy;
 import static org.box3d4j.B3.b3Shape_ApplyWind;
+import static org.box3d4j.B3.b3TireJoint_GetNormal;
+import static org.box3d4j.B3.b3TireJoint_GetSuspensionLength;
+import static org.box3d4j.B3.b3TireJoint_SetBrakeForce;
+import static org.box3d4j.B3.b3TireJoint_SetContact;
 import static org.box3d4j.B3.b3ValidateReplay;
 import static org.box3d4j.B3.b3Vec3_axisX;
 import static org.box3d4j.B3.b3Vec3_axisY;
@@ -38,6 +61,7 @@ import static org.box3d4j.B3.b3World_Step;
 import static org.box3d4j.B3.b3World_StopRecording;
 import static org.box3d4j.B3.b3_dynamicBody;
 import static org.box3d4j.B3.b3_featureVertex2;
+import static org.box3d4j.B3.b3_taskTypeCount;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -199,5 +223,106 @@ final class UpstreamExtensionsTest {
         b3TrianglePoint point = b3ClosestPointOnTriangle(new b3Vec3(), b3Vec3_axisX, b3Vec3_axisY,
                 new b3Vec3(1, 0, 1));
         assertEquals(b3_featureVertex2, point.feature);
+    }
+
+    @Test
+    void extendedJointsValidateInputsAndCopyParameters() {
+        b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
+        try {
+            b3JointDef base = b3DefaultMoverJointDef().base;
+            base.bodyIdA = b3CreateBody(world, b3DefaultBodyDef());
+            b3BodyDef bd = b3DefaultBodyDef();
+            bd.type = b3_dynamicBody;
+            base.bodyIdB = b3CreateBody(world, bd);
+            b3MoverJointDef mover = b3DefaultMoverJointDef();
+            mover.base = base;
+            mover.linearVelocity.x = 2;
+            b3JointId id = b3CreateMoverJoint(world, mover);
+            mover.linearVelocity.x = 3;
+            b3MoverJoint_GetLinearVelocity(id).x = 4;
+            assertEquals(2, b3MoverJoint_GetLinearVelocity(id).x);
+            assertThrows(IllegalArgumentException.class, () -> b3MoverJoint_SetMaxVelocityForce(id, -1));
+            assertThrows(IllegalArgumentException.class, () -> b3PogoJoint_GetImpulse(id));
+            b3PogoJointDef pogo = b3DefaultPogoJointDef();
+            pogo.base = base;
+            pogo.normal = new b3Vec3();
+            assertThrows(IllegalArgumentException.class, () -> b3CreatePogoJoint(world, pogo));
+            b3TireJointDef tire = b3DefaultTireJointDef();
+            tire.base = base;
+            tire.halfWidth = tire.radius + 1;
+            assertThrows(IllegalArgumentException.class, () -> b3CreateTireJoint(world, tire));
+            assertEquals(1, b3Body_GetJointCount(base.bodyIdB));
+            b3DestroyJoint(id, true);
+            assertEquals(0, b3Body_GetJointCount(base.bodyIdB));
+        } finally {
+            b3DestroyWorld(world);
+        }
+    }
+
+    @Test
+    void recordingRejectsNewJointStateBeforeMutatingTheWorld() {
+        b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
+        b3Recording recording = b3CreateRecording(64);
+        try {
+            b3MotionLockJointDef def = b3DefaultMotionLockJointDef();
+            def.base.bodyIdA = b3CreateBody(world, b3DefaultBodyDef());
+            b3BodyDef bd = b3DefaultBodyDef();
+            bd.type = b3_dynamicBody;
+            def.base.bodyIdB = b3CreateBody(world, bd);
+            def.lockLinearX = true;
+            b3JointId joint = b3CreateMotionLockJoint(world, def);
+            assertTrue(b3MotionLockJoint_IsLinearLockEnabled(joint, 0));
+            assertFalse(b3MotionLockJoint_IsAngularLockEnabled(joint));
+            assertThrows(IllegalArgumentException.class,
+                    () -> b3MotionLockJoint_EnableLinearLock(joint, 3, true));
+            assertThrows(IllegalStateException.class, () -> b3World_StartRecording(world, recording));
+            b3DestroyJoint(joint, true);
+            b3World_StartRecording(world, recording);
+            assertThrows(IllegalStateException.class, () -> b3CreateMotionLockJoint(world, def));
+            assertEquals(0, b3Body_GetJointCount(def.base.bodyIdB));
+            b3World_StopRecording(world);
+        } finally {
+            b3DestroyWorld(world);
+            b3DestroyRecording(recording);
+        }
+    }
+
+    @Test
+    void tireContactTracksLocalFrameEdits() {
+        b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
+        try {
+            b3TireJointDef tire = b3DefaultTireJointDef();
+            tire.base.bodyIdA = b3CreateBody(world, b3DefaultBodyDef());
+            b3BodyDef bd = b3DefaultBodyDef();
+            bd.type = b3_dynamicBody;
+            bd.position.x = 1;
+            tire.base.bodyIdB = b3CreateBody(world, bd);
+            tire.normal = new b3Vec3(1, 0, 0);
+            b3JointId joint = b3CreateTireJoint(world, tire);
+            assertEquals(0.5f, b3TireJoint_GetSuspensionLength(joint));
+            b3Transform frame = b3Joint_GetLocalFrameA(joint);
+            frame.p.x = 0.125f;
+            b3Joint_SetLocalFrameA(joint, frame);
+            assertEquals(0.375f, b3TireJoint_GetSuspensionLength(joint));
+            b3TireJoint_SetContact(joint, new b3Vec3(0.25f, 0, 0), tire.normal);
+            assertEquals(0.25f, b3Joint_GetLocalFrameA(joint).p.x);
+            assertEquals(1, b3TireJoint_GetNormal(joint).x);
+            assertThrows(IllegalArgumentException.class, () -> b3TireJoint_SetBrakeForce(joint, Float.NaN));
+        } finally {
+            b3DestroyWorld(world);
+        }
+    }
+
+    @Test
+    void taskTypeNamesMatchNativeDiagnostics() {
+        String[] names = {
+                "pairs", "collide", "tree", "split", "solve", "finalize", "continuous", "sensors"
+        };
+        assertEquals(b3_taskTypeCount, names.length);
+        for (int i = 0; i < names.length; ++i) {
+            assertEquals(names[i], b3GetTaskTypeName(i));
+        }
+        assertEquals("", b3GetTaskTypeName(-1));
+        assertEquals("", b3GetTaskTypeName(b3_taskTypeCount));
     }
 }

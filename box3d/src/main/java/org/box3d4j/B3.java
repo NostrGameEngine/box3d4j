@@ -76,6 +76,19 @@ public final class B3 {
     public static final int b3_kinematicBody = 1;
     public static final int b3_dynamicBody = 2;
     public static final int b3_bodyTypeCount = 3;
+    public static final int b3_taskPairs = 0;
+    public static final int b3_taskCollide = 1;
+    public static final int b3_taskTreeRebuild = 2;
+    public static final int b3_taskIslandSplit = 3;
+    public static final int b3_taskSolver = 4;
+    public static final int b3_taskFinalize = 5;
+    public static final int b3_taskContinuous = 6;
+    public static final int b3_taskSensors = 7;
+    public static final int b3_taskTypeCount = 8;
+    private static final String[] TASK_NAMES = {
+            "pairs", "collide", "tree", "split", "solve", "finalize", "continuous", "sensors"
+    };
+
     public static final int b3_parallelJoint = 0;
     public static final int b3_distanceJoint = 1;
     public static final int b3_filterJoint = 2;
@@ -88,6 +101,7 @@ public final class B3 {
     public static final int b3_moverJoint = 9;
     public static final int b3_pogoJoint = 10;
     public static final int b3_motionLockJoint = 11;
+    public static final int b3_tireJoint = 12;
     public static final int B3_SHAPE_POWER = 22;
     public static final int B3_CHILD_POWER = 64 - 2 * B3_SHAPE_POWER;
     public static final int B3_MAX_SHAPES = 1 << B3_SHAPE_POWER;
@@ -2339,6 +2353,27 @@ public final class B3 {
         return def;
     }
 
+    public static String b3GetTaskTypeName(int type) {
+        return type >= 0 && type < b3_taskTypeCount ? TASK_NAMES[type] : "";
+    }
+
+    public static b3TireJointDef b3DefaultTireJointDef() {
+        b3TireJointDef def = new b3TireJointDef();
+        def.base = b3DefaultJointDef();
+        def.radius = 0.5f * b3GetLengthUnitsPerMeter();
+        def.maxSuspensionLength = 0.1f * b3GetLengthUnitsPerMeter();
+        def.restLength = def.maxSuspensionLength;
+        def.suspensionHertz = 2.0f;
+        def.suspensionDampingRatio = 0.5f;
+        def.bumpDampingRatio = 0.5f;
+        def.maxSuspensionForce = Float.MAX_VALUE;
+        def.bumpStopDampingRatio = 1.0f;
+        def.lateralFriction = 0.8f;
+        def.rollingFriction = 0.8f;
+        def.rollingResistance = 0.02f;
+        return def;
+    }
+
     public static b3MotionLockJointDef b3DefaultMotionLockJointDef() {
         b3MotionLockJointDef def = new b3MotionLockJointDef();
         def.base = b3DefaultJointDef();
@@ -3039,6 +3074,62 @@ public final class B3 {
 
     public static b3JointId b3CreateFilterJoint(b3WorldId worldId, b3FilterJointDef def) {
         return B3WorldPort.createFilterJoint(worldId, def);
+    }
+
+    public static b3JointId b3CreateTireJoint(b3WorldId worldId, b3TireJointDef def) {
+        return B3WorldPort.createTireJoint(worldId, def);
+    }
+
+    public static void b3TireJoint_SetContact(b3JointId id, b3Vec3 localPointA, b3Vec3 normal) {
+        B3WorldPort.setTireContact(id, localPointA, normal);
+    }
+
+    public static void b3TireJoint_SetBrakeForce(b3JointId id, float force) {
+        B3WorldPort.setTireBrakeForce(id, force);
+    }
+
+    public static b3Vec3 b3TireJoint_GetNormal(b3JointId id) {
+        return B3WorldPort.getTireNormal(id);
+    }
+
+    public static float b3TireJoint_GetBrakeForce(b3JointId id) {
+        return B3WorldPort.getTireBrakeForce(id);
+    }
+
+    public static float b3TireJoint_GetSuspensionLength(b3JointId id) {
+        return B3WorldPort.getTireSuspensionLength(id);
+    }
+
+    public static float b3TireJoint_GetNormalForce(b3JointId id) {
+        return B3WorldPort.getTireNormalForce(id);
+    }
+
+    public static float b3TireJoint_GetLateralForce(b3JointId id) {
+        return B3WorldPort.getTireLateralForce(id);
+    }
+
+    public static float b3TireJoint_GetRollingForce(b3JointId id) {
+        return B3WorldPort.getTireRollingForce(id);
+    }
+
+    public static boolean b3TireJoint_IsSaturated(b3JointId id) {
+        return B3WorldPort.isTireSaturated(id);
+    }
+
+    public static float b3TireJoint_GetSuspensionImpulse(b3JointId id) {
+        return B3WorldPort.getTireSuspensionImpulse(id);
+    }
+
+    public static float b3TireJoint_GetStopImpulse(b3JointId id) {
+        return B3WorldPort.getTireStopImpulse(id);
+    }
+
+    public static float b3TireJoint_GetLateralImpulse(b3JointId id) {
+        return B3WorldPort.getTireLateralImpulse(id);
+    }
+
+    public static float b3TireJoint_GetRollingImpulse(b3JointId id) {
+        return B3WorldPort.getTireRollingImpulse(id);
     }
 
     public static b3JointId b3CreateMotionLockJoint(b3WorldId worldId, b3MotionLockJointDef def) {
