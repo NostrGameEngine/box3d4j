@@ -1,0 +1,131 @@
+# Box3D upstream review
+
+The native compatibility baseline is
+[`f36d061`](https://github.com/erincatto/box3d/tree/f36d061ba26998c87cb7dc593a4065aaa03fb7eb).
+This review covers the
+[15 later commits through `804557e`](https://github.com/erincatto/box3d/compare/f36d061ba26998c87cb7dc593a4065aaa03fb7eb...804557eb957ae77454c33f09b34a23bd4ffb0708).
+The submodule stays at the baseline so that the live C probes can still
+check the recording, snapshot, mesh and scheduler contracts they exercise.
+
+## Public API inventory
+
+| C revision | Exported names present in B3 | Inline names present in B3 |
+| --- | ---: | ---: |
+| `f36d061` | 596 / 596 | 122 / 122 |
+| `804557e` | 647 / 651 | 126 / 126 |
+
+The missing names are `b3World_BeginStep`, `b3World_ContinueStep`,
+`b3CollideMeshAndHull` and `b3CollideMeshAndSphere`. Counting names cannot
+verify argument lists, struct layouts, solver ordering or numerical behavior.
+For example, the newer hull reduction flags and the new task callback
+signature require API work even where a name exists in both trees.
+
+## Source and behavior
+
+| Upstream change | Java implementation and remaining work |
+| --- | --- |
+| `3362633` Dynamic Mover | Mover joint, planar velocity and capped force. The revised character samples and hull reduction changes remain open. |
+| `38f2ae1` Reduce ghosts | Mesh cooking derives signed edge angles and vertex flags when edge identification is enabled. Vertex rings, the new cooked binary layout, ghost filtering and the two public mesh collision helpers remain open. |
+| `5d6364d`, `a8ac09f` Static queries | Static-only AABB overlap, shape overlap, ray cast and shape cast. Keep the world alive and avoid static geometry mutations during a query. |
+| `be8c731` Timing-sensitive test | Native test maintenance. The Java concurrency regression checks the query result while another thread holds the world monitor. |
+| `8f3b2e1` Manifold allocation | The current native cap of eight manifolds and its allocation policy remain open. The older 512-triangle query limit is a separate setting. |
+| `1767150` Pull tasks | Task names are available. Java keeps the push scheduler. Deferred work and join batches require a staged step implementation. |
+| `31d0e31` Motion locks | Motion lock joint with one-, two- and three-axis translation blocks and optional angular alignment. Fixed rotation maps to the three angular body locks. The old lock API remains available. The revolute reaction torque uses the prepared axes and counts the axial impulse once. |
+| `e48b902` Joint fixes | Reset stale impulses for disabled constraints and motors, handle steering changes and unwind angular spring error. The spherical motor coordinate-frame migration remains open. |
+| `905a3b5` Geometry fixes | Correct the second vertex boundary in closest-point classification. Time of impact, separation and degenerate-hull changes require further comparisons. |
+| `042be58`, `01a9785` Vehicle | Pogo and tire constraints, spring torque limits, braking, friction saturation and bump stops. Vehicle samples and specialized debug drawings remain open. |
+| `c49bcc6` Display scale and contacts | The commit also defers recycled contact separation work into wide preparation. Java still updates these contacts using the baseline pipeline. |
+| `acf1467` Buoyancy | Sphere, capsule and hull buoyancy and the five-argument wind function. The original maximum-speed wind overload remains available for existing callers. |
+| `804557e` Hit velocities | Capture both bodies' pre-step linear and angular velocities in each hit event. |
+
+The four new joint types share the existing graph ordering and the scalar
+joint passes used by both backends. Selecting SIMD accelerates supported
+contact and body batches. It does not vectorize the new joint equations.
+
+## Compatibility limits
+
+- The baseline supports recording 6.9 and snapshot 11. Upstream recording
+  9.11 and snapshot 12 require a separate migration. A world with a Mover,
+  Pogo, Motion Lock or Tire joint or a finite non-default revolute spring
+  torque limit rejects recording. Creating these constraints while recording
+  also fails before they enter the graph.
+- Buoyancy and the revised wind function record the resulting forces and
+  torques through the existing journal. Fixed rotation uses the existing
+  motion-lock representation.
+- Mesh adjacency arrays live outside the pinned hash and serialized layout.
+  Their getters return null for geometry without that data, including
+  imported baseline blobs. The default mesh query considers 512 triangles.
+  `enableDynamicMeshContacts` opts into the Java extension via bit `0x20`.
+- The earlier [porting status](PORTING_STATUS.md) and
+  [parity report](FINAL_PARITY_REPORT.md) describe the baseline inventory.
+  New upstream scenes, binary formats and all possible trajectories are
+  outside the demonstrated coverage.
+
+## Reproduce the comparison
+
+Use an initialized submodule with both Git objects available. The following
+commands leave its checked-out revision unchanged.
+
+```bash
+git submodule update --init --recursive
+git -C vendor/box3d fetch origin 804557eb957ae77454c33f09b34a23bd4ffb0708
+python3 tools/parity/audit_upstream.py --check-fixture
+./gradlew unitTest :box3d:coreUnitTest debuggerTest simdUnitTest
+./gradlew parityTest simdParityTest -PsimdVectorWide=true
+```
+
+The [audit script](tools/parity/audit_upstream.py) exports both revisions
+to a temporary directory, inventories public function names and optionally
+builds the review probes with Clang C17, optimization and floating-point
+contraction disabled. It compares their output with the checked-in fixtures.
+Use `--repository /path/to/box3d` to read another local Git clone.
+
+The [extension probe](tools/parity/box3d_extensions_probe.c) produces 88
+rows. They cover 17 spring inputs, four static queries, a hit event,
+33 fluid cases, six eight-step joint traces and four mesh constructions.
+[UpstreamExtensionsParityTest](box3d/src/test/java/org/box3d4j/UpstreamExtensionsParityTest.java)
+compares the recorded float bits and discrete results. The separate
+[revolute probe](tools/parity/box3d_world_revolute_joint_probe.c) emits four
+rows. It checks all columns against the revised implementation and keeps
+a live baseline comparison for the columns unaffected by the torque fix.
+Other parity tests retain their own exact or tolerance-based contracts.
+
+## Validation on Apple Silicon
+
+The December 2026 run used the Gradle 9.6.1 wrapper on JDK 21, the Java 11
+core and scalar provider, Java 26 Vector API and Apple Clang on an M2.
+The two scalar configurations skip the same SIMD-specific storage test.
+The SIMD run executes it. The counts include repeated tests across backends.
+
+| Task | Passed | Skipped |
+| --- | ---: | ---: |
+| `:box3d:coreUnitTest` | 537 | 1 |
+| `unitTest` | 537 | 1 |
+| `simdUnitTest` | 538 | 0 |
+| `debuggerTest` | 34 | 0 |
+| `parityTest` | 152 | 0 |
+| `simdParityTest` | 152 | 0 |
+
+All 1,950 executed cases passed. The two native fixtures reproduced all 92
+rows from the reviewed revision. The remaining suites include live probes
+against the pinned source. A local object cache reused unchanged native
+translation units with the same compiler flags across probe links. The
+workflow builds the probes directly on Linux. The README example was also
+compiled and run with just the core JAR on Java 11.
+
+## Solver branch decisions
+
+The Java baseline already includes native AVX2 width selection, the direct
+preparation path, world ID generation retirement, worker ownership checks,
+the scalar provider artifact, output parameters and opt-in dense mesh
+support. The old width, gather, direct dispatch and Unsafe branches predate
+the current contact pipeline. The [historical measurements](BENCHMARK_RESULTS.md)
+show indexed gathers taking 13.93 times as long and specialized Unsafe access
+taking 2.61% longer on their respective workloads. The current implementation
+keeps the existing dispatch and field-major layout.
+
+The scalar path reuses point ranges when a persistent manifold changes
+size and skips unused velocity projections. SIMD preparation counts mesh
+contacts once, copies convex-only colors in bulk and skips sorting uniform
+single-manifold batches. Neither path changes the order of contacts within
+a bucket.

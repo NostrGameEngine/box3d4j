@@ -1,5 +1,8 @@
 # Upstream update to f36d061
 
+> This document covers the `f36d061` baseline. See the [upstream review](UPSTREAM_REVIEW.md)
+> for backports, tests and remaining gaps through `804557e`.
+
 ## Scope and invariants
 
 Update the Java port from native reference `d421e45c828f6f853a145f726f0b9425d31146eb`
