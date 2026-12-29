@@ -23,9 +23,6 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 final class HullSeedRecordingParityTest {
@@ -72,18 +69,6 @@ final class HullSeedRecordingParityTest {
     }
 
     private static void compile(Path root, Path exe) throws Exception {
-        List<String> cmd = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2", "-ffp-contract=off",
-                "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
-                "-I" + root.resolve("vendor/box3d/src")));
-        try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {
-            paths.filter((java.nio.file.Path p) -> p.getFileName().toString().endsWith(".c")).sorted()
-                    .map(Path::toString)
-                    .forEach(cmd::add);
-        }
-        cmd.add(root.resolve("tools/parity/box3d_hull_seed_recording_probe.c").toString());
-        cmd.addAll(Arrays.asList("-pthread", "-lm", "-o", exe.toString()));
-        Process p = new ProcessBuilder(cmd).directory(root.toFile()).redirectErrorStream(true).start();
-        String text = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, p.waitFor(), text);
+        NativeProbe.compile(root, "box3d_hull_seed_recording_probe.c", exe);
     }
 }

@@ -82,29 +82,9 @@ final class BroadPhaseParityTest {
         Path out = root.resolve("build/parity");
         Files.createDirectories(out);
         Path probe = out.resolve("box3d_broad_phase_probe");
-        List<String> c = new ArrayList<>();
-        c.add("clang");
-        c.add("-std=c17");
-        c.add("-O2");
-        c.add("-ffp-contract=off");
-        c.add("-DBOX3D_DISABLE_SIMD");
-        c.add("-I" + root.resolve("vendor/box3d/include"));
-        c.add("-I" + root.resolve("vendor/box3d/src"));
-        try (java.util.stream.Stream<Path> s = Files.list(root.resolve("vendor/box3d/src"))) {
-            s.filter((java.nio.file.Path p) -> p.getFileName().toString().endsWith(".c")).sorted()
-                    .map(Path::toString)
-                    .forEach(c::add);
-        }
-        c.add(root.resolve("tools/parity/box3d_broad_phase_probe.c").toString());
-        c.add("-pthread");
-        c.add("-lm");
-        c.add("-o");
-        c.add(probe.toString());
-        Process compile = new ProcessBuilder(c).directory(root.toFile()).redirectErrorStream(true).start();
-        String co = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, compile.waitFor(), co);
-        Process run = new ProcessBuilder(probe.toString()).directory(root.toFile()).redirectErrorStream(true)
-                .start();
+        NativeProbe.compile(root, "box3d_broad_phase_probe.c", probe);
+        Process run = new ProcessBuilder(probe.toString()).directory(root.toFile())
+                .redirectErrorStream(true).start();
         String o = new String(run.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, run.waitFor(), o);
         return o;

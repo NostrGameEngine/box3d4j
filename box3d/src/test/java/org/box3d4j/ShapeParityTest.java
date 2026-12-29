@@ -45,7 +45,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
@@ -160,21 +159,10 @@ final class ShapeParityTest {
         Path out = root.resolve("build/parity");
         Path exe = out.resolve("box3d_shape_probe");
         Files.createDirectories(out);
-        List<String> c = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2", "-ffp-contract=off",
-                "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
-                "-I" + root.resolve("vendor/box3d/src")));
-        try (java.util.stream.Stream<Path> s = Files.list(root.resolve("vendor/box3d/src"))) {
-            s.filter((java.nio.file.Path p) -> p.getFileName().toString().endsWith(".c")).sorted()
-                    .map(Path::toString)
-                    .forEach(c::add);
-        }
-        c.add(root.resolve("tools/parity/box3d_shape_probe.c").toString());
-        c.addAll(Arrays.asList("-pthread", "-lm", "-o", exe.toString()));
-        Process q = new ProcessBuilder(c).directory(root.toFile()).redirectErrorStream(true).start();
-        String o = new String(q.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, q.waitFor(), o);
-        q = new ProcessBuilder(exe.toString()).directory(root.toFile()).redirectErrorStream(true).start();
-        o = new String(q.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+        NativeProbe.compile(root, "box3d_shape_probe.c", exe);
+        Process q = new ProcessBuilder(exe.toString()).directory(root.toFile())
+                .redirectErrorStream(true).start();
+        String o = new String(q.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, q.waitFor(), o);
         return o;
     }

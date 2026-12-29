@@ -57,9 +57,6 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -347,18 +344,6 @@ final class NonAwakeJointSnapshotParityTest {
     }
 
     private static void compileProbe(Path root, Path executable) throws Exception {
-        List<String> command = new ArrayList<>(Arrays.asList(
-                "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
-                "-I" + root.resolve("vendor/box3d/include"), "-I" + root.resolve("vendor/box3d/src")));
-        try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {
-            paths.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
-                    .sorted().map(Path::toString).forEach(command::add);
-        }
-        command.add(root.resolve("tools/parity/box3d_non_awake_joint_snapshot_probe.c").toString());
-        command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
-                .start();
-        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, process.waitFor(), output);
+        NativeProbe.compile(root, "box3d_non_awake_joint_snapshot_probe.c", executable);
     }
 }
