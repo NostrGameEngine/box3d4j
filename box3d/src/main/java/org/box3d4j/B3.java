@@ -1060,6 +1060,18 @@ public final class B3 {
         return r;
     }
 
+    /**
+     * Returns the velocity after implicit spring damping toward zero position.
+     * Frequency is in hertz and the time step is in seconds.
+     */
+    public static float b3SpringDamper(float hertz, float dampingRatio, float position,
+            float velocity, float timeStep) {
+        float omega = 2.0f * B3_PI * hertz;
+        float omegaH = omega * timeStep;
+        return (velocity - omega * omegaH * position)
+                / (1.0f + 2.0f * dampingRatio * omegaH + omegaH * omegaH);
+    }
+
     public static b3CosSin b3ComputeCosSin(float radians) {
         float x = b3UnwindAngle(radians);
         float pi2 = B3_PI * B3_PI;
@@ -2877,6 +2889,21 @@ public final class B3 {
         B3WorldPort.enableBody(bodyId);
     }
 
+    /**
+     * Locks or releases all angular axes, preserving the existing linear locks.
+     * Enabling the lock clears angular velocity.
+     */
+    public static void b3Body_SetFixedRotation(b3BodyId bodyId, boolean fixed) {
+        B3WorldPort.setFixedRotation(bodyId, fixed);
+    }
+
+    /**
+     * Returns whether all three angular axes are locked.
+     */
+    public static boolean b3Body_IsFixedRotation(b3BodyId bodyId) {
+        return B3WorldPort.isFixedRotation(bodyId);
+    }
+
     public static void b3Body_SetMotionLocks(b3BodyId bodyId, b3MotionLocks locks) {
         B3WorldPort.setBodyMotionLocks(bodyId, locks);
     }
@@ -3964,6 +3991,26 @@ public final class B3 {
         B3WorldPort.setShapeMesh(id, mesh, scale);
     }
 
+    /**
+     * Applies wind with a time-step-dependent energy limit. Requires an earlier positive step.
+     */
+    public static void b3Shape_ApplyWind(b3ShapeId id, b3Vec3 wind, float drag, float lift, boolean wake) {
+        B3WorldPort.applyShapeWind(id, wind, drag, lift, Float.MAX_VALUE, wake, true);
+    }
+
+    /**
+     * Applies buoyancy and drag below a plane defined by a unit outward normal and a world point.
+     * Density is mass per volume. Supported shapes are spheres, capsules and convex hulls.
+     */
+    public static void b3Shape_ApplyBuoyancy(b3ShapeId id, b3Vec3 waterNormal, b3Pos waterPosition,
+            float density, b3Vec3 waterVelocity, float linearDrag, float angularDrag, boolean wake) {
+        B3WorldPort.applyBuoyancy(id, waterNormal, waterPosition, density, waterVelocity,
+                linearDrag, angularDrag, wake);
+    }
+
+    /**
+     * Applies wind with the explicit speed cap used in recording format 6.9.
+     */
     public static void b3Shape_ApplyWind(b3ShapeId id, b3Vec3 wind, float drag, float lift, float maxSpeed,
             boolean wake) {
         B3WorldPort.applyShapeWind(id, wind, drag, lift, maxSpeed, wake);
@@ -4203,14 +4250,44 @@ public final class B3 {
         return B3WorldPort.overlapWorldAabb(id, aabb, filter, callback, context);
     }
 
+    /**
+     * Queries only static bodies. May run during a step while the world and static geometry
+     * remain alive and unchanged. Avoid world mutations and blocking callbacks during the query.
+     * Static queries do not append to the recording journal.
+     */
+    public static b3TreeStats b3World_OverlapAABB_Static(b3WorldId id, b3AABB aabb, b3QueryFilter filter,
+            b3OverlapResultFcn callback, Object context) {
+        return B3WorldPort.overlapWorldAabbStatic(id, aabb, filter, callback, context);
+    }
+
     public static b3TreeStats b3World_OverlapShape(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
             b3QueryFilter filter, b3OverlapResultFcn callback, Object context) {
         return B3WorldPort.overlapWorldShape(id, origin, proxy, filter, callback, context);
     }
 
+    /**
+     * Queries only static bodies. May run during a step while the world and static geometry
+     * remain alive and unchanged. Avoid world mutations and blocking callbacks during the query.
+     * Static queries do not append to the recording journal.
+     */
+    public static b3TreeStats b3World_OverlapShape_Static(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
+            b3QueryFilter filter, b3OverlapResultFcn callback, Object context) {
+        return B3WorldPort.overlapWorldShapeStatic(id, origin, proxy, filter, callback, context);
+    }
+
     public static b3TreeStats b3World_CastRay(b3WorldId id, b3Pos origin, b3Vec3 translation,
             b3QueryFilter filter, b3CastResultFcn callback, Object context) {
         return B3WorldPort.castWorldRay(id, origin, translation, filter, callback, context);
+    }
+
+    /**
+     * Queries only static bodies. May run during a step while the world and static geometry
+     * remain alive and unchanged. Avoid world mutations and blocking callbacks during the query.
+     * Static queries do not append to the recording journal.
+     */
+    public static b3TreeStats b3World_CastRay_Static(b3WorldId id, b3Pos origin, b3Vec3 translation,
+            b3QueryFilter filter, b3CastResultFcn callback, Object context) {
+        return B3WorldPort.castWorldRayStatic(id, origin, translation, filter, callback, context);
     }
 
     public static b3RayResult b3World_CastRayClosest(b3WorldId id, b3Pos origin, b3Vec3 translation,
@@ -4221,6 +4298,16 @@ public final class B3 {
     public static b3TreeStats b3World_CastShape(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
             b3Vec3 translation, b3QueryFilter filter, b3CastResultFcn callback, Object context) {
         return B3WorldPort.castWorldShape(id, origin, proxy, translation, filter, callback, context);
+    }
+
+    /**
+     * Queries only static bodies. May run during a step while the world and static geometry
+     * remain alive and unchanged. Avoid world mutations and blocking callbacks during the query.
+     * Static queries do not append to the recording journal.
+     */
+    public static b3TreeStats b3World_CastShape_Static(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
+            b3Vec3 translation, b3QueryFilter filter, b3CastResultFcn callback, Object context) {
+        return B3WorldPort.castWorldShapeStatic(id, origin, proxy, translation, filter, callback, context);
     }
 
     public static float b3World_CastMover(b3WorldId id, b3Pos origin, b3Capsule mover, b3Vec3 translation,
