@@ -1,0 +1,75 @@
+"""Compare the C and Java public function inventories and reproduce the backport fixture."""
+
+import argparse
+import difflib
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+PIN = "f36d061ba26998c87cb7dc593a4065aaa03fb7eb"
+REVIEW = "804557eb957ae77454c33f09b34a23bd4ffb0708"
+PARITY = ROOT / "tools/parity"
+FACADE = ROOT / "box3d/src/main/java/org/box3d4j/B3.java"
+
+
+def inventory(include, java):
+    headers = [header.read_text() for header in sorted(include.glob("*.h"))]
+    if not headers:
+        raise SystemExit(f"No public C headers in {include}")
+    missing = set()
+    for kind in ("API", "(?:ID_|FORCE_)?INLINE"):
+        pattern = re.compile(r"B3_" + kind + r"\s+[^;{}]*?\b(b3\w+)\s*\(")
+        functions = set().union(*(pattern.findall(header) for header in headers))
+        gap = functions - java
+        print(f"  {'Exported' if kind == 'API' else 'Inline'}: {len(functions)} names, {len(gap)} missing")
+        missing.update(gap)
+    for name in sorted(missing):
+        print(f"    {name}")
+    return missing
+
+
+def check_fixture(source, output):
+    probe = PARITY / "box3d_extensions_probe.c"
+    expected = PARITY / "box3d_extensions_804557e.txt"
+    subprocess.run([
+        "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DNDEBUG",
+        "-I", source / "include", "-I", source / "src", probe,
+        *sorted((source / "src").glob("*.c")), "-lm", "-pthread", "-o", output,
+    ], check=True)
+    actual = subprocess.check_output([output], text=True)
+    reference = expected.read_text()
+    if reference != actual:
+        diff = difflib.unified_diff(reference.splitlines(True), actual.splitlines(True),
+                                    fromfile=expected.name, tofile=REVIEW)
+        raise SystemExit("".join(diff))
+    print(f"Native fixture matches all {len(actual.splitlines())} rows.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repository", type=Path, default=ROOT / "vendor/box3d",
+                        help="local Box3D Git repository containing both revisions")
+    parser.add_argument("--check-fixture", action="store_true", help="compile and run the review probe")
+    args = parser.parse_args()
+    java = set(re.findall(r"\bpublic\s+static\s+[\w.<>\[\]]+\s+(b3\w+)\s*\(", FACADE.read_text()))
+    print("Function names only. This check does not compare signatures, layouts or behavior.")
+    with tempfile.TemporaryDirectory() as tmp:
+        for revision in (PIN, REVIEW):
+            source = Path(tmp) / revision
+            source.mkdir()
+            archive = Path(tmp) / "box3d.tar"
+            subprocess.run(["git", "-C", args.repository, "archive", "--output", archive, revision,
+                            "include", "src"], check=True)
+            subprocess.run(["tar", "-xf", archive, "-C", source], check=True)
+            print(revision)
+            missing = inventory(source / "include/box3d", java)
+            if revision == PIN and missing:
+                raise SystemExit("Missing functions from the pinned baseline")
+            if revision == REVIEW and args.check_fixture:
+                check_fixture(source, Path(tmp) / "probe")
+
+
+if __name__ == "__main__":
+    main()
