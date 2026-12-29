@@ -18,8 +18,8 @@ final class B3MoverJoint extends B3JointSolver {
     private b3Vec3 axisX = new b3Vec3();
     private b3Vec3 axisZ = new b3Vec3();
     private float linearMass;
-    private float impulseX;
-    private float impulseZ;
+    float impulseX;
+    float impulseZ;
 
     B3MoverJoint(b3MoverJointDef def) {
         checkVector(def.linearVelocity);
