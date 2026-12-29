@@ -10,8 +10,8 @@ Vector API for SIMD.
 > **box3d4j is an experimental, AI-assisted port with limited human review.**
 > Validate it with your own scenes, recordings and target hardware before
 > shipping. The compatibility baseline is Box3D `f36d061`. The
-> [upstream review](UPSTREAM_REVIEW.md) lists the features backported from
-> `804557e` and the remaining differences.
+> [upstream review](UPSTREAM_REVIEW.md) lists the compatibility settings
+> and native comparisons for `804557e`.
 
 ## Quick start
 
@@ -102,12 +102,26 @@ Keep the SIMD JAR off the classpath when running Java 11.
 The default selection uses four lanes on NEON and SSE2 and eight on AVX2.
 For experiments, use `-PsimdVectorBits=128` or `-PsimdVectorBits=256` in Gradle.
 
+**Box3D revisions.** To use [Box3D `804557e`](https://github.com/erincatto/box3d/tree/804557eb957ae77454c33f09b34a23bd4ffb0708),
+set `worldDef.useCurrentRevision = true` before `b3CreateWorld`. This selects
+staged steps, mesh ghost filtering, the full time-of-impact radius, spherical
+motor velocities in frame A and the newer recording format. The setting
+works with the core, scalar and SIMD solvers. For individual axis locks
+in this mode, create a motion lock joint.
+
 **Task scheduling.** Use `b3WorldDef.workerCount` to enable world-owned workers
 or install an application-owned scheduler with `setTaskScheduler` before
 creating the world. Step each world from one thread. Keep worker indices
 exclusive while tasks run and wait for every range before returning from
 the finish callback. Static query callbacks may run during a step. Keep the
 world alive and its static geometry unchanged until they finish.
+
+For a pull scheduler, call `b3World_BeginStep` and dispatch each returned
+task exactly once with `task.fcn.invoke(task.context)`. Wait for all
+non-deferred tasks and the entries in `joinTasks` before calling
+`b3World_ContinueStep`. Repeat until the batch is empty. A deferred task can
+overlap later work until its join. For push scheduling, `enqueueTypedTask`
+receives the task type and takes precedence over the string callback.
 
 Set `b3WorldDef.enableAdaptiveSolverWorkers` to `true` to cap the number of
 solver tasks according to the number of awake bodies and constraints. The
@@ -118,27 +132,36 @@ off by default. Measure it with your scene and scheduler before enabling it.
 creating objects. Explicit buffers use 32-byte alignment. The JVM manages
 ordinary objects and collections.
 
-**Dense meshes.** Box3D considers up to 512 nearby triangles per query.
-Wide bodies can lose support on denser surfaces. Set
-`b3WorldDef.enableDynamicMeshContacts = true` before world creation to keep
-all nearby triangles at the cost of more memory and collision work. This
-option sets a Java-specific recording flag.
+**Meshes.** The baseline visits up to 512 nearby triangles per query.
+Set `b3WorldDef.enableDynamicMeshContacts` to retain more triangles on dense
+surfaces. `enableMeshGhostFiltering` also enables dynamic storage and uses
+neighbor information to suppress contacts at internal edges. Cook meshes
+with `identifyEdges` enabled to include this information. For standalone
+queries use `b3CollideMeshAndHull` or `b3CollideMeshAndSphere`. Each returns
+up to eight manifolds. Meshes, height fields and compounds provide
+`toCurrentBytes()` for the newer binary layout.
 
-**Continuous collision.** Set `b3WorldDef.useFullTOIRadius = true` to stop
-at the full combined radius, as in Box3D `804557e`. Use the same field on
-`b3TOIInput` for direct time-of-impact queries. This world option sets a
-Java-specific recording flag. The default retains the earlier contact target.
+**Continuous collision.** Set `b3TOIInput.useFullTOIRadius` for direct
+time-of-impact queries. To select the newer target independently on a
+baseline world, set `b3WorldDef.useFullTOIRadius`. The baseline recording
+format uses Java-specific flags for the full radius and dynamic mesh storage.
 
-**Spherical motors.** Motor velocity uses world coordinates by default.
-Set `b3SphericalJointDef.motorInFrameA = true` to follow the rotation of
-joint frame A on each substep, as in Box3D `804557e`.
+**Spherical motors.** In a baseline world the motor velocity uses world
+coordinates by default. Set `b3SphericalJointDef.motorInFrameA` to follow the
+rotation of joint frame A on each substep.
 
-**Recordings.** Use recording format 6.9 and snapshot format 11. Native
-snapshots assume the 64-bit release build with single-precision floats.
-The new joint types, spherical motors in frame A and custom revolute
-spring torque limits require a newer recording format and cannot be captured.
-Recreate recordings from incompatible versions. The
-[parity report](FINAL_PARITY_REPORT.md) describes the compatibility limits.
+**Recordings.** The player detects both supported formats. Keep the world
+settings consistent with the C version you use for capture and replay.
+Native comparisons use 64-bit release builds with single-precision floats.
+
+| World setting | Recording | Snapshot |
+| --- | --- | --- |
+| Default | 6.9 | 11 |
+| `useCurrentRevision = true` | 9.11 | 12 |
+
+Use 9.11 for mover, pogo, motion lock and tire joints, spherical motors in
+frame A and custom revolute spring torque limits. The
+[upstream review](UPSTREAM_REVIEW.md) describes the tested cases.
 
 ## Documentation
 
