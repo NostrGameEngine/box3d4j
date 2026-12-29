@@ -12,31 +12,30 @@ check the recording, snapshot, mesh and scheduler contracts they exercise.
 | C revision | Exported names present in B3 | Inline names present in B3 |
 | --- | ---: | ---: |
 | `f36d061` | 596 / 596 | 122 / 122 |
-| `804557e` | 647 / 651 | 126 / 126 |
+| `804557e` | 651 / 651 | 126 / 126 |
 
-The missing names are `b3World_BeginStep`, `b3World_ContinueStep`,
-`b3CollideMeshAndHull` and `b3CollideMeshAndSphere`. Counting names cannot
-verify argument lists, struct layouts, solver ordering or numerical behavior.
-The three changed C function signatures have overloads in Java for both
-revisions. These are `b3Hull2D`, `b3CollideTriangleAndHull` and
-`b3Shape_ApplyWind`. The updated callback typedefs for staged tasks and
-the mesh storage layout still differ from the newer source.
+The compiled Java facade provides an overload with the same argument count
+for each of the 718 baseline and 777 revised C functions. The structure
+inventory finds 698 of 698 baseline and 746 of 746 revised direct named
+fields in the corresponding public Java classes. Java arrays, callbacks
+and object references use JVM types. The inventory checks names and arity.
+The probes below check selected layouts and behavior independently.
 
 ## Source and behavior
 
 | Upstream change | Java implementation and remaining work |
 | --- | --- |
 | `3362633` Dynamic Mover | Mover joint, planar velocity and capped force. The 2D hull supports collinear vertices, exact merging and index order. The revised character samples remain open. |
-| `38f2ae1` Reduce ghosts | Mesh cooking derives signed edge angles and vertex flags when edge identification is enabled. Vertex rings, the new cooked binary layout, ghost filtering and the two public mesh collision helpers remain open. |
+| `38f2ae1` Reduce ghosts | Mesh cooking derives signed edge angles, vertex flags and rings. Revised worlds use neighbor filtering for mesh and height-field contacts. Both public mesh helpers accept a ghost-filter switch. |
 | `5d6364d`, `a8ac09f` Static queries | Static-only AABB overlap, shape overlap, ray cast and shape cast. Keep the world alive and avoid static geometry mutations during a query. |
 | `be8c731` Timing-sensitive test | Native test maintenance. The Java concurrency regression checks the query result while another thread holds the world monitor. |
-| `8f3b2e1` Manifold allocation | The current native cap of eight manifolds and its allocation policy remain open. The older 512-triangle query limit is a separate setting. |
-| `1767150` Pull tasks | Task names are available. Java keeps the push scheduler. Deferred work and join batches require a staged step implementation. |
+| `8f3b2e1` Manifold allocation | Revised worlds use dynamically sized triangle queries, up to eight manifolds and eight counter buckets. Storage uses Java arrays and collections. |
+| `1767150` Pull tasks | Begin/continue batches, deferred tree rebuilds, joins and synchronous push scheduling. The typed enqueue callback coexists with the earlier string callback. |
 | `31d0e31` Motion locks | Motion lock joint with one-, two- and three-axis translation blocks and optional angular alignment. Fixed rotation maps to the three angular body locks. The old lock API remains available. The revolute reaction torque uses the prepared axes and counts the axial impulse once. |
 | `e48b902` Joint fixes | Reset stale impulses for disabled constraints and motors, handle steering changes and unwind angular spring error. Spherical reaction torque uses the prepared swing axis and twist Jacobian. Set `b3SphericalJointDef.motorInFrameA` for the revised motor velocity convention. The default retains world-space velocity for older recordings. |
-| `905a3b5` Geometry fixes | Correct the second vertex boundary in closest-point classification. The revised time-of-impact target is available through `useFullTOIRadius`. Separation and degenerate-hull changes require further comparisons. |
-| `042be58`, `01a9785` Vehicle | Pogo and tire constraints, spring torque limits, braking, friction saturation and bump stops. Vehicle samples and specialized debug drawings remain open. |
-| `c49bcc6` Display scale and contacts | The commit also defers recycled contact separation work into wide preparation. Java still updates these contacts using the baseline pipeline. |
+| `905a3b5` Geometry fixes | Correct the second vertex boundary in closest-point classification. Reject degenerate merges, inconsistent half edges and thin hulls. Revised worlds lift shallow post-impact contacts and use the full TOI radius. |
+| `042be58`, `01a9785` Vehicle | Pogo and tire constraints, spring torque limits, braking, friction saturation, bump stops and joint-specific drawing. The upstream vehicle samples are outside the engine comparison. |
+| `c49bcc6` Display scale and contacts | Defer separation updates until constraint preparation on solving steps. Update immediately when solving is skipped. The shared preparation runs before packing scalar or SIMD constraints. |
 | `acf1467` Buoyancy | Sphere, capsule and hull buoyancy and the five-argument wind function. The original maximum-speed wind overload remains available for existing callers. |
 | `804557e` Hit velocities | Capture both bodies' pre-step linear and angular velocities in each hit event. |
 
@@ -69,29 +68,35 @@ covers threshold boundaries, joins, callback names and world state with
 colored contacts. The other changes on the experimental branch, including
 API renames, are outside the compatibility baseline.
 
-## Compatibility limits
+## Compatibility and scope
 
-- The baseline supports recording 6.9 and snapshot 11. Upstream recording
-  9.11 and snapshot 12 require a separate migration. A world with a Mover,
-  Pogo, Motion Lock or Tire joint, a spherical motor in frame A or a custom
-  revolute spring torque limit rejects recording. Adding these while recording
-  also fails before they enter the graph.
-- Buoyancy and the revised wind function record the resulting forces and
-  torques through the existing journal. Fixed rotation uses the existing
-  motion-lock representation.
-- Mesh adjacency arrays live outside the pinned hash and serialized layout.
-  Their getters return null for geometry without that data, including
-  imported baseline blobs. The default mesh query considers 512 triangles.
-  `enableDynamicMeshContacts` opts into the Java extension via bit `0x20`.
-- The full-radius option on `b3WorldDef` applies to continuous collisions
-  and mover sweeps. Direct queries use `b3TOIInput.useFullTOIRadius`. Both
-  targets have a lower bound of one linear slop. Existing recordings
-  subtract one linear slop from the sum of radii. Bit `0x40` in the Java
-  snapshot requests the full sum. Use the defaults for native 6.9 replay.
-- The earlier [porting status](PORTING_STATUS.md) and
-  [parity report](FINAL_PARITY_REPORT.md) describe the baseline inventory.
-  New upstream scenes, binary formats and all possible trajectories are
-  outside the demonstrated coverage.
+Set `b3WorldDef.useCurrentRevision` before creating a world for the
+`804557e` settings. The default retains the baseline scheduler, native
+recording 6.9 with snapshot 11 and the original time-of-impact target.
+The player recognizes 9.11 with snapshot 12 and rejects mismatched pairs.
+Use the newer format to capture the four extended joints, custom revolute
+spring torque limits, frame-A spherical motors and dedicated wind and
+buoyancy commands.
+
+- In revised worlds, use a motion lock joint for individual axes. The
+  fixed-rotation flag preserves inertia and zeros its inverse.
+- For direct queries set `b3TOIInput.useFullTOIRadius`. In baseline worlds
+  the Java-specific snapshot flags `0x20` and `0x40` select dynamic triangle
+  queries and the full TOI radius. Leave these off for native 6.9 playback.
+- `b3CreateHull` applies the revised width and topology checks. The
+  deterministic `b3CreateComplexHull(radius)` factory retains the old
+  small-radius behavior. Pass `true` as its second argument to enforce
+  the revised minimum width.
+- The mesh and height-field readers accept both native layouts. A baseline
+  blob may lack neighbor data. Cook meshes with edge identification enabled
+  and retain the new layout for ghost filtering.
+- Native allocator and stack accounting, sample applications, and exact
+  thread timing are outside the comparison. The JVM manages object storage.
+  The tests cover the listed scenes, worker counts and input ranges.
+  Other scenes may diverge, particularly over long runs.
+
+The earlier [porting status](PORTING_STATUS.md) and
+[parity report](FINAL_PARITY_REPORT.md) describe the pinned baseline.
 
 ## Reproduce the comparison
 
@@ -101,15 +106,17 @@ commands leave its checked-out revision unchanged.
 ```bash
 git submodule update --init --recursive
 git -C vendor/box3d fetch origin 804557eb957ae77454c33f09b34a23bd4ffb0708
-python3 tools/parity/audit_upstream.py --check-fixture
+python3 tools/parity/audit_upstream.py --check-api --check-fixture
 ./gradlew unitTest :box3d:coreUnitTest debuggerTest simdUnitTest
 ./gradlew parityTest simdParityTest -PsimdVectorWide=true
 ```
 
 The [audit script](tools/parity/audit_upstream.py) exports both revisions
-to a temporary directory, inventories public function names and optionally
-builds the review probes with Clang C17, optimization and floating-point
-contraction disabled. It compares their output with the checked-in fixtures.
+to a temporary directory and inventories public function names.
+`--check-api` compares the Clang AST with `javap` output from a Java 11
+build. `--check-fixture` compiles the newer C reference once with Clang
+C17, `-O2`, `-DNDEBUG` and `-ffp-contract=off`, then links each probe
+and compares its output with the checked-in fixtures.
 Use `--repository /path/to/box3d` to read another local Git clone.
 
 The [extension probe](tools/parity/box3d_extensions_probe.c) produces 88
@@ -137,7 +144,7 @@ separating axis cache. They include a face crossing a triangle edge.
 [UpstreamGeometryParityTest](box3d/src/test/java/org/box3d4j/UpstreamGeometryParityTest.java)
 compares all 30 rows, including raw float bits, feature pairs and cache
 indices. The overload without triangle flags uses the revised mesh rest
-offset, edge selection and distance fallback. The existing world mesh
+offset, edge selection and distance fallback. The baseline world mesh
 pipeline continues to use the earlier overload.
 
 The [distance probe](tools/parity/box3d_distance_probe.c) checks 12 rows
@@ -156,32 +163,32 @@ The input to each digest consists of 32 ASCII lines, each terminated by LF.
 The first four fields identify the body type, substep count, scenario and
 step. The remaining fields encode raw float bits and discrete results.
 
-## Validation on Apple Silicon
+## Additional native comparisons
 
-The December 2026 run used the Gradle 9.6.1 wrapper on JDK 21, the Java 11
-core and scalar provider, Java 26 Vector API and Apple Clang on an M2.
-The two scalar configurations skip the same SIMD-specific storage test.
-The SIMD run executes it. The counts include repeated tests across backends.
+| Probe | Comparison |
+| --- | --- |
+| [Stages](tools/parity/box3d_stages_probe.c) | 64 rows covering push and pull ordering, joins, counters and body state with one and four workers. |
+| [Mesh contacts](tools/parity/box3d_mesh_contacts_probe.c) | 480 contact rows and nine geometry hashes. Covers ghost handling, speculative contacts, mirroring, rotation and output limits. |
+| [Hull slabs](tools/parity/box3d_hull_slabs_probe.c) | 480 point clouds, 12 thicknesses and 40 seeds. Compares rejection or the complete native hull hash. |
+| [Recycled contacts](tools/parity/box3d_recycle_probe.c) | 288 steps across nine scenes with 11 spheres or boxes on a hull, mesh or height field. Compares vertical position and velocity bits, contact counts, SAT cache hits and manifold buckets. Includes a zero-duration step. |
+| [Recording and drawing](tools/parity/box3d_recording911_probe.c) | 68 recordings and 100 debug draw callbacks, including points, segments, colors and labels. |
 
-| Task | Passed | Skipped |
-| --- | ---: | ---: |
-| `:box3d:coreUnitTest` | 544 | 1 |
-| `unitTest` | 544 | 1 |
-| `simdUnitTest` | 545 | 0 |
-| `debuggerTest` | 34 | 0 |
-| `parityTest` | 161 | 0 |
-| `simdParityTest` | 161 | 0 |
+[Recording911ParityTest](box3d/src/test/java/org/box3d4j/Recording911ParityTest.java)
+uses 17 scenes at four capture times. They cover all 13 joint types, fixed
+rotation and fluid forces, meshes, height fields and a compound containing
+a mesh. Captures start before construction, after construction, after the
+first step and after the second step. The test validates both streams,
+seeks backwards and forwards in the native recording and compares the bytes.
+It first checks consistent world handles within each stream, then normalizes
+the process-specific world ID. The C probe clears the raw pointer-bearing
+geometry union after checking its offset. The registry ID, scale, geometry,
+command stream and state hashes remain in the comparison. The probe also
+accepts a Java recording path as its argument to run native replay.
 
-All 1,989 executed cases passed. The native probes reproduced 161 reference
-rows and all 72 trajectory digests. The remaining suites include live probes
-against the pinned source. The [native probe helper](box3d/src/test/java/org/box3d4j/NativeProbe.java)
-compiles the pinned scalar C sources once per test JVM and links 75
-probes against those objects. It keeps the original C17, optimization,
-threading and floating-point flags. Tests with other compiler options
-compile separately. Each JVM starts with a fresh temporary directory.
-The README example was also
-compiled and run with just the core JAR on Java 11 and with both providers
-on Java 26. Both printed `3.9982638`.
+The Clang checks cover 1,582 trace rows, 72 additional trajectory digests
+and 68 binary recordings. The Java suites also run live probes against the
+pinned source. Both scalar configurations skip a SIMD-only storage test.
+The SIMD suite executes it.
 
 ## Solver branch decisions
 
