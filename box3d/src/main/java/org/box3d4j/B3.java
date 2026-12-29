@@ -131,6 +131,9 @@ public final class B3 {
     public static final int b3_featureVertex1 = 6;
     public static final int b3_featureVertex2 = 7;
     public static final int b3_featureVertex3 = 8;
+    public static final byte B3_BOUNDARY_EDGE_ANGLE = -128;
+    public static final int b3_flatVertex = 0x01;
+    public static final int b3_concaveVertex = 0x02;
     public static final int b3_concaveEdge1 = 0x01;
     public static final int b3_concaveEdge2 = 0x02;
     public static final int b3_concaveEdge3 = 0x04;
@@ -2018,6 +2021,21 @@ public final class B3 {
 
     public static byte[] b3GetMeshMaterialIndices(b3MeshData mesh) {
         return mesh.materialIndices;
+    }
+
+    /**
+     * Returns three signed angles per triangle, or null when the mesh lacks adjacency data.
+     * Each unit represents pi / 127 radians. A boundary edge has value -128.
+     */
+    public static byte[] b3GetMeshEdgeAngles(b3MeshData mesh) {
+        return mesh.edgeAngles;
+    }
+
+    /**
+     * Returns the flat and concave masks by vertex index, or null without adjacency data.
+     */
+    public static byte[] b3GetMeshVertexFlags(b3MeshData mesh) {
+        return mesh.vertexFlags;
     }
 
     public static byte[] b3GetMeshFlags(b3MeshData mesh) {

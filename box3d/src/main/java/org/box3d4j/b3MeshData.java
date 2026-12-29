@@ -27,4 +27,8 @@ public class b3MeshData {
     public b3MeshTriangle[] triangles = new b3MeshTriangle[0];
     public byte[] materialIndices = new byte[0];
     public byte[] flags = new byte[0];
+
+    // Derived adjacency data is separate from the version 11 snapshot geometry.
+    byte[] edgeAngles;
+    byte[] vertexFlags;
 }

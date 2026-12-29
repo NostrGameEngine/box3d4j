@@ -289,6 +289,30 @@ static void jointTrace(int kind)
     b3DestroyWorld(world);
 }
 
+static void meshEdges(b3MeshData* mesh)
+{
+    const int8_t* angles = b3GetMeshEdgeAngles(mesh);
+    const uint8_t* flags = b3GetMeshVertexFlags(mesh);
+    printf("mesh");
+    if (angles != NULL)
+    {
+        for (int i = 0; i < 3 * mesh->triangleCount; ++i)
+        {
+            printf(" %d", angles[i]);
+        }
+    }
+    printf(" vertices");
+    if (flags != NULL)
+    {
+        for (int i = 0; i < mesh->vertexCount; ++i)
+        {
+            printf(" %d", flags[i]);
+        }
+    }
+    puts("");
+    b3DestroyMesh(mesh);
+}
+
 int main(void)
 {
     printf("spring");
@@ -310,5 +334,9 @@ int main(void)
     {
         jointTrace(kind);
     }
+    meshEdges(b3CreateGridMesh(3, 3, 1, 1, true));
+    meshEdges(b3CreateBoxMesh((b3Vec3){0}, (b3Vec3){1, 2, 3}, true));
+    meshEdges(b3CreateHollowBoxMesh((b3Vec3){0}, (b3Vec3){1, 2, 3}));
+    meshEdges(b3CreateGridMesh(2, 2, 1, 1, false));
     return 0;
 }
