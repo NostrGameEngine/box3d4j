@@ -132,6 +132,10 @@ public final class B3 {
     public static final int b3_featureVertex2 = 7;
     public static final int b3_featureVertex3 = 8;
     public static final byte B3_BOUNDARY_EDGE_ANGLE = -128;
+    public static final int B3_MAX_MANIFOLDS = 8;
+    public static final int b3_meshContactHullFace = 1;
+    public static final int b3_meshContactSnapped = 2;
+    public static final int b3_meshContactDeep = 4;
     public static final int b3_flatVertex = 0x01;
     public static final int b3_concaveVertex = 0x02;
     public static final int b3_concaveEdge1 = 0x01;
@@ -4397,6 +4401,22 @@ public final class B3 {
         B3WorldPort.stepWorld(id, timeStep, subStepCount);
     }
 
+    /**
+     * Starts a step driven by the caller. Run each returned task exactly once and keep
+     * the world unchanged until a batch with zero tasks is returned.
+     */
+    public static b3TaskBatch b3World_BeginStep(b3WorldId id, float timeStep, int subStepCount) {
+        return B3WorldPort.beginStep(id, timeStep, subStepCount);
+    }
+
+    /**
+     * Advances after all regular tasks and all entries in the join list have completed.
+     * Deferred tasks may keep running until listed for joining.
+     */
+    public static b3TaskBatch b3World_ContinueStep(b3WorldId id) {
+        return B3WorldPort.continueStep(id);
+    }
+
     public static void b3World_Draw(b3WorldId id, b3DebugDraw draw, long maskBits) {
         B3WorldPort.drawWorld(id, draw, maskBits);
     }
@@ -7068,6 +7088,26 @@ public final class B3 {
             b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, b3HullData hullB, b3SATCache cache, boolean enableSpeculative) {
         B3TriangleManifold.collideTriangleAndHull(manifold, capacity, v1, v2, v3, hullB, cache,
                 enableSpeculative, true);
+    }
+
+    /**
+     * Computes up to eight mesh manifolds in mesh space. The transform maps the hull
+     * into the mesh frame. Enable ghost filtering to account for neighboring triangles.
+     */
+    public static int b3CollideMeshAndHull(b3Manifold[] manifolds, int capacity, b3Mesh mesh,
+            b3HullData hull, b3Transform transformBtoA, boolean enableSpeculative, boolean handleGhosts) {
+        return B3MeshContacts.collide(manifolds, capacity, mesh, hull, null, transformBtoA,
+                enableSpeculative, handleGhosts);
+    }
+
+    /**
+     * Computes sphere contacts with a mesh. The transform maps the sphere into the mesh frame.
+     * Entries beyond the returned count are left unchanged.
+     */
+    public static int b3CollideMeshAndSphere(b3Manifold[] manifolds, int capacity, b3Mesh mesh,
+            b3Sphere sphere, b3Transform transformBtoA, boolean enableSpeculative, boolean handleGhosts) {
+        return B3MeshContacts.collide(manifolds, capacity, mesh, null, sphere, transformBtoA,
+                enableSpeculative, handleGhosts);
     }
 
     public static void b3CollideSphereAndTriangle(b3LocalManifold manifold, int capacity,

@@ -13,5 +13,7 @@ public class b3ManifoldPoint {
     public float normalVelocity;
     public int featureId;
     public int triangleIndex;
+    public int triangleFeature;
+    public int meshFlags;
     public boolean persisted;
 }

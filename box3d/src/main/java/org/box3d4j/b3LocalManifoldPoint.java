@@ -8,6 +8,8 @@ public class b3LocalManifoldPoint {
     public float separation;
     public b3FeaturePair pair = new b3FeaturePair();
     public int triangleIndex;
+    public int triangleFeature;
+    public int meshFlags;
 
     public b3LocalManifoldPoint() {
     }
@@ -17,5 +19,7 @@ public class b3LocalManifoldPoint {
         separation = other.separation;
         pair = new b3FeaturePair(other.pair);
         triangleIndex = other.triangleIndex;
+        triangleFeature = other.triangleFeature;
+        meshFlags = other.meshFlags;
     }
 }

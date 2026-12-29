@@ -837,7 +837,7 @@ final class B3HeightFieldPort {
 
     private static long computeHash(b3HeightFieldData hf) {
         byte[] data = serialize(hf, true);
-        if (hf.version == B3HeightFieldFormat.VERSION) {
+        if (hf.version == B3HeightFieldFormat.VERSION || hf.version == B3HeightFieldFormat.CURRENT) {
             return b3Hash64NonZero(data, data.length);
         }
         int hash = b3Hash(B3_HASH_INIT, data, data.length);
@@ -845,7 +845,7 @@ final class B3HeightFieldPort {
     }
 
     static byte[] serialize(b3HeightFieldData hf, boolean clearHash) {
-        if (hf.version == B3HeightFieldFormat.VERSION) {
+        if (hf.version == B3HeightFieldFormat.VERSION || hf.version == B3HeightFieldFormat.CURRENT) {
             return B3HeightFieldFormat.write(hf, clearHash);
         }
         ByteBuffer bytes = ByteBuffer.allocate(hf.byteCount).order(ByteOrder.LITTLE_ENDIAN);

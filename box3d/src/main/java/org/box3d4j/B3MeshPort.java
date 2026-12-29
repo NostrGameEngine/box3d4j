@@ -1192,7 +1192,7 @@ final class B3MeshPort {
         return true;
     }
 
-    private static void identifyEdges(b3MeshData mesh) {
+    static void identifyEdges(b3MeshData mesh) {
         int triangleCount = mesh.triangleCount;
         MeshEdge[] edges = new MeshEdge[3 * triangleCount];
         mesh.edgeAngles = new byte[edges.length];
@@ -1285,6 +1285,7 @@ final class B3MeshPort {
                 }
             }
         }
+        B3MeshNeighbors.buildRings(mesh, normals);
     }
 
     private static int vertexIndex(b3MeshTriangle triangle, int k) {
@@ -1297,7 +1298,7 @@ final class B3MeshPort {
 
     private static long computeHash(b3MeshData mesh) {
         byte[] data = serialize(mesh, true);
-        if (mesh.version == B3MeshFormat.VERSION) {
+        if (mesh.version == B3MeshFormat.VERSION || mesh.version == B3MeshFormat.CURRENT) {
             return b3Hash64NonZero(data, data.length);
         }
         int hash = b3Hash(B3_HASH_INIT, data, data.length);
@@ -1305,7 +1306,7 @@ final class B3MeshPort {
     }
 
     static byte[] serialize(b3MeshData mesh, boolean clearHash) {
-        if (mesh.version == B3MeshFormat.VERSION) {
+        if (mesh.version == B3MeshFormat.VERSION || mesh.version == B3MeshFormat.CURRENT) {
             return B3MeshFormat.write(mesh, clearHash);
         }
         ByteBuffer bytes = ByteBuffer.allocate(mesh.byteCount).order(ByteOrder.LITTLE_ENDIAN);

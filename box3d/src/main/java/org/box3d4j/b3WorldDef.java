@@ -40,10 +40,25 @@ public class b3WorldDef {
      */
     public boolean enableDynamicMeshContacts;
     /**
+     * Use the 804557e mesh pipeline with neighbor filtering and up to eight manifolds per contact.
+     * This also enables the dynamically sized triangle query.
+     */
+    public boolean enableMeshGhostFiltering;
+    /**
      * Limit solver tasks to the available work on each step. Other stages keep the configured
      * worker count. Disabled by default to preserve the original scheduler callbacks.
      */
     public boolean enableAdaptiveSolverWorkers;
+    /**
+     * Drive synchronous steps through the staged task scheduler from Box3D 804557e.
+     * Pull steps always use this scheduler.
+     */
+    public boolean enableStagedStep;
+    /**
+     * Optional typed enqueue hook. Setting this enables staged steps and takes precedence
+     * over the legacy string callback. The finish hook is optional with this callback.
+     */
+    public b3EnqueueTypedTaskCallback enqueueTypedTask;
     public int workerCount;
     public b3EnqueueTaskCallback enqueueTask;
     public b3FinishTaskCallback finishTask;
