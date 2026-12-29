@@ -357,6 +357,9 @@ public final class B3 {
     /**
      * Overrides allocation and release with the current sized-free callback.
      * The release size is the request rounded up to the allocator alignment.
+     *
+     * @param allocFcn allocation callback or {@code null} for the default allocator
+     * @param releaseFcn release callback or {@code null} for a no-op
      */
     public static void b3SetAllocator(b3AllocFcn allocFcn, b3SizedFreeFcn releaseFcn) {
         b3SetAllocator(allocFcn, (b3FreeFcn) releaseFcn);
@@ -413,6 +416,8 @@ public final class B3 {
     /**
      * Returns the total requested bytes held by Box3D allocations.
      * The total may exceed the capacity limit of a single Java ByteBuffer.
+     *
+     * @return total requested bytes still allocated
      */
     public static long b3GetByteCount() {
         return BYTE_COUNT.get();
@@ -445,7 +450,9 @@ public final class B3 {
 
     /**
      * Reports native Box3D AVX2 kernel availability. This pure Java port returns
-     * false; discovery of its optional Vector API provider is independent.
+     * false. Vector API provider discovery runs independently.
+     *
+     * @return {@code false} for the pure Java implementation
      */
     public static boolean b3IsAVX2Available() {
         return false;
@@ -597,6 +604,10 @@ public final class B3 {
 
     /**
      * Computes the final upstream 64-bit content hash, reserving zero for empty handles.
+     *
+     * @param data input buffer
+     * @param count number of bytes to hash from the start of the buffer
+     * @return nonzero content hash
      */
     public static long b3Hash64NonZero(byte[] data, int count) {
         return B3Hash64Port.hashNonZero(data, count);
@@ -1092,6 +1103,13 @@ public final class B3 {
     /**
      * Returns the velocity after implicit spring damping toward zero position.
      * Frequency is in hertz and the time step is in seconds.
+     *
+     * @param hertz spring frequency in cycles per second
+     * @param dampingRatio damping relative to critical damping
+     * @param position displacement from equilibrium
+     * @param velocity initial velocity
+     * @param timeStep duration of the step in seconds
+     * @return velocity at the end of the step
      */
     public static float b3SpringDamper(float hertz, float dampingRatio, float position,
             float velocity, float timeStep) {
@@ -2026,6 +2044,9 @@ public final class B3 {
     /**
      * Returns three signed angles per triangle, or null when the mesh lacks adjacency data.
      * Each unit represents pi / 127 radians. A boundary edge has value -128.
+     *
+     * @param mesh cooked triangle mesh
+     * @return shared angle array or {@code null} if unavailable
      */
     public static byte[] b3GetMeshEdgeAngles(b3MeshData mesh) {
         return mesh.edgeAngles;
@@ -2033,6 +2054,9 @@ public final class B3 {
 
     /**
      * Returns the flat and concave masks by vertex index, or null without adjacency data.
+     *
+     * @param mesh cooked triangle mesh
+     * @return shared vertex flags or {@code null} if unavailable
      */
     public static byte[] b3GetMeshVertexFlags(b3MeshData mesh) {
         return mesh.vertexFlags;
@@ -2610,7 +2634,10 @@ public final class B3 {
 
     /**
      * Native-dispatch compatibility entry point. The Java Vector API species is
-     * selected by backend settings; this call validates the world handle.
+     * selected by backend settings. This call validates the world handle.
+     *
+     * @param worldId world to validate
+     * @param enabled native dispatch preference, ignored by the Java solver
      */
     public static void b3World_EnableSSE2Fallback(b3WorldId worldId, boolean enabled) {
         B3WorldPort.getRestitutionIterations(worldId);
@@ -2975,6 +3002,9 @@ public final class B3 {
     /**
      * Locks or releases all angular axes, preserving the existing linear locks.
      * Enabling the lock clears angular velocity.
+     *
+     * @param bodyId body to update
+     * @param fixed whether to lock rotation about all three axes
      */
     public static void b3Body_SetFixedRotation(b3BodyId bodyId, boolean fixed) {
         B3WorldPort.setFixedRotation(bodyId, fixed);
@@ -2982,6 +3012,9 @@ public final class B3 {
 
     /**
      * Returns whether all three angular axes are locked.
+     *
+     * @param bodyId body to query
+     * @return whether rotation is fixed
      */
     public static boolean b3Body_IsFixedRotation(b3BodyId bodyId) {
         return B3WorldPort.isFixedRotation(bodyId);
@@ -3076,8 +3109,16 @@ public final class B3 {
 
     /**
      * Sweep a mover against the body's convex shapes between two supplied poses.
-     * Initial overlaps are skipped. The capsule is expressed relative to origin;
-     * the returned point is in world space.
+     * Initial overlaps are skipped. The returned point is in world space.
+     *
+     * @param bodyId body to sweep against
+     * @param origin world origin for the capsule coordinates
+     * @param mover capsule at the start of the sweep
+     * @param moverTranslation displacement of the capsule
+     * @param filter collision filter
+     * @param bodyTransform1 initial body pose
+     * @param bodyTransform2 final body pose
+     * @return time of impact and contact data
      */
     public static b3BodyTOIResult b3Body_TimeOfImpactMover(b3BodyId bodyId, b3Pos origin,
             b3Capsule mover, b3Vec3 moverTranslation, b3QueryFilter filter,
@@ -4244,6 +4285,12 @@ public final class B3 {
 
     /**
      * Applies wind with a time-step-dependent energy limit. Requires an earlier positive step.
+     *
+     * @param id shape exposed to wind
+     * @param wind wind velocity in world coordinates
+     * @param drag drag coefficient
+     * @param lift lift coefficient
+     * @param wake whether to wake the body when applying the force
      */
     public static void b3Shape_ApplyWind(b3ShapeId id, b3Vec3 wind, float drag, float lift, boolean wake) {
         B3WorldPort.applyShapeWind(id, wind, drag, lift, Float.MAX_VALUE, wake, true);
@@ -4252,6 +4299,15 @@ public final class B3 {
     /**
      * Applies buoyancy and drag below a plane defined by a unit outward normal and a world point.
      * Density is mass per volume. Supported shapes are spheres, capsules and convex hulls.
+     *
+     * @param id shape to immerse
+     * @param waterNormal unit normal pointing out of the fluid
+     * @param waterPosition point on the fluid surface
+     * @param density fluid mass per unit volume
+     * @param waterVelocity world velocity of the fluid
+     * @param linearDrag linear drag coefficient
+     * @param angularDrag angular drag coefficient
+     * @param wake whether to wake the body when applying the force
      */
     public static void b3Shape_ApplyBuoyancy(b3ShapeId id, b3Vec3 waterNormal, b3Pos waterPosition,
             float density, b3Vec3 waterVelocity, float linearDrag, float angularDrag, boolean wake) {
@@ -4261,6 +4317,13 @@ public final class B3 {
 
     /**
      * Applies wind with the explicit speed cap used in recording format 6.9.
+     *
+     * @param id shape exposed to wind
+     * @param wind wind velocity in world coordinates
+     * @param drag drag coefficient
+     * @param lift lift coefficient
+     * @param maxSpeed speed limit for the wind calculation
+     * @param wake whether to wake the body when applying the force
      */
     public static void b3Shape_ApplyWind(b3ShapeId id, b3Vec3 wind, float drag, float lift, float maxSpeed,
             boolean wake) {
@@ -4505,6 +4568,13 @@ public final class B3 {
      * Queries only static bodies. May run during a step while the world and static geometry
      * remain alive and unchanged. Avoid world mutations and blocking callbacks during the query.
      * Static queries do not append to the recording journal.
+     *
+     * @param id world to query
+     * @param aabb world bounds to query
+     * @param filter collision filter
+     * @param callback receives matching shapes
+     * @param context value passed through to the callback
+     * @return tree traversal statistics
      */
     public static b3TreeStats b3World_OverlapAABB_Static(b3WorldId id, b3AABB aabb, b3QueryFilter filter,
             b3OverlapResultFcn callback, Object context) {
@@ -4520,6 +4590,14 @@ public final class B3 {
      * Queries only static bodies. May run during a step while the world and static geometry
      * remain alive and unchanged. Avoid world mutations and blocking callbacks during the query.
      * Static queries do not append to the recording journal.
+     *
+     * @param id world to query
+     * @param origin world origin for the proxy
+     * @param proxy query shape relative to the origin
+     * @param filter collision filter
+     * @param callback receives matching shapes
+     * @param context value passed through to the callback
+     * @return tree traversal statistics
      */
     public static b3TreeStats b3World_OverlapShape_Static(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
             b3QueryFilter filter, b3OverlapResultFcn callback, Object context) {
@@ -4535,6 +4613,14 @@ public final class B3 {
      * Queries only static bodies. May run during a step while the world and static geometry
      * remain alive and unchanged. Avoid world mutations and blocking callbacks during the query.
      * Static queries do not append to the recording journal.
+     *
+     * @param id world to query
+     * @param origin ray start in world coordinates
+     * @param translation ray displacement
+     * @param filter collision filter
+     * @param callback receives hits and controls clipping
+     * @param context value passed through to the callback
+     * @return tree traversal statistics
      */
     public static b3TreeStats b3World_CastRay_Static(b3WorldId id, b3Pos origin, b3Vec3 translation,
             b3QueryFilter filter, b3CastResultFcn callback, Object context) {
@@ -4555,6 +4641,15 @@ public final class B3 {
      * Queries only static bodies. May run during a step while the world and static geometry
      * remain alive and unchanged. Avoid world mutations and blocking callbacks during the query.
      * Static queries do not append to the recording journal.
+     *
+     * @param id world to query
+     * @param origin world origin for the proxy
+     * @param proxy query shape relative to the origin
+     * @param translation sweep displacement
+     * @param filter collision filter
+     * @param callback receives hits and controls clipping
+     * @param context value passed through to the callback
+     * @return tree traversal statistics
      */
     public static b3TreeStats b3World_CastShape_Static(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
             b3Vec3 translation, b3QueryFilter filter, b3CastResultFcn callback, Object context) {
@@ -4614,6 +4709,10 @@ public final class B3 {
     /**
      * Validates a current native compound blob and returns its read-only Java copy.
      * Invalid or unsupported blobs return null.
+     *
+     * @param bytes buffer containing the compound
+     * @param byteCount number of bytes available
+     * @return validated compound or {@code null} on failure
      */
     public static b3CompoundData b3ValidateCompound(byte[] bytes, int byteCount) {
         if (bytes == null || byteCount < B3CompoundFormat.HEADER_BYTES || byteCount > bytes.length) {
@@ -6200,8 +6299,10 @@ public final class B3 {
     }
 
     /**
-     * Returns a packed snapshot of the native read-only SoA vertex view:
-     * padded x values followed by padded y and z values.
+     * Packs the native read-only vertex view with padded x values followed by padded y and z values.
+     *
+     * @param hull convex hull to inspect
+     * @return packed vertex coordinates or {@code null} when unavailable
      */
     public static float[] b3GetHullSoaVertices(b3HullData hull) {
         return hull.soaVertexOffset == 0 ? null : packHullAxes(hull.vx, hull.vy, hull.vz);
@@ -6210,6 +6311,9 @@ public final class B3 {
     /**
      * Returns a packed snapshot of the native read-only SoA normal view.
      * Each axis is padded to a multiple of eight with zeroes.
+     *
+     * @param hull convex hull to inspect
+     * @return packed face normals or {@code null} when unavailable
      */
     public static float[] b3GetHullSoaNormals(b3HullData hull) {
         return hull.soaNormalOffset == 0 ? null : packHullAxes(hull.nx, hull.ny, hull.nz);
@@ -6217,6 +6321,9 @@ public final class B3 {
 
     /**
      * Returns the read-only cosine view for adjacent faces at each full edge.
+     *
+     * @param hull convex hull to inspect
+     * @return shared edge cosines or {@code null} when unavailable
      */
     public static float[] b3GetHullEdgeCosines(b3HullData hull) {
         return hull.edgeCosineOffset == 0 ? null : hull.edgeCosines;
@@ -6233,6 +6340,11 @@ public final class B3 {
     /**
      * Builds a counter-clockwise hull, sorting and welding the input in place.
      * The separate output array must have room for twice the input count.
+     *
+     * @param points input points, modified in place
+     * @param count number of input points
+     * @param hull destination for the hull vertices
+     * @return number of hull vertices
      */
     public static int b3Hull2D(b3Point2D[] points, int count, b3Point2D[] hull) {
         return B3Hull2D.hull(points, count, hull);
@@ -6240,6 +6352,11 @@ public final class B3 {
 
     /**
      * Reduces a counter-clockwise hull in place by removing the least-area vertices.
+     *
+     * @param hull vertices in counter-clockwise order
+     * @param count current vertex count
+     * @param target desired vertex count
+     * @return remaining vertex count
      */
     public static int b3SimplifyHull2D(b3Point2D[] hull, int count, int target) {
         return B3Hull2D.simplify(hull, count, target);
@@ -6869,6 +6986,11 @@ public final class B3 {
 
     /**
      * Collides a triangle and sphere. The normal points from the triangle to the sphere.
+     *
+     * @param manifold destination for the contact points
+     * @param capacity maximum number of contact points
+     * @param triangleA three triangle vertices
+     * @param sphereB sphere in the same frame
      */
     public static void b3CollideTriangleAndSphere(b3LocalManifold manifold, int capacity,
             b3Vec3[] triangleA, b3Sphere sphereB) {
@@ -6877,6 +6999,12 @@ public final class B3 {
 
     /**
      * Collides a triangle and capsule. The normal points from the triangle to the capsule.
+     *
+     * @param manifold destination for the contact points
+     * @param capacity maximum number of contact points
+     * @param triangleA three triangle vertices
+     * @param capsuleB capsule in the same frame
+     * @param cache simplex cache for repeated queries
      */
     public static void b3CollideTriangleAndCapsule(b3LocalManifold manifold, int capacity,
             b3Vec3[] triangleA, b3Capsule capsuleB, b3SimplexCache cache) {
@@ -6886,6 +7014,16 @@ public final class B3 {
     /**
      * Collides a triangle and hull, with triangle vertices expressed in the hull frame.
      * The normal points from the triangle to the hull.
+     *
+     * @param manifold destination for the contact points
+     * @param capacity maximum number of contact points
+     * @param v1 first vertex
+     * @param v2 second vertex
+     * @param v3 third vertex
+     * @param triangleFlags edge flags for this triangle
+     * @param hullB convex hull
+     * @param cache separating axis cache
+     * @param enableSpeculative whether to include speculative contacts
      */
     public static void b3CollideTriangleAndHull(b3LocalManifold manifold, int capacity,
             b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, int triangleFlags,

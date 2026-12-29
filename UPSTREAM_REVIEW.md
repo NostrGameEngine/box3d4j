@@ -31,7 +31,7 @@ signature require API work even where a name exists in both trees.
 | `8f3b2e1` Manifold allocation | The current native cap of eight manifolds and its allocation policy remain open. The older 512-triangle query limit is a separate setting. |
 | `1767150` Pull tasks | Task names are available. Java keeps the push scheduler. Deferred work and join batches require a staged step implementation. |
 | `31d0e31` Motion locks | Motion lock joint with one-, two- and three-axis translation blocks and optional angular alignment. Fixed rotation maps to the three angular body locks. The old lock API remains available. The revolute reaction torque uses the prepared axes and counts the axial impulse once. |
-| `e48b902` Joint fixes | Reset stale impulses for disabled constraints and motors, handle steering changes and unwind angular spring error. The spherical motor coordinate-frame migration remains open. |
+| `e48b902` Joint fixes | Reset stale impulses for disabled constraints and motors, handle steering changes and unwind angular spring error. Spherical reaction torque uses the prepared swing axis and twist Jacobian. Set `b3SphericalJointDef.motorInFrameA` for the revised motor velocity convention. The default retains world-space velocity for older recordings. |
 | `905a3b5` Geometry fixes | Correct the second vertex boundary in closest-point classification. Time of impact, separation and degenerate-hull changes require further comparisons. |
 | `042be58`, `01a9785` Vehicle | Pogo and tire constraints, spring torque limits, braking, friction saturation and bump stops. Vehicle samples and specialized debug drawings remain open. |
 | `c49bcc6` Display scale and contacts | The commit also defers recycled contact separation work into wide preparation. Java still updates these contacts using the baseline pipeline. |
@@ -46,8 +46,8 @@ contact and body batches. It does not vectorize the new joint equations.
 
 - The baseline supports recording 6.9 and snapshot 11. Upstream recording
   9.11 and snapshot 12 require a separate migration. A world with a Mover,
-  Pogo, Motion Lock or Tire joint or a finite non-default revolute spring
-  torque limit rejects recording. Creating these constraints while recording
+  Pogo, Motion Lock or Tire joint, a spherical motor in frame A or a custom
+  revolute spring torque limit rejects recording. Adding these while recording
   also fails before they enter the graph.
 - Buoyancy and the revised wind function record the resulting forces and
   torques through the existing journal. Fixed rotation uses the existing
@@ -88,7 +88,18 @@ compares the recorded float bits and discrete results. The separate
 [revolute probe](tools/parity/box3d_world_revolute_joint_probe.c) emits four
 rows. It checks all columns against the revised implementation and keeps
 a live baseline comparison for the columns unaffected by the torque fix.
-Other parity tests retain their own exact or tolerance-based contracts.
+The [spherical joint probe](tools/parity/box3d_world_spherical_joint_probe.c)
+checks four rows against each revision, including a combined spring, motor,
+cone and twist limit case. It uses the original numerical tolerances.
+
+Run the extension probe with `--joint-sweep` to print all 2,304 additional
+rows. Six joint scenarios each run for 32 steps with a static, kinematic or
+dynamic first body and one, two, four or eight substeps. The audit compares
+one SHA-256 digest per trajectory with the [72 native digests](tools/parity/box3d_joint_sweep_804557e.txt).
+The Java parity suites repeat the same traces with one and four workers.
+The input to each digest consists of 32 ASCII lines, each terminated by LF.
+The first four fields identify the body type, substep count, scenario and
+step. The remaining fields encode raw float bits and discrete results.
 
 ## Validation on Apple Silicon
 
@@ -99,19 +110,20 @@ The SIMD run executes it. The counts include repeated tests across backends.
 
 | Task | Passed | Skipped |
 | --- | ---: | ---: |
-| `:box3d:coreUnitTest` | 537 | 1 |
-| `unitTest` | 537 | 1 |
-| `simdUnitTest` | 538 | 0 |
+| `:box3d:coreUnitTest` | 538 | 1 |
+| `unitTest` | 538 | 1 |
+| `simdUnitTest` | 539 | 0 |
 | `debuggerTest` | 34 | 0 |
-| `parityTest` | 152 | 0 |
-| `simdParityTest` | 152 | 0 |
+| `parityTest` | 154 | 0 |
+| `simdParityTest` | 154 | 0 |
 
-All 1,950 executed cases passed. The two native fixtures reproduced all 92
-rows from the reviewed revision. The remaining suites include live probes
+All 1,957 executed cases passed. The native probes reproduced 96 reference
+rows and all 72 trajectory digests. The remaining suites include live probes
 against the pinned source. A local object cache reused unchanged native
 translation units with the same compiler flags across probe links. The
 workflow builds the probes directly on Linux. The README example was also
-compiled and run with just the core JAR on Java 11.
+compiled and run with just the core JAR on Java 11 and with both providers
+on Java 26. Both printed `3.9982638`.
 
 ## Solver branch decisions
 
