@@ -53,6 +53,7 @@ import static org.box3d4j.B3.b3_inverseConcaveEdge3;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -1194,6 +1195,10 @@ final class B3MeshPort {
     private static void identifyEdges(b3MeshData mesh) {
         int triangleCount = mesh.triangleCount;
         MeshEdge[] edges = new MeshEdge[3 * triangleCount];
+        mesh.edgeAngles = new byte[edges.length];
+        Arrays.fill(mesh.edgeAngles, B3.B3_BOUNDARY_EDGE_ANGLE);
+        mesh.vertexFlags = new byte[mesh.vertexCount];
+        Arrays.fill(mesh.vertexFlags, (byte) B3.b3_flatVertex);
         b3Vec3[] normals = new b3Vec3[triangleCount];
         for (int i = 0; i < triangleCount; ++i) {
             b3MeshTriangle triangle = mesh.triangles[i];
@@ -1229,6 +1234,8 @@ final class B3MeshPort {
                 ++base.triangleCount;
             }
         }
+        int[] concave = { b3_concaveEdge1, b3_concaveEdge2, b3_concaveEdge3 };
+        int[] inverse = { b3_inverseConcaveEdge1, b3_inverseConcaveEdge2, b3_inverseConcaveEdge3 };
         for (MeshEdge edge : edges) {
             if (edge.triangleCount != 2) {
                 continue;
@@ -1243,8 +1250,20 @@ final class B3MeshPort {
             b3Vec3 p = mesh.vertices[opposite];
             float signedVolume = b3Dot(b3Cross(b3Sub(v2, v1), b3Sub(v3, v1)), b3Sub(p, v1));
             float cosAngle = b3Dot(normals[edge.triangle1], normals[edge.triangle2]);
-            int[] concave = { b3_concaveEdge1, b3_concaveEdge2, b3_concaveEdge3 };
-            int[] inverse = { b3_inverseConcaveEdge1, b3_inverseConcaveEdge2, b3_inverseConcaveEdge3 };
+            int k1 = edge.triangleEdgeIndex1;
+            int k2 = edge.triangleEdgeIndex2;
+            int start = vertexIndex(triangle1, k1);
+            if (start == vertexIndex(triangle2, (k2 + 1) % 3)) {
+                b3Vec3 end = mesh.vertices[vertexIndex(triangle1, (k1 + 1) % 3)];
+                b3Vec3 direction = b3Sub(end, mesh.vertices[start]);
+                float y = b3Dot(normals[edge.triangle2], b3Cross(direction, normals[edge.triangle1]));
+                float x = cosAngle * (float) Math.sqrt(b3Dot(direction, direction));
+                float scaled = B3.b3Atan2(y, x) * (127.0f / B3_PI);
+                int nearest = scaled >= 0 ? (int) (scaled + 0.5f) : -(int) (0.5f - scaled);
+                byte angle = (byte) Math.max(-127, Math.min(127, nearest));
+                mesh.edgeAngles[3 * edge.triangle1 + k1] = angle;
+                mesh.edgeAngles[3 * edge.triangle2 + k2] = angle;
+            }
             if (signedVolume > 0.0f || cosAngle > 0.9962f) {
                 mesh.flags[edge.triangle1] |= (byte) concave[edge.triangleEdgeIndex1];
                 mesh.flags[edge.triangle2] |= (byte) concave[edge.triangleEdgeIndex2];
@@ -1254,6 +1273,22 @@ final class B3MeshPort {
                 mesh.flags[edge.triangle2] |= (byte) inverse[edge.triangleEdgeIndex2];
             }
         }
+        for (int i = 0; i < edges.length; ++i) {
+            int angle = mesh.edgeAngles[i];
+            if (angle != 0) {
+                MeshEdge edge = edges[i];
+                mesh.vertexFlags[edge.vertex1] &= ~B3.b3_flatVertex;
+                mesh.vertexFlags[edge.vertex2] &= ~B3.b3_flatVertex;
+                if (angle < 0 && angle != B3.B3_BOUNDARY_EDGE_ANGLE) {
+                    mesh.vertexFlags[edge.vertex1] |= B3.b3_concaveVertex;
+                    mesh.vertexFlags[edge.vertex2] |= B3.b3_concaveVertex;
+                }
+            }
+        }
+    }
+
+    private static int vertexIndex(b3MeshTriangle triangle, int k) {
+        return k == 0 ? triangle.index1 : k == 1 ? triangle.index2 : triangle.index3;
     }
 
     private static long edgeKey(MeshEdge edge) {

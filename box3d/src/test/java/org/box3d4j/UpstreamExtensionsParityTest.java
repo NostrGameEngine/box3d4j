@@ -3,7 +3,10 @@ package org.box3d4j;
 import static org.box3d4j.B3.b3Body_GetAngularVelocity;
 import static org.box3d4j.B3.b3Body_GetLinearVelocity;
 import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateBoxMesh;
 import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateGridMesh;
+import static org.box3d4j.B3.b3CreateHollowBoxMesh;
 import static org.box3d4j.B3.b3CreateHullShape;
 import static org.box3d4j.B3.b3CreateMotionLockJoint;
 import static org.box3d4j.B3.b3CreateMoverJoint;
@@ -22,6 +25,8 @@ import static org.box3d4j.B3.b3DefaultShapeDef;
 import static org.box3d4j.B3.b3DefaultTireJointDef;
 import static org.box3d4j.B3.b3DefaultWorldDef;
 import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3GetMeshEdgeAngles;
+import static org.box3d4j.B3.b3GetMeshVertexFlags;
 import static org.box3d4j.B3.b3Joint_GetConstraintForce;
 import static org.box3d4j.B3.b3Joint_GetConstraintTorque;
 import static org.box3d4j.B3.b3MakeBoxHull;
@@ -176,7 +181,35 @@ final class UpstreamExtensionsParityTest {
             }
         }
         assertEquals(36, row);
-        assertEquals(row + 48, reference.size());
+    }
+
+    @Test
+    void meshAdjacencyMatchesBoundariesAndBothWindings() throws IOException {
+        List<String> rows = Files.readAllLines(REFERENCE);
+        b3Vec3 extent = new b3Vec3(1, 2, 3);
+        assertEquals(88, rows.size());
+        assertEquals(rows.get(84), meshEdges(b3CreateGridMesh(3, 3, 1, 1, true)));
+        assertEquals(rows.get(85), meshEdges(b3CreateBoxMesh(new b3Vec3(), extent, true)));
+        assertEquals(rows.get(86), meshEdges(b3CreateHollowBoxMesh(new b3Vec3(), extent)));
+        assertEquals(rows.get(87), meshEdges(b3CreateGridMesh(2, 2, 1, 1, false)));
+    }
+
+    private static String meshEdges(b3MeshData mesh) {
+        StringBuilder line = new StringBuilder("mesh");
+        byte[] angles = b3GetMeshEdgeAngles(mesh);
+        if (angles != null) {
+            for (byte angle : angles) {
+                line.append(' ').append(angle);
+            }
+        }
+        line.append(" vertices");
+        byte[] flags = b3GetMeshVertexFlags(mesh);
+        if (flags != null) {
+            for (byte flag : flags) {
+                line.append(' ').append(flag);
+            }
+        }
+        return line.toString();
     }
 
     @Test
