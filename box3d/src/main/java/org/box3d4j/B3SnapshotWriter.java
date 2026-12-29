@@ -9,6 +9,15 @@ import java.util.Arrays;
 final class B3SnapshotWriter {
     private byte[] data = new byte[1024];
     private int size;
+    final boolean revised;
+
+    B3SnapshotWriter(boolean revised) {
+        this.revised = revised;
+    }
+
+    int position() {
+        return size;
+    }
 
     void u8(int value) {
         ensure(1);
@@ -49,6 +58,22 @@ final class B3SnapshotWriter {
         f32(value.s);
     }
 
+    void vec3OrZero(b3Vec3 value) {
+        if (value == null) {
+            zeros(12);
+        } else {
+            vec3(value);
+        }
+    }
+
+    void quatOrZero(b3Quat value) {
+        if (value == null) {
+            zeros(16);
+        } else {
+            quat(value);
+        }
+    }
+
     void transform(b3Transform value) {
         vec3(value.p);
         quat(value.q);
@@ -75,6 +100,9 @@ final class B3SnapshotWriter {
     }
 
     void zeros(int count) {
+        if (count < 0) {
+            throw new IllegalStateException("Snapshot record exceeds its native layout");
+        }
         ensure(count);
         size += count;
     }

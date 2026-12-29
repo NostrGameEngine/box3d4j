@@ -43,6 +43,30 @@ final class B3MoverJoint extends B3JointSolver {
     }
 
     @Override
+    void writeSnapshot(B3SnapshotWriter w) {
+        w.vec3(linearVelocity);
+        w.f32(maxForce);
+        w.vec3(axisX);
+        w.vec3(axisZ);
+        w.f32(impulseX);
+        w.f32(impulseZ);
+        w.i32(indexA);
+        w.i32(indexB);
+        w.f32(linearMass);
+    }
+
+    @Override
+    void readSnapshot(B3RecordingPort.WireReader r) {
+        axisX = r.vec3();
+        axisZ = r.vec3();
+        impulseX = r.f32();
+        impulseZ = r.f32();
+        indexA = r.i32();
+        indexB = r.i32();
+        linearMass = r.f32();
+    }
+
+    @Override
     void warmStart() {
         applyLinear(b3Blend2(impulseX, axisX, impulseZ, axisZ));
     }

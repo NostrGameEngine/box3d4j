@@ -30,6 +30,9 @@ abstract class B3JointSolver {
     float massB;
     b3Matrix3 inertiaA;
     b3Matrix3 inertiaB;
+    int indexA;
+    int indexB;
+    boolean fixed;
     boolean dynamicA;
     boolean dynamicB;
 
@@ -48,6 +51,10 @@ abstract class B3JointSolver {
 
     abstract void prepareAxes(BodySlot bodyA, BodySlot bodyB, b3Transform localA, b3Transform localB,
             boolean warm, float h);
+
+    abstract void writeSnapshot(B3SnapshotWriter writer);
+
+    abstract void readSnapshot(B3RecordingPort.WireReader reader);
 
     abstract void warmStart();
 
