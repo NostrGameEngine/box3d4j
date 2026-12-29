@@ -39,6 +39,11 @@ public class b3WorldDef {
      * This Java-specific setting is fixed for the lifetime of the world.
      */
     public boolean enableDynamicMeshContacts;
+    /**
+     * Limit solver tasks to the available work on each step. Other stages keep the configured
+     * worker count. Disabled by default to preserve the original scheduler callbacks.
+     */
+    public boolean enableAdaptiveSolverWorkers;
     public int workerCount;
     public b3EnqueueTaskCallback enqueueTask;
     public b3FinishTaskCallback finishTask;

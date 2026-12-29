@@ -109,6 +109,11 @@ exclusive while tasks run and wait for every range before returning from
 the finish callback. Static query callbacks may run during a step. Keep the
 world alive and its static geometry unchanged until they finish.
 
+Set `b3WorldDef.enableAdaptiveSolverWorkers` to `true` to cap the number of
+solver tasks according to the number of awake bodies and constraints. The
+configured worker count remains available to other stages. This option is
+off by default. Measure it with your scene and scheduler before enabling it.
+
 **Allocation.** Install a global allocator with `B3.b3SetAllocator` before
 creating objects. Explicit buffers use 32-byte alignment. The JVM manages
 ordinary objects and collections.
