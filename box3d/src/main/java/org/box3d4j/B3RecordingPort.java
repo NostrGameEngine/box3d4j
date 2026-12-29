@@ -6044,7 +6044,7 @@ final class B3RecordingPort {
             vec3(value.position);
             quat(value.rotation);
             vec3(value.linearVelocity);
-            vec3(value.angularVelocity);
+            vec3(value.fixedRotation ? new b3Vec3() : value.angularVelocity);
             f32(value.linearDamping);
             f32(value.angularDamping);
             f32(value.gravityScale);
@@ -6057,9 +6057,9 @@ final class B3RecordingPort {
             bool(value.motionLocks.linearX);
             bool(value.motionLocks.linearY);
             bool(value.motionLocks.linearZ);
-            bool(value.motionLocks.angularX);
-            bool(value.motionLocks.angularY);
-            bool(value.motionLocks.angularZ);
+            bool(value.fixedRotation || value.motionLocks.angularX);
+            bool(value.fixedRotation || value.motionLocks.angularY);
+            bool(value.fixedRotation || value.motionLocks.angularZ);
             bool(value.enableSleep);
             bool(value.isAwake);
             bool(value.isBullet);

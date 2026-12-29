@@ -5633,7 +5633,7 @@ public final class B3 {
         b3Vec3 bq = b3Sub(q, b);
         float d3 = b3Dot(ab, bq);
         float d4 = b3Dot(ac, bq);
-        if (d3 > 0.0f && d4 <= d3) {
+        if (d3 >= 0.0f && d4 <= d3) {
             return new b3TrianglePoint(b, b3_featureVertex2);
         }
         float vc = d1 * d4 - d3 * d2;
