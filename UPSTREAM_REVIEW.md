@@ -174,9 +174,12 @@ The SIMD run executes it. The counts include repeated tests across backends.
 
 All 1,989 executed cases passed. The native probes reproduced 161 reference
 rows and all 72 trajectory digests. The remaining suites include live probes
-against the pinned source. A local object cache reused unchanged native
-translation units with the same compiler flags across probe links. The
-workflow builds the probes directly on Linux. The README example was also
+against the pinned source. The [native probe helper](box3d/src/test/java/org/box3d4j/NativeProbe.java)
+compiles the pinned scalar C sources once per test JVM and links 75
+probes against those objects. It keeps the original C17, optimization,
+threading and floating-point flags. Tests with other compiler options
+compile separately. Each JVM starts with a fresh temporary directory.
+The README example was also
 compiled and run with just the core JAR on Java 11 and with both providers
 on Java 26. Both printed `3.9982638`.
 

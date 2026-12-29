@@ -170,29 +170,9 @@ final class DistanceParityTest {
         Path outputDir = root.resolve("build/parity");
         Files.createDirectories(outputDir);
         Path probe = outputDir.resolve("box3d_distance_probe");
-        List<String> command = new ArrayList<>();
-        command.add("clang");
-        command.add("-std=c17");
-        command.add("-O2");
-        command.add("-ffp-contract=off");
-        command.add("-DBOX3D_DISABLE_SIMD");
-        command.add("-I" + root.resolve("vendor/box3d/include"));
-        command.add("-I" + root.resolve("vendor/box3d/src"));
-        try (java.util.stream.Stream<Path> stream = Files.list(root.resolve("vendor/box3d/src"))) {
-            stream.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
-                    .sorted().map(Path::toString).forEach(command::add);
-        }
-        command.add(root.resolve("tools/parity/box3d_distance_probe.c").toString());
-        command.add("-pthread");
-        command.add("-lm");
-        command.add("-o");
-        command.add(probe.toString());
-        Process compile = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
-                .start();
-        String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, compile.waitFor(), compileOutput);
-        Process run = new ProcessBuilder(probe.toString()).directory(root.toFile()).redirectErrorStream(true)
-                .start();
+        NativeProbe.compile(root, "box3d_distance_probe.c", probe);
+        Process run = new ProcessBuilder(probe.toString()).directory(root.toFile())
+                .redirectErrorStream(true).start();
         String output = new String(run.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, run.waitFor(), output);
         return output;

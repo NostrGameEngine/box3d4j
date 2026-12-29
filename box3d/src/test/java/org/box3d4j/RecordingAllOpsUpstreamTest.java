@@ -234,9 +234,6 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -801,28 +798,14 @@ final class RecordingAllOpsParityTest {
         Path output = root.resolve("build/parity");
         Files.createDirectories(output);
         Path executable = output.resolve("box3d_all_ops_replay_validator");
-        List<String> command = new ArrayList<>(Arrays.asList(
-                "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
-                "-I" + root.resolve("vendor/box3d/include"),
-                "-I" + root.resolve("vendor/box3d/src")));
-        try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {
-            paths.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
-                    .sorted().map(Path::toString).forEach(command::add);
-        }
-        command.add(root.resolve("tools/parity/box3d_all_ops_probe.c").toString());
-        command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile())
-                .redirectErrorStream(true).start();
-        String outputText = new String(process.getInputStream().readAllBytes(),
-                StandardCharsets.UTF_8);
-        assertEquals(0, process.waitFor(), outputText);
+        NativeProbe.compile(root, "box3d_all_ops_probe.c", executable);
 
         Path nativeRecording = output.resolve("all-ops-native.b3r");
         Files.deleteIfExists(nativeRecording);
-        process = new ProcessBuilder(executable.toString(), nativeRecording.toString(),
+        Process process = new ProcessBuilder(executable.toString(), nativeRecording.toString(),
                 Integer.toString(worldIndex), Integer.toString(worldGeneration))
                 .directory(root.toFile()).redirectErrorStream(true).start();
-        outputText = new String(process.getInputStream().readAllBytes(),
+        String outputText = new String(process.getInputStream().readAllBytes(),
                 StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), outputText);
         assertArrayEquals(expected, Files.readAllBytes(nativeRecording));

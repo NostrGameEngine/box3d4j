@@ -37,7 +37,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
@@ -171,21 +170,10 @@ final class WorldPrismaticJointParityTest {
         Path o = r.resolve("build/parity");
         Path e = o.resolve("box3d_world_prismatic_joint_probe");
         Files.createDirectories(o);
-        List<String> c = new ArrayList<>(
-                Arrays.asList("clang", "-std=c17", "-O2", "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
-                        "-I" + r.resolve("vendor/box3d/include"), "-I" + r.resolve("vendor/box3d/src")));
-        try (java.util.stream.Stream<Path> s = Files.list(r.resolve("vendor/box3d/src"))) {
-            s.filter((java.nio.file.Path p) -> p.getFileName().toString().endsWith(".c")).sorted()
-                    .map(Path::toString)
-                    .forEach(c::add);
-        }
-        c.add(r.resolve("tools/parity/box3d_world_prismatic_joint_probe.c").toString());
-        c.addAll(Arrays.asList("-pthread", "-lm", "-o", e.toString()));
-        Process p = new ProcessBuilder(c).directory(r.toFile()).redirectErrorStream(true).start();
-        String z = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, p.waitFor(), z);
-        p = new ProcessBuilder(e.toString()).directory(r.toFile()).redirectErrorStream(true).start();
-        z = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+        NativeProbe.compile(r, "box3d_world_prismatic_joint_probe.c", e);
+        Process p = new ProcessBuilder(e.toString()).directory(r.toFile())
+                .redirectErrorStream(true).start();
+        String z = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, p.waitFor(), z);
         return z;
     }

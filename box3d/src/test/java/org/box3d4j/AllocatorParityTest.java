@@ -14,8 +14,6 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntFunction;
 import org.junit.jupiter.api.Test;
@@ -125,32 +123,10 @@ final class AllocatorParityTest {
         Files.createDirectories(outputDirectory);
         Path executable = outputDirectory.resolve("box3d_allocator_probe");
 
-        List<String> command = new ArrayList<>();
-        command.add("clang");
-        command.add("-std=c17");
-        command.add("-O2");
-        command.add("-ffp-contract=off");
-        command.add("-DBOX3D_DISABLE_SIMD");
-        command.add("-I" + root.resolve("vendor/box3d/include"));
-        command.add("-I" + root.resolve("vendor/box3d/src"));
-        try (java.util.stream.Stream<Path> sources = Files.list(root.resolve("vendor/box3d/src"))) {
-            sources.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
-                    .sorted().map(Path::toString).forEach(command::add);
-        }
-        command.add(root.resolve("tools/parity/box3d_allocator_probe.c").toString());
-        command.add("-pthread");
-        command.add("-lm");
-        command.add("-o");
-        command.add(executable.toString());
-
-        Process compile = new ProcessBuilder(command).directory(root.toFile())
-                .redirectErrorStream(true).start();
-        String output = new String(compile.getInputStream().readAllBytes(),
-                StandardCharsets.UTF_8);
-        assertEquals(0, compile.waitFor(), output);
+        NativeProbe.compile(root, "box3d_allocator_probe.c", executable);
         Process run = new ProcessBuilder(executable.toString()).directory(root.toFile())
                 .redirectErrorStream(true).start();
-        output = new String(run.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+        String output = new String(run.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, run.waitFor(), output);
         return output;
     }
