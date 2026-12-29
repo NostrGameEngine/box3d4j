@@ -835,6 +835,7 @@ final class B3WorldPort {
         }
         for (JointSlot joint : world.joints) {
             if (joint != null && joint.alive && (joint.extension != null
+                    || joint.sphericalMotorInFrameA
                     || joint.type == b3_revoluteJoint && joint.revoluteMaxSpringTorque != Float.MAX_VALUE)) {
                 throw new IllegalStateException("Recording 6.9 cannot store this joint configuration");
             }
@@ -2948,6 +2949,9 @@ final class B3WorldPort {
             throw new IllegalArgumentException("invalid spherical joint definition");
         }
         WorldSlot w = requireWorld(worldId);
+        if (w.recording != null && def.motorInFrameA) {
+            throw new IllegalStateException("Recording 6.9 requires world-space spherical motor velocity");
+        }
         validateJointDef(def.base);
         BodySlot a = requireBody(def.base.bodyIdA);
         BodySlot b = requireBody(def.base.bodyIdB);
@@ -3349,18 +3353,10 @@ final class B3WorldPort {
                     b3RotateVector(q, b3Vec3_axisZ));
         }
         if (joint.type == b3_sphericalJoint) {
-            BodySlot bodyA = world.bodies.get(joint.bodyA);
-            BodySlot bodyB = world.bodies.get(joint.bodyB);
-            b3Quat qa = b3MulQuat(bodyA.rotation, joint.localFrameA.q);
-            b3Quat qb = b3MulQuat(bodyB.rotation, joint.localFrameB.q);
-            b3Vec3 cone = b3RotateVector(qa, b3Vec3_axisZ);
-            b3Vec3 twist = b3RotateVector(qb, b3Vec3_axisZ);
-            b3Vec3 swing = b3Normalize(b3Cross(cone, twist));
-            b3Vec3 impulse = b3Add(joint.sphericalSpringImpulse,
-                    joint.sphericalMotorImpulse);
-            impulse = b3MulAdd(impulse, joint.sphericalLowerTwistImpulse
-                    - joint.sphericalUpperTwistImpulse, twist);
-            impulse = b3MulAdd(impulse, joint.sphericalSwingImpulse, swing);
+            b3Vec3 impulse = b3Add(joint.sphericalSpringImpulse, joint.sphericalMotorImpulse);
+            impulse = b3MulSub(impulse, joint.sphericalSwingImpulse, joint.preparedSphericalSwingAxis);
+            impulse = b3MulAdd(impulse, joint.sphericalLowerTwistImpulse - joint.sphericalUpperTwistImpulse,
+                    joint.preparedSphericalTwistJacobian);
             return b3MulSV(world.lastInvH, impulse);
         }
         if (joint.type == b3_revoluteJoint) {
@@ -14148,6 +14144,8 @@ final class B3WorldPort {
                 c.springSoftness.massScale, c.springSoftness.impulseScale);
         if (!world.enableWarmStarting) {
             j.sphericalLinearImpulse.set(0, 0, 0);
+        }
+        if (!world.enableWarmStarting || c.fixedRotation) {
             j.sphericalMotorImpulse.set(0, 0, 0);
             j.sphericalSpringImpulse.set(0, 0, 0);
             j.sphericalSwingImpulse = j.sphericalLowerTwistImpulse = j.sphericalUpperTwistImpulse = 0;
@@ -14175,6 +14173,12 @@ final class B3WorldPort {
             c.stateB.angularVelocity = b3Add(c.stateB.angularVelocity,
                     b3MulMV(c.invIB, b3Add(b3Cross(rB, j.sphericalLinearImpulse), angular)));
         }
+    }
+
+    private static b3Vec3 sphericalMotorTarget(JointSlot joint, b3Quat frameA) {
+        return joint.sphericalMotorInFrameA
+                ? b3RotateVector(frameA, joint.sphericalMotorVelocity)
+                : joint.sphericalMotorVelocity;
     }
 
     private static void solveCurrentSphericalJoint(SphericalConstraint constraint, float h, float invH,
@@ -14223,9 +14227,8 @@ final class B3WorldPort {
             }
 
             if (j.sphericalEnableMotor) {
-                // todo it might be more accurate to have the motor velocity in frameA due to sub-stepping.
-                b3Vec3 lambda = b3Neg(
-                        b3MulMV(constraint.rotationMass, b3Sub(cdot, j.sphericalMotorVelocity)));
+                b3Vec3 target = sphericalMotorTarget(j, quatA);
+                b3Vec3 lambda = b3Neg(b3MulMV(constraint.rotationMass, b3Sub(cdot, target)));
                 b3Vec3 newImpulse = b3Add(j.sphericalMotorImpulse, lambda);
                 float length = b3Length(newImpulse);
                 float maxImpulse = j.sphericalMaxMotorTorque * h;
@@ -14410,7 +14413,8 @@ final class B3WorldPort {
             wB = b3Add(wB, b3MulMV(c.invIB, impulse));
         }
         if (j.sphericalEnableMotor && !c.fixedRotation) {
-            b3Vec3 lambda = b3Neg(b3MulMV(c.rotationMass, b3Sub(b3Sub(wB, wA), j.sphericalMotorVelocity)));
+            b3Vec3 target = sphericalMotorTarget(j, qA);
+            b3Vec3 lambda = b3Neg(b3MulMV(c.rotationMass, b3Sub(b3Sub(wB, wA), target)));
             b3Vec3 next = b3Add(j.sphericalMotorImpulse, lambda);
             float length = b3Length(next);
             float max = j.sphericalMaxMotorTorque * h;
@@ -18721,6 +18725,7 @@ final class B3WorldPort {
         Softness preparedSphericalSpringSoftness = new Softness();
         boolean sphericalEnableSpring;
         boolean sphericalEnableMotor;
+        boolean sphericalMotorInFrameA;
         boolean sphericalEnableCone;
         boolean sphericalEnableTwist;
         boolean revolutePrepared;
@@ -18891,6 +18896,7 @@ final class B3WorldPort {
             sphericalUpperTwist = b3ClampFloat(hi, -.99f * B3_PI, .99f * B3_PI);
             sphericalMaxMotorTorque = def.maxMotorTorque;
             sphericalMotorVelocity = def.motorVelocity.copy();
+            sphericalMotorInFrameA = def.motorInFrameA;
             sphericalEnableSpring = def.enableSpring;
             sphericalEnableCone = def.enableConeLimit;
             sphericalEnableTwist = def.enableTwistLimit;

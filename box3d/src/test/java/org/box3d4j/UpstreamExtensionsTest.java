@@ -19,6 +19,7 @@ import static org.box3d4j.B3.b3CreateMoverJoint;
 import static org.box3d4j.B3.b3CreatePogoJoint;
 import static org.box3d4j.B3.b3CreateRecording;
 import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateSphericalJoint;
 import static org.box3d4j.B3.b3CreateTireJoint;
 import static org.box3d4j.B3.b3CreateWorld;
 import static org.box3d4j.B3.b3DefaultBodyDef;
@@ -28,15 +29,18 @@ import static org.box3d4j.B3.b3DefaultMoverJointDef;
 import static org.box3d4j.B3.b3DefaultPogoJointDef;
 import static org.box3d4j.B3.b3DefaultQueryFilter;
 import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSphericalJointDef;
 import static org.box3d4j.B3.b3DefaultTireJointDef;
 import static org.box3d4j.B3.b3DefaultWorldDef;
 import static org.box3d4j.B3.b3DestroyJoint;
 import static org.box3d4j.B3.b3DestroyRecording;
 import static org.box3d4j.B3.b3DestroyWorld;
 import static org.box3d4j.B3.b3GetTaskTypeName;
+import static org.box3d4j.B3.b3Joint_GetConstraintTorque;
 import static org.box3d4j.B3.b3Joint_GetLocalFrameA;
 import static org.box3d4j.B3.b3Joint_SetLocalFrameA;
 import static org.box3d4j.B3.b3LengthSquared;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
 import static org.box3d4j.B3.b3MotionLockJoint_EnableLinearLock;
 import static org.box3d4j.B3.b3MotionLockJoint_IsAngularLockEnabled;
 import static org.box3d4j.B3.b3MotionLockJoint_IsLinearLockEnabled;
@@ -219,6 +223,34 @@ final class UpstreamExtensionsTest {
     }
 
     @Test
+    void sphericalMotorFollowsFrameAAndClearsTorqueOnFixedRotation() {
+        b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
+        try {
+            b3SphericalJointDef def = b3DefaultSphericalJointDef();
+            def.base.bodyIdA = b3CreateBody(world, b3DefaultBodyDef());
+            b3BodyDef bd = b3DefaultBodyDef();
+            bd.type = b3_dynamicBody;
+            b3BodyId body = b3CreateBody(world, bd);
+            b3CreateSphereShape(body, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.5f));
+            def.base.bodyIdB = body;
+            def.base.localFrameA.q = b3MakeQuatFromAxisAngle(b3Vec3_axisY, 0.5f * B3.B3_PI);
+            def.enableMotor = true;
+            def.motorInFrameA = true;
+            def.motorVelocity.x = 2;
+            def.maxMotorTorque = 1;
+            b3JointId joint = b3CreateSphericalJoint(world, def);
+            b3World_Step(world, STEP, 4);
+            assertTrue(b3Body_GetAngularVelocity(body).z < 0);
+            assertEquals(-1.0f, b3Joint_GetConstraintTorque(joint).z, 1e-5f);
+            b3Body_SetFixedRotation(body, true);
+            b3World_Step(world, STEP, 4);
+            assertEquals(0.0f, b3LengthSquared(b3Joint_GetConstraintTorque(joint)));
+        } finally {
+            b3DestroyWorld(world);
+        }
+    }
+
+    @Test
     void secondTriangleVertexOwnsItsBoundary() {
         b3TrianglePoint point = b3ClosestPointOnTriangle(new b3Vec3(), b3Vec3_axisX, b3Vec3_axisY,
                 new b3Vec3(1, 0, 1));
@@ -277,7 +309,14 @@ final class UpstreamExtensionsTest {
                     () -> b3MotionLockJoint_EnableLinearLock(joint, 3, true));
             assertThrows(IllegalStateException.class, () -> b3World_StartRecording(world, recording));
             b3DestroyJoint(joint, true);
+            b3SphericalJointDef sphere = b3DefaultSphericalJointDef();
+            sphere.base = def.base;
+            sphere.motorInFrameA = true;
+            b3JointId spherical = b3CreateSphericalJoint(world, sphere);
+            assertThrows(IllegalStateException.class, () -> b3World_StartRecording(world, recording));
+            b3DestroyJoint(spherical, true);
             b3World_StartRecording(world, recording);
+            assertThrows(IllegalStateException.class, () -> b3CreateSphericalJoint(world, sphere));
             assertThrows(IllegalStateException.class, () -> b3CreateMotionLockJoint(world, def));
             assertEquals(0, b3Body_GetJointCount(def.base.bodyIdB));
             b3World_StopRecording(world);
