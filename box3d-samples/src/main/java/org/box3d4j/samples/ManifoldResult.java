@@ -1,10 +1,11 @@
 package org.box3d4j.samples;
 
+import java.util.Locale;
 import org.box3d4j.b3Vec3;
 
-import java.util.Locale;
-
-/** Observable headless result shared by the low-level Manifold samples. */
+/**
+ * Observable headless result shared by the low-level Manifold samples.
+ */
 public final class ManifoldResult {
     public final String name;
     public final int pointCount;
@@ -15,7 +16,7 @@ public final class ManifoldResult {
     public final int cacheHit;
 
     ManifoldResult(String name, int pointCount, b3Vec3 normal, float separation,
-                   int feature, int cacheType, int cacheHit) {
+            int feature, int cacheType, int cacheHit) {
         this.name = name;
         this.pointCount = pointCount;
         this.normal = normal;
@@ -27,8 +28,8 @@ public final class ManifoldResult {
 
     public String toLine() {
         return String.format(Locale.ROOT,
-            "%s %d %.9g %.9g %.9g %.9g %d %d %d", name, pointCount,
-            normal.x, normal.y, normal.z, separation, feature, cacheType,
-            cacheHit);
+                "%s %d %.9g %.9g %.9g %.9g %d %d %d", name, pointCount,
+                normal.x, normal.y, normal.z, separation, feature, cacheType,
+                cacheHit);
     }
 }

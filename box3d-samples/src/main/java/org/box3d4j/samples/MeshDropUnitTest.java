@@ -1,10 +1,31 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateWaveMesh;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3World_GetBodyEvents;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Continuous / Mesh Drop Unit Test and shared stability fixture. */
+/**
+ * Direct setup port of Continuous / Mesh Drop Unit Test and shared stability fixture.
+ */
 public final class MeshDropUnitTest {
     private MeshDropUnitTest() {
     }
@@ -15,7 +36,9 @@ public final class MeshDropUnitTest {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
 
         b3BodyId ground = b3CreateBody(world, b3DefaultBodyDef());
@@ -32,33 +55,39 @@ public final class MeshDropUnitTest {
         shapeDef.baseMaterial.rollingResistance = 0.1f;
         shapeDef.filter.categoryBits = 2;
         shapeDef.filter.maskBits = 1;
-        SampleRandom random = new SampleRandom((int)3963634789L);
+        SampleRandom random = new SampleRandom((int) 3963634789L);
         b3BodyId focus = new b3BodyId();
         for (int i = 0; i < 32; ++i) {
             for (int j = 0; j < 32; ++j) {
                 bodyDef.position = new b3Pos(0.5f * (i - 16.0f), 5.0f,
-                    0.5f * (j - 16.0f));
+                        0.5f * (j - 16.0f));
                 bodyDef.linearVelocity = random.uniform(-1.0f, 1.0f);
                 bodyDef.angularVelocity = random.uniform(-5.0f, 5.0f);
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateHullShape(body, shapeDef, box);
-                if (i == 0 && j == 0) copyId(focus, body);
+                if (i == 0 && j == 0) {
+                    copyId(focus, body);
+                }
             }
         }
 
         State state = new State();
-        SampleScene.StepHook afterStep = timeStep -> {
+        SampleScene.StepHook afterStep = (float timeStep) -> {
             ++state.stepCount;
             if (!state.failed && state.stepCount >= 300
-                && b3World_GetBodyEvents(world).moveCount > 0) state.failed = true;
+                    && b3World_GetBodyEvents(world).moveCount > 0) {
+                state.failed = true;
+            }
         };
         return new SampleScene("mesh-drop-unit-test", world, focus, null, afterStep,
-            java.util.List.of());
+                java.util.List.of());
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** World creation parameters. Initialize with {@link B3#b3DefaultWorldDef()}. */
+/**
+ * World creation parameters. Initialize with {@link B3#b3DefaultWorldDef()}.
+ */
 public class b3WorldDef {
     public b3Vec3 gravity = new b3Vec3();
     public float restitutionThreshold;
@@ -48,16 +50,19 @@ public class b3WorldDef {
      * @param scheduler scheduler that owns task execution and joining
      */
     public void setTaskScheduler(B3TaskScheduler scheduler) {
-        if (scheduler == null) throw new NullPointerException("scheduler");
+        if (scheduler == null) {
+            throw new NullPointerException("scheduler");
+        }
         int count = scheduler.workerCount();
         if (count < 1 || count > B3.B3_MAX_WORKERS) {
             throw new IllegalArgumentException("scheduler workerCount must be in [1, 64]");
         }
         workerCount = count;
-        enqueueTask = (task, taskContext, userContext, taskName) ->
-            ((B3TaskScheduler)userContext).enqueue(task, taskContext, taskName);
-        finishTask = (taskHandle, userContext) ->
-            ((B3TaskScheduler)userContext).finish(taskHandle);
+        enqueueTask = (b3TaskCallback task, Object taskContext, Object userContext,
+                String taskName) -> ((B3TaskScheduler) userContext)
+                        .enqueue(task, taskContext, taskName);
+        finishTask = (Object taskHandle, Object userContext) -> ((B3TaskScheduler) userContext)
+                .finish(taskHandle);
         userTaskContext = scheduler;
     }
 }

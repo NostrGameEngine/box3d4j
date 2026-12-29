@@ -1,6 +1,23 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetContactData;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetRotation;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3World_GetContactEvents;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -10,9 +27,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 final class ContactSolverParityTest {
     @Test
@@ -47,8 +62,8 @@ final class ContactSolverParityTest {
             b3Manifold manifold = data[0].manifolds[0];
             b3ManifoldPoint point = manifold.points[0];
             lines.add(f("contact %d %d %08x %08x %08x %08x", count, manifold.pointCount,
-                bits(point.normalImpulse), bits(point.totalNormalImpulse), bits(point.normalVelocity),
-                bits(point.separation)));
+                    bits(point.normalImpulse), bits(point.totalNormalImpulse), bits(point.normalVelocity),
+                    bits(point.separation)));
             vector(lines, "normal", manifold.normal);
         } finally {
             b3DestroyWorld(world);
@@ -84,15 +99,17 @@ final class ContactSolverParityTest {
             b3Manifold manifold = data[0].manifolds[0];
             b3ManifoldPoint point = manifold.points[0];
             lines.add(f("friction-contact %d %08x %08x %08x", count, bits(point.normalImpulse),
-                bits(point.totalNormalImpulse), bits(point.normalVelocity)));
+                    bits(point.totalNormalImpulse), bits(point.normalVelocity)));
             vector(lines, "friction-impulse", manifold.frictionImpulse);
             lines.add(f("twist %08x", bits(manifold.twistImpulse)));
             b3ContactEvents events = b3World_GetContactEvents(world);
             b3ContactHitEvent hit = events.hitEvents[0];
             lines.add(f("hit %d %d %d %d %08x %08x %08x %08x %08x %08x %08x %d %d", events.hitCount,
-                hit.shapeIdA.index1, hit.shapeIdB.index1, hit.contactId.index1, bits(hit.point.x), bits(hit.point.y),
-                bits(hit.point.z), bits(hit.normal.x), bits(hit.normal.y), bits(hit.normal.z), bits(hit.approachSpeed),
-                hit.userMaterialIdA, hit.userMaterialIdB));
+                    hit.shapeIdA.index1, hit.shapeIdB.index1, hit.contactId.index1, bits(hit.point.x),
+                    bits(hit.point.y),
+                    bits(hit.point.z), bits(hit.normal.x), bits(hit.normal.y), bits(hit.normal.z),
+                    bits(hit.approachSpeed),
+                    hit.userMaterialIdA, hit.userMaterialIdB));
         } finally {
             b3DestroyWorld(world);
         }
@@ -129,7 +146,7 @@ final class ContactSolverParityTest {
             b3Manifold manifold = data[0].manifolds[0];
             b3ManifoldPoint point = manifold.points[0];
             lines.add(f("pair-contact %d %08x %08x %08x", count, bits(point.normalImpulse),
-                bits(point.totalNormalImpulse), bits(point.normalVelocity)));
+                    bits(point.totalNormalImpulse), bits(point.normalVelocity)));
             vector(lines, "pair-normal", manifold.normal);
         } finally {
             b3DestroyWorld(world);
@@ -158,7 +175,7 @@ final class ContactSolverParityTest {
             b3Pos p = b3Body_GetPosition(body);
             b3Quat q = b3Body_GetRotation(body);
             lines.add(f("box-pose %08x %08x %08x %08x %08x %08x %08x", bits(p.x), bits(p.y), bits(p.z),
-                bits(q.v.x), bits(q.v.y), bits(q.v.z), bits(q.s)));
+                    bits(q.v.x), bits(q.v.y), bits(q.v.z), bits(q.s)));
             vector(lines, "box-linear", b3Body_GetLinearVelocity(body));
             vector(lines, "box-angular", b3Body_GetAngularVelocity(body));
             b3ContactData[] data = new b3ContactData[1];
@@ -168,7 +185,7 @@ final class ContactSolverParityTest {
             for (int i = 0; i < manifold.pointCount; ++i) {
                 b3ManifoldPoint point = manifold.points[i];
                 lines.add(f("box-point %d %08x %08x %08x", i, bits(point.normalImpulse),
-                    bits(point.totalNormalImpulse), bits(point.normalVelocity)));
+                        bits(point.totalNormalImpulse), bits(point.normalVelocity)));
             }
             vector(lines, "box-friction", manifold.frictionImpulse);
             lines.add(f("box-twist %08x", bits(manifold.twistImpulse)));
@@ -178,8 +195,14 @@ final class ContactSolverParityTest {
         assertEquals(runProbe(), String.join("\n", lines));
     }
 
-    private static int bits(float value) { return Float.floatToRawIntBits(value); }
-    private static String f(String pattern, Object... values) { return String.format(Locale.ROOT, pattern, values); }
+    private static int bits(float value) {
+        return Float.floatToRawIntBits(value);
+    }
+
+    private static String f(String pattern, Object... values) {
+        return String.format(Locale.ROOT, pattern, values);
+    }
+
     private static void vector(List<String> lines, String name, b3Vec3 value) {
         lines.add(f("%s %08x %08x %08x", name, bits(value.x), bits(value.y), bits(value.z)));
     }
@@ -190,18 +213,20 @@ final class ContactSolverParityTest {
         Path executable = output.resolve("box3d_contact_solver_probe");
         Files.createDirectories(output);
         List<String> command = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2", "-ffp-contract=off",
-            "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
-            "-I" + root.resolve("vendor/box3d/src")));
+                "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
+                "-I" + root.resolve("vendor/box3d/src")));
         try (java.util.stream.Stream<Path> stream = Files.list(root.resolve("vendor/box3d/src"))) {
-            stream.filter(path -> path.getFileName().toString().endsWith(".c")).sorted()
-                .map(Path::toString).forEach(command::add);
+            stream.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c")).sorted()
+                    .map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_contact_solver_probe.c").toString());
         command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), text);
-        process = new ProcessBuilder(executable.toString()).directory(root.toFile()).redirectErrorStream(true).start();
+        process = new ProcessBuilder(executable.toString()).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), text);
         return text;

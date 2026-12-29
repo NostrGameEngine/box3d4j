@@ -1,6 +1,18 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3CreateRecording;
+import static org.box3d4j.B3.b3DestroyRecording;
+import static org.box3d4j.B3.b3GetByteCount;
+import static org.box3d4j.B3.b3LoadRecordingFromFile;
+import static org.box3d4j.B3.b3Recording_GetData;
+import static org.box3d4j.B3.b3Recording_GetSize;
+import static org.box3d4j.B3.b3SaveRecordingToFile;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -9,9 +21,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class RecordingFileParityTest {
     @Test
@@ -35,7 +45,7 @@ final class RecordingFileParityTest {
         assertTrue(b3SaveRecordingToFile(recording, javaFile.toString()));
         assertArrayEquals(nativeBytes, Files.readAllBytes(javaFile));
         assertEquals(run(executable, root, "read", nativeFile.toString()),
-            run(executable, root, "read", javaFile.toString()));
+                run(executable, root, "read", javaFile.toString()));
         b3DestroyRecording(recording);
     }
 
@@ -62,15 +72,16 @@ final class RecordingFileParityTest {
         Files.createDirectories(output);
         Path executable = output.resolve("box3d_recording_file_probe");
         List<String> command = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2", "-ffp-contract=off",
-            "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
-            "-I" + root.resolve("vendor/box3d/src")));
+                "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
+                "-I" + root.resolve("vendor/box3d/src")));
         try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {
-            paths.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted().map(Path::toString).forEach(command::add);
+            paths.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted().map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_recording_file_probe.c").toString());
         command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), text);
         return executable;
@@ -80,7 +91,8 @@ final class RecordingFileParityTest {
         List<String> command = new ArrayList<>();
         command.add(executable.toString());
         command.addAll(Arrays.asList(args));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), text);
         return text;

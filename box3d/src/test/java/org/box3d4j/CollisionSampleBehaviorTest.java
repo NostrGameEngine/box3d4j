@@ -1,32 +1,65 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.box3d4j.samples.CapsuleCastRay;
+import org.box3d4j.samples.CastWorld;
+import org.box3d4j.samples.DistanceDebug;
+import org.box3d4j.samples.InitialOverlap;
+import org.box3d4j.samples.LongRayCast;
+import org.box3d4j.samples.MeshScale;
+import org.box3d4j.samples.OverlapWorld;
+import org.box3d4j.samples.SampleControl;
+import org.box3d4j.samples.SampleOverlay;
+import org.box3d4j.samples.SampleScene;
+import org.box3d4j.samples.ShapeCast;
+import org.box3d4j.samples.ShapeCastDebug;
+import org.box3d4j.samples.ShapeDistance;
+import org.box3d4j.samples.TimeOfImpact;
+import org.junit.jupiter.api.Test;
 
 final class CollisionSampleBehaviorTest {
     private static final SampleOverlay.Sink DISCARD = new SampleOverlay.Sink() {
-        @Override public void capsule(b3WorldTransform transform, b3Capsule capsule, int color) { }
-        @Override public void sphere(b3WorldTransform transform, b3Sphere sphere, int color) { }
-        @Override public void hull(b3WorldTransform transform, b3HullData hull, int color) { }
-        @Override public void triangle(b3WorldTransform transform, b3Triangle triangle, int color) { }
-        @Override public void line(b3Pos from, b3Pos to, int color) { }
-        @Override public void point(b3Pos position, float size, int color) { }
+        @Override
+        public void capsule(b3WorldTransform transform, b3Capsule capsule, int color) {
+        }
+
+        @Override
+        public void sphere(b3WorldTransform transform, b3Sphere sphere, int color) {
+        }
+
+        @Override
+        public void hull(b3WorldTransform transform, b3HullData hull, int color) {
+        }
+
+        @Override
+        public void triangle(b3WorldTransform transform, b3Triangle triangle, int color) {
+        }
+
+        @Override
+        public void line(b3Pos from, b3Pos to, int color) {
+        }
+
+        @Override
+        public void point(b3Pos position, float size, int color) {
+        }
     };
 
-    @Test void collisionScenesExposeThePinnedTopologyAndControls() {
+    @Test
+    void collisionScenesExposeThePinnedTopologyAndControls() {
         List<SampleScene> scenes = List.of(
-            CastWorld.createScene(), MeshScale.createScene(), ShapeCast.createScene(),
-            OverlapWorld.createScene(), LongRayCast.createScene(), InitialOverlap.createScene(),
-            ShapeCastDebug.createScene(), DistanceDebug.createScene(), ShapeDistance.createScene(),
-            TimeOfImpact.createScene(), CapsuleCastRay.createScene());
+                CastWorld.createScene(), MeshScale.createScene(), ShapeCast.createScene(),
+                OverlapWorld.createScene(), LongRayCast.createScene(), InitialOverlap.createScene(),
+                ShapeCastDebug.createScene(), DistanceDebug.createScene(), ShapeDistance.createScene(),
+                TimeOfImpact.createScene(), CapsuleCastRay.createScene());
         int[][] expected = {
-            {0,0,16}, {1,1,6}, {12,12,3}, {15,15,1}, {5,5,2}, {1,1,1},
-            {0,0,0}, {0,0,1}, {0,0,11}, {0,0,2}, {1,1,0}
+                { 0, 0, 16 }, { 1, 1, 6 }, { 12, 12, 3 }, { 15, 15, 1 }, { 5, 5, 2 }, { 1, 1, 1 },
+                { 0, 0, 0 }, { 0, 0, 1 }, { 0, 0, 11 }, { 0, 0, 2 }, { 1, 1, 0 }
         };
         for (int i = 0; i < scenes.size(); ++i) {
             try (SampleScene scene = scenes.get(i)) {
@@ -40,7 +73,8 @@ final class CollisionSampleBehaviorTest {
         }
     }
 
-    @Test void castWorldActionsUseTheUpstreamCircularBodyStore() {
+    @Test
+    void castWorldActionsUseTheUpstreamCircularBodyStore() {
         try (SampleScene scene = CastWorld.createScene()) {
             List<SampleControl> controls = scene.controls();
             controls.get(4).activate();
@@ -62,7 +96,8 @@ final class CollisionSampleBehaviorTest {
         }
     }
 
-    @Test void meshScaleAndInitialOverlapControlsMutateLiveQueries() {
+    @Test
+    void meshScaleAndInitialOverlapControlsMutateLiveQueries() {
         try (SampleScene scene = MeshScale.createScene()) {
             scene.controls().get(0).adjust(-1);
             scene.controls().get(1).adjust(1);

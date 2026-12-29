@@ -1,10 +1,28 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Stacking / Card House from {@code sample_stacking.cpp}. */
+/**
+ * Direct setup port of Stacking / Card House from {@code sample_stacking.cpp}.
+ */
 public final class CardHouse {
     private CardHouse() {
     }
@@ -15,7 +33,9 @@ public final class CardHouse {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 10.0f);
 
@@ -43,14 +63,18 @@ public final class CardHouse {
                     bodyDef.rotation = b3MakeQuatFromAxisAngle(b3Vec3_axisZ, angle2);
                     b3BodyId body = b3CreateBody(world, bodyDef);
                     b3CreateHullShape(body, shapeDef, cardBox.base);
-                    if (focus == null) focus = body;
+                    if (focus == null) {
+                        focus = body;
+                    }
                 }
 
                 bodyDef.position = new b3Pos(z, y, 0.0f);
                 bodyDef.rotation = b3MakeQuatFromAxisAngle(b3Vec3_axisZ, angle1);
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateHullShape(body, shapeDef, cardBox.base);
-                if (focus == null) focus = body;
+                if (focus == null) {
+                    focus = body;
+                }
                 z += 0.175f;
 
                 bodyDef.position = new b3Pos(z, y, 0.0f);
@@ -68,7 +92,9 @@ public final class CardHouse {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

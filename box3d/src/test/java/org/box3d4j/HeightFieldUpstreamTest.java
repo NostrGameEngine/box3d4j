@@ -1,19 +1,44 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.box3d4j.B3.B3_HEIGHT_FIELD_HOLE;
+import static org.box3d4j.B3.B3_HEIGHT_FIELD_VERSION;
+import static org.box3d4j.B3.b3CreateGrid;
+import static org.box3d4j.B3.b3CreateHeightField;
+import static org.box3d4j.B3.b3CreateWave;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3DestroyHeightField;
+import static org.box3d4j.B3.b3DumpHeightData;
+import static org.box3d4j.B3.b3GetHeightFieldCompressedHeights;
+import static org.box3d4j.B3.b3GetHeightFieldMaterialIndices;
+import static org.box3d4j.B3.b3GetHeightFieldTriangle;
+import static org.box3d4j.B3.b3LoadHeightField;
+import static org.box3d4j.B3.b3Normalize;
+import static org.box3d4j.B3.b3OverlapHeightField;
+import static org.box3d4j.B3.b3RayCastHeightField;
+import static org.box3d4j.B3.b3ShapeCast;
+import static org.box3d4j.B3.b3ShapeCastHeightField;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3Transform_identity;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct translation of all enabled subtests in the pinned upstream test_height_field.c. */
+/**
+ * Direct translation of all enabled subtests in the pinned upstream test_height_field.c.
+ */
 final class HeightFieldUpstreamTest {
     private static final float FLOAT_EPSILON = Math.ulp(1.0f);
 
-    @Test void heightFieldCreate() {
+    @Test
+    void heightFieldCreate() {
         b3HeightFieldData heightField = b3CreateGrid(4, 4, b3Vec3_one, false);
         try {
             assertEquals(4, heightField.rowCount);
@@ -22,17 +47,18 @@ final class HeightFieldUpstreamTest {
             assertEquals(B3_HEIGHT_FIELD_VERSION, heightField.version);
             assertVec(b3Vec3_zero, heightField.aabb.lowerBound, FLOAT_EPSILON);
             assertVec(new b3Vec3(3, 0, 3), heightField.aabb.upperBound,
-                FLOAT_EPSILON);
+                    FLOAT_EPSILON);
         } finally {
             b3DestroyHeightField(heightField);
         }
     }
 
-    @Test void heightFieldTriangleIndex() {
+    @Test
+    void heightFieldTriangleIndex() {
         int rowCount = 4;
         int columnCount = 5;
         b3HeightFieldData heightField = b3CreateGrid(rowCount, columnCount,
-            b3Vec3_one, false);
+                b3Vec3_one, false);
         try {
             int triangleCount = 2 * (rowCount - 1) * (columnCount - 1);
             for (int triangleIndex = 0; triangleIndex < triangleCount; ++triangleIndex) {
@@ -60,7 +86,8 @@ final class HeightFieldUpstreamTest {
         }
     }
 
-    @Test void heightFieldWinding() {
+    @Test
+    void heightFieldWinding() {
         b3HeightFieldDef def = flatDef(3, 3);
         def.clockwiseWinding = false;
         b3HeightFieldData counterClockwise = b3CreateHeightField(def);
@@ -77,11 +104,12 @@ final class HeightFieldUpstreamTest {
         }
     }
 
-    @Test void rayCastFlatField() {
+    @Test
+    void rayCastFlatField() {
         b3HeightFieldData heightField = b3CreateHeightField(flatDef(4, 4));
         try {
             b3RayCastInput input = new b3RayCastInput(new b3Vec3(1.25f, 10, 1.25f),
-                new b3Vec3(0, -20, 0), 1.0f);
+                    new b3Vec3(0, -20, 0), 1.0f);
             b3CastOutput output = b3RayCastHeightField(heightField, input);
             assertTrue(output.hit);
             assertEquals(0.5f, output.fraction, 1e-5f);
@@ -91,23 +119,25 @@ final class HeightFieldUpstreamTest {
         }
     }
 
-    @Test void overlapAtSurface() {
+    @Test
+    void overlapAtSurface() {
         b3HeightFieldData heightField = b3CreateGrid(4, 4, b3Vec3_one, false);
         try {
             b3ShapeProxy above = new b3ShapeProxy(
-                new b3Vec3[]{new b3Vec3(1.5f, 1, 1.5f)}, 1, 0.5f);
+                    new b3Vec3[] { new b3Vec3(1.5f, 1, 1.5f) }, 1, 0.5f);
             assertFalse(b3OverlapHeightField(heightField, b3Transform_identity, above));
             b3ShapeProxy through = new b3ShapeProxy(
-                new b3Vec3[]{new b3Vec3(1.5f, 0, 1.5f)}, 1, 0.5f);
+                    new b3Vec3[] { new b3Vec3(1.5f, 0, 1.5f) }, 1, 0.5f);
             assertTrue(b3OverlapHeightField(heightField, b3Transform_identity, through));
         } finally {
             b3DestroyHeightField(heightField);
         }
     }
 
-    @Test void fileRoundtrip(@TempDir Path directory) throws Exception {
-        float[] heights = {0.0f, 0.5f, -0.3f, 0.1f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f};
-        byte[] materials = {0, (byte)B3_HEIGHT_FIELD_HOLE, 1, 2};
+    @Test
+    void fileRoundtrip(@TempDir Path directory) throws Exception {
+        float[] heights = { 0.0f, 0.5f, -0.3f, 0.1f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f };
+        byte[] materials = { 0, (byte) B3_HEIGHT_FIELD_HOLE, 1, 2 };
         b3HeightFieldDef def = new b3HeightFieldDef();
         def.heights = heights;
         def.materialIndices = materials;
@@ -143,61 +173,63 @@ final class HeightFieldUpstreamTest {
         }
     }
 
-    @Test void shapeCastVerticalStraddle() {
+    @Test
+    void shapeCastVerticalStraddle() {
         b3HeightFieldDef def = flatDef(3, 3);
-        def.materialIndices = new byte[]{0, (byte)B3_HEIGHT_FIELD_HOLE,
-            (byte)B3_HEIGHT_FIELD_HOLE, (byte)B3_HEIGHT_FIELD_HOLE};
+        def.materialIndices = new byte[] { 0, (byte) B3_HEIGHT_FIELD_HOLE,
+                (byte) B3_HEIGHT_FIELD_HOLE, (byte) B3_HEIGHT_FIELD_HOLE };
         b3HeightFieldData heightField = b3CreateHeightField(def);
         try {
             assertVerticalShapeCast(heightField, new b3Vec3(1.05f, 10, 0.5f),
-                0.4852098f);
+                    0.4852098f);
             assertVerticalShapeCast(heightField, new b3Vec3(0.5f, 10, 1.05f),
-                0.4852098f);
+                    0.4852098f);
             assertVerticalShapeCast(heightField, new b3Vec3(1.05f, 10, 1.05f),
-                0.4854226f);
+                    0.4854226f);
         } finally {
             b3DestroyHeightField(heightField);
         }
     }
 
-    @Test void shapeCastBruteForce() {
+    @Test
+    void shapeCastBruteForce() {
         b3HeightFieldData heightField = b3CreateWave(10, 10,
-            new b3Vec3(2.0f, 1.5f, 2.0f), 0.1f, 0.03333f, false);
+                new b3Vec3(2.0f, 1.5f, 2.0f), 0.1f, 0.03333f, false);
         try {
             b3ShapeCastInput repro = shapeCastInput(
-                new b3Vec3(14.5f, 4.0f, 11.913f), 0.2f,
-                new b3Vec3(0, -8.0f, 6.397f));
+                    new b3Vec3(14.5f, 4.0f, 11.913f), 0.2f,
+                    new b3Vec3(0, -8.0f, 6.397f));
             b3CastOutput gridRepro = b3ShapeCastHeightField(heightField, repro);
             b3CastOutput bruteRepro = bruteForceShapeCast(heightField, repro);
             assertTrue(bruteRepro.hit);
             assertEquals(bruteRepro.hit, gridRepro.hit);
             assertEquals(bruteRepro.fraction, gridRepro.fraction, 2e-3f);
 
-            float[] radii = {0.15f, 0.4f, 0.9f};
+            float[] radii = { 0.15f, 0.4f, 0.9f };
             b3Vec3[] deltas = {
-                new b3Vec3(0, -8, 0), new b3Vec3(0, -8, 6.4f),
-                new b3Vec3(5.1f, -8, 0), new b3Vec3(0, -8, -6.4f),
-                new b3Vec3(-5.1f, -8, 0), new b3Vec3(6, -8, 5),
-                new b3Vec3(-7, -8, 4), new b3Vec3(9, -3, -9)
+                    new b3Vec3(0, -8, 0), new b3Vec3(0, -8, 6.4f),
+                    new b3Vec3(5.1f, -8, 0), new b3Vec3(0, -8, -6.4f),
+                    new b3Vec3(-5.1f, -8, 0), new b3Vec3(6, -8, 5),
+                    new b3Vec3(-7, -8, 4), new b3Vec3(9, -3, -9)
             };
             int failures = 0;
             StringBuilder details = new StringBuilder();
             for (int xi = 0; xi < 5; ++xi) {
                 for (int zi = 0; zi < 5; ++zi) {
                     b3Vec3 origin = new b3Vec3(1 + 4 * xi + 0.05f, 4,
-                        1 + 4 * zi + 0.05f);
+                            1 + 4 * zi + 0.05f);
                     for (b3Vec3 delta : deltas) {
                         for (float radius : radii) {
                             b3ShapeCastInput input = shapeCastInput(origin, radius, delta);
                             b3CastOutput grid = b3ShapeCastHeightField(heightField, input);
                             b3CastOutput brute = bruteForceShapeCast(heightField, input);
                             if (grid.hit != brute.hit ||
-                                (brute.hit && Math.abs(grid.fraction - brute.fraction) > 2e-3f)) {
+                                    (brute.hit && Math.abs(grid.fraction - brute.fraction) > 2e-3f)) {
                                 failures += 1;
                                 details.append("origin=").append(origin)
-                                    .append(" delta=").append(delta).append(" radius=")
-                                    .append(radius).append(" grid=").append(grid.fraction)
-                                    .append(" brute=").append(brute.fraction).append('\n');
+                                        .append(" delta=").append(delta).append(" radius=")
+                                        .append(radius).append(" grid=").append(grid.fraction)
+                                        .append(" brute=").append(brute.fraction).append('\n');
                             }
                         }
                     }
@@ -209,33 +241,34 @@ final class HeightFieldUpstreamTest {
         }
     }
 
-    @Test void rayCastBruteForce() {
+    @Test
+    void rayCastBruteForce() {
         b3HeightFieldData heightField = b3CreateWave(10, 10,
-            new b3Vec3(2.0f, 1.5f, 2.0f), 0.1f, 0.03333f, false);
+                new b3Vec3(2.0f, 1.5f, 2.0f), 0.1f, 0.03333f, false);
         try {
             b3Vec3[] deltas = {
-                new b3Vec3(0, -8, 0), new b3Vec3(0, -8, 12),
-                new b3Vec3(12, -8, 0), new b3Vec3(0, -8, -12),
-                new b3Vec3(-12, -8, 0), new b3Vec3(14, -8, 11),
-                new b3Vec3(-13, -8, 9), new b3Vec3(16, -4, -15)
+                    new b3Vec3(0, -8, 0), new b3Vec3(0, -8, 12),
+                    new b3Vec3(12, -8, 0), new b3Vec3(0, -8, -12),
+                    new b3Vec3(-12, -8, 0), new b3Vec3(14, -8, 11),
+                    new b3Vec3(-13, -8, 9), new b3Vec3(16, -4, -15)
             };
             int failures = 0;
             StringBuilder details = new StringBuilder();
             for (int xi = 0; xi < 5; ++xi) {
                 for (int zi = 0; zi < 5; ++zi) {
                     b3Vec3 origin = new b3Vec3(1 + 4 * xi + 0.05f, 4,
-                        1 + 4 * zi + 0.05f);
+                            1 + 4 * zi + 0.05f);
                     for (b3Vec3 delta : deltas) {
                         b3RayCastInput input = new b3RayCastInput(origin, delta, 1.0f);
                         b3CastOutput grid = b3RayCastHeightField(heightField, input);
                         b3CastOutput brute = bruteForceRayCast(heightField, input);
                         if (grid.hit != brute.hit ||
-                            (brute.hit && Math.abs(grid.fraction - brute.fraction) > 1e-4f)) {
+                                (brute.hit && Math.abs(grid.fraction - brute.fraction) > 1e-4f)) {
                             failures += 1;
                             details.append("origin=").append(origin)
-                                .append(" delta=").append(delta)
-                                .append(" grid=").append(grid.fraction)
-                                .append(" brute=").append(brute.fraction).append('\n');
+                                    .append(" delta=").append(delta)
+                                    .append(" grid=").append(grid.fraction)
+                                    .append(" brute=").append(brute.fraction).append('\n');
                         }
                     }
                 }
@@ -260,11 +293,11 @@ final class HeightFieldUpstreamTest {
 
     private static b3Vec3 triangleNormal(b3Triangle triangle) {
         return b3Normalize(b3Cross(b3Sub(triangle.vertices[1], triangle.vertices[0]),
-            b3Sub(triangle.vertices[2], triangle.vertices[0])));
+                b3Sub(triangle.vertices[2], triangle.vertices[0])));
     }
 
     private static void assertVerticalShapeCast(b3HeightFieldData heightField,
-                                                b3Vec3 center, float fraction) {
+            b3Vec3 center, float fraction) {
         b3ShapeCastInput input = shapeCastInput(center, 0.3f, new b3Vec3(0, -20, 0));
         b3CastOutput output = b3ShapeCastHeightField(heightField, input);
         assertTrue(output.hit);
@@ -272,9 +305,9 @@ final class HeightFieldUpstreamTest {
     }
 
     private static b3ShapeCastInput shapeCastInput(b3Vec3 origin, float radius,
-                                                    b3Vec3 translation) {
+            b3Vec3 translation) {
         b3ShapeCastInput input = new b3ShapeCastInput();
-        input.proxy = new b3ShapeProxy(new b3Vec3[]{origin.copy()}, 1, radius);
+        input.proxy = new b3ShapeProxy(new b3Vec3[] { origin.copy() }, 1, radius);
         input.translation = translation.copy();
         input.maxFraction = 1.0f;
         input.canEncroach = false;
@@ -282,12 +315,14 @@ final class HeightFieldUpstreamTest {
     }
 
     private static b3CastOutput bruteForceShapeCast(b3HeightFieldData heightField,
-                                                     b3ShapeCastInput input) {
+            b3ShapeCastInput input) {
         b3CastOutput best = new b3CastOutput();
         float bestFraction = input.maxFraction;
         for (int triangleIndex = 0; triangleIndex < heightField.flags.length; ++triangleIndex) {
             int cellIndex = triangleIndex >> 1;
-            if ((heightField.materialIndices[cellIndex] & 0xFF) == B3_HEIGHT_FIELD_HOLE) continue;
+            if ((heightField.materialIndices[cellIndex] & 0xFF) == B3_HEIGHT_FIELD_HOLE) {
+                continue;
+            }
             b3Triangle triangle = b3GetHeightFieldTriangle(heightField, triangleIndex);
             b3ShapeCastPairInput pair = new b3ShapeCastPairInput();
             pair.proxyA = new b3ShapeProxy(triangle.vertices, 3, 0.0f);
@@ -307,15 +342,17 @@ final class HeightFieldUpstreamTest {
     }
 
     private static b3CastOutput bruteForceRayCast(b3HeightFieldData heightField,
-                                                   b3RayCastInput input) {
+            b3RayCastInput input) {
         b3CastOutput best = new b3CastOutput();
         float bestFraction = input.maxFraction;
         for (int triangleIndex = 0; triangleIndex < heightField.flags.length; ++triangleIndex) {
             int cellIndex = triangleIndex >> 1;
-            if ((heightField.materialIndices[cellIndex] & 0xFF) == B3_HEIGHT_FIELD_HOLE) continue;
+            if ((heightField.materialIndices[cellIndex] & 0xFF) == B3_HEIGHT_FIELD_HOLE) {
+                continue;
+            }
             b3Triangle triangle = b3GetHeightFieldTriangle(heightField, triangleIndex);
             float fraction = B3MeshPort.intersectRayTriangle(input.origin, input.translation,
-                triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]);
+                    triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]);
             if (fraction < bestFraction) {
                 bestFraction = fraction;
                 best.hit = true;

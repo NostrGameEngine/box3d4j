@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Revolute joint creation parameters. Initialize with {@link B3#b3DefaultRevoluteJointDef()}. */
+/**
+ * Revolute joint creation parameters. Initialize with {@link B3#b3DefaultRevoluteJointDef()}.
+ */
 public class b3RevoluteJointDef {
     public b3JointDef base = new b3JointDef();
     public float targetAngle;

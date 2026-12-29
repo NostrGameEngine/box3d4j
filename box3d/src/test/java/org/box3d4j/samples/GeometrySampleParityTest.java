@@ -1,7 +1,6 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -11,13 +10,16 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3MassData;
+import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-/** Native structural oracle for every pinned Geometry sample fixture. */
+/**
+ * Native structural oracle for every pinned Geometry sample fixture.
+ */
 final class GeometrySampleParityTest {
-    @Test void geometryFixturesMatchPinnedNativeHullDataAndMasses() throws Exception {
+    @Test
+    void geometryFixturesMatchPinnedNativeHullDataAndMasses() throws Exception {
         assertEquals(nativeLines(), javaLines());
     }
 
@@ -80,24 +82,24 @@ final class GeometrySampleParityTest {
             return;
         }
         lines.add(String.format(Locale.ROOT,
-            "%s %016x %d %d %d %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
-            name, hull.hash, hull.byteCount, hull.vertexCount, hull.edgeCount,
-            hull.faceCount, bits(hull.surfaceArea), bits(hull.volume),
-            bits(hull.innerRadius), bits(hull.center.x), bits(hull.center.y),
-            bits(hull.center.z), bits(hull.aabb.lowerBound.x),
-            bits(hull.aabb.lowerBound.y), bits(hull.aabb.lowerBound.z),
-            bits(hull.aabb.upperBound.x), bits(hull.aabb.upperBound.y),
-            bits(hull.aabb.upperBound.z)));
+                "%s %016x %d %d %d %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
+                name, hull.hash, hull.byteCount, hull.vertexCount, hull.edgeCount,
+                hull.faceCount, bits(hull.surfaceArea), bits(hull.volume),
+                bits(hull.innerRadius), bits(hull.center.x), bits(hull.center.y),
+                bits(hull.center.z), bits(hull.aabb.lowerBound.x),
+                bits(hull.aabb.lowerBound.y), bits(hull.aabb.lowerBound.z),
+                bits(hull.aabb.upperBound.x), bits(hull.aabb.upperBound.y),
+                bits(hull.aabb.upperBound.z)));
     }
 
     private static void addMass(List<String> lines, String name, b3MassData mass) {
         lines.add(String.format(Locale.ROOT,
-            "%s %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
-            name, bits(mass.mass), bits(mass.center.x), bits(mass.center.y),
-            bits(mass.center.z), bits(mass.inertia.cx.x), bits(mass.inertia.cx.y),
-            bits(mass.inertia.cx.z), bits(mass.inertia.cy.x), bits(mass.inertia.cy.y),
-            bits(mass.inertia.cy.z), bits(mass.inertia.cz.x), bits(mass.inertia.cz.y),
-            bits(mass.inertia.cz.z)));
+                "%s %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
+                name, bits(mass.mass), bits(mass.center.x), bits(mass.center.y),
+                bits(mass.center.z), bits(mass.inertia.cx.x), bits(mass.inertia.cx.y),
+                bits(mass.inertia.cx.z), bits(mass.inertia.cy.x), bits(mass.inertia.cy.y),
+                bits(mass.inertia.cy.z), bits(mass.inertia.cz.x), bits(mass.inertia.cz.y),
+                bits(mass.inertia.cz.z)));
     }
 
     private static int bits(float value) {
@@ -120,9 +122,9 @@ final class GeometrySampleParityTest {
         command.add("-x");
         command.add("c");
         try (java.util.stream.Stream<Path> sources = Files.list(
-            root.resolve("vendor/box3d/src"))) {
-            sources.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted(Comparator.naturalOrder()).map(Path::toString).forEach(command::add);
+                root.resolve("vendor/box3d/src"))) {
+            sources.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted(Comparator.naturalOrder()).map(Path::toString).forEach(command::add);
         }
         command.add("-x");
         command.add("c++");
@@ -132,17 +134,19 @@ final class GeometrySampleParityTest {
         command.add("-o");
         command.add(executable.toString());
         Process process = new ProcessBuilder(command).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), text);
 
         process = new ProcessBuilder(executable.toString()).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), text);
         List<String> lines = new ArrayList<>();
         for (String line : text.split("\\R")) {
-            if (!line.startsWith("Box3D:")) lines.add(line);
+            if (!line.startsWith("Box3D:")) {
+                lines.add(line);
+            }
         }
         return lines;
     }

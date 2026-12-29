@@ -1,10 +1,57 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetMassData;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetRotation;
+import static org.box3d4j.B3.b3Body_GetShapes;
+import static org.box3d4j.B3.b3Body_GetWorldCenterOfMass;
+import static org.box3d4j.B3.b3Body_SetGravityScale;
+import static org.box3d4j.B3.b3Body_SetLinearDamping;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3Body_SetMassData;
+import static org.box3d4j.B3.b3Body_SetTransform;
+import static org.box3d4j.B3.b3ClampFloat;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultQueryFilter;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3Dot;
+import static org.box3d4j.B3.b3Length;
+import static org.box3d4j.B3.b3MakeTransformedBoxHull;
+import static org.box3d4j.B3.b3MaxFloat;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3OffsetPos;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Shape_SetFriction;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3SubPos;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3World_CastShape;
+import static org.box3d4j.B3.b3_colorCornflowerBlue;
+import static org.box3d4j.B3.b3_colorLimeGreen;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3MassData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3ShapeId;
+import org.box3d4j.b3ShapeProxy;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Vec2;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldId;
 
-/** One-to-one renderer-neutral port of upstream {@code RigidbodyCharacter}. */
+/**
+ * One-to-one renderer-neutral port of upstream {@code RigidbodyCharacter}.
+ */
 final class RigidBodyCharacterController {
     static final float SRC = 0.0254f;
     static final float WALK_SPEED = 230.0f * SRC;
@@ -64,13 +111,13 @@ final class RigidBodyCharacterController {
         float feetVolume = 8.0f * halfX * halfY * halfZ;
         feetDef.density = (CHARACTER_MASS * 0.4f) / feetVolume;
         b3Transform feetTransform = new b3Transform(new b3Vec3(0.0f,
-            -TOTAL_HEIGHT * 0.5f + halfY, 0.0f), b3Quat_identity);
+                -TOTAL_HEIGHT * 0.5f + halfY, 0.0f), b3Quat_identity);
         feetBoxId = b3CreateHullShape(bodyId, feetDef,
-            b3MakeTransformedBoxHull(halfX, halfY, halfZ, feetTransform).base);
+                b3MakeTransformedBoxHull(halfX, halfY, halfZ, feetTransform).base);
 
         float capsuleRadius = BODY_RADIUS * 0.707f;
         float capsuleBottom = -TOTAL_HEIGHT * 0.5f + FEET_HEIGHT * 0.5f
-            + capsuleRadius;
+                + capsuleRadius;
         float capsuleTop = TOTAL_HEIGHT * 0.5f - capsuleRadius;
         if (capsuleTop > capsuleBottom) {
             b3ShapeDef capsuleDef = b3DefaultShapeDef();
@@ -80,11 +127,11 @@ final class RigidBodyCharacterController {
             float height = capsuleTop - capsuleBottom;
             float radius = capsuleRadius;
             float volume = B3_PI * radius * radius
-                * (height + 4.0f * radius / 3.0f);
+                    * (height + 4.0f * radius / 3.0f);
             capsuleDef.density = (CHARACTER_MASS * 0.6f) / volume;
             bodyCapsuleId = b3CreateCapsuleShape(bodyId, capsuleDef,
-                new b3Capsule(new b3Vec3(0.0f, capsuleBottom, 0.0f),
-                    new b3Vec3(0.0f, capsuleTop, 0.0f), capsuleRadius));
+                    new b3Capsule(new b3Vec3(0.0f, capsuleBottom, 0.0f),
+                            new b3Vec3(0.0f, capsuleTop, 0.0f), capsuleRadius));
         } else {
             bodyCapsuleId = new b3ShapeId();
         }
@@ -98,14 +145,16 @@ final class RigidBodyCharacterController {
     }
 
     TraceResult traceBody(b3Pos from, b3Pos to, float radiusScale,
-                          float heightScale) {
+            float heightScale) {
         TraceResult result = new TraceResult();
         result.endPosition = to.copy();
         result.normal = b3Vec3_axisY.copy();
         result.hitPoint = to.copy();
         result.fraction = 1.0f;
         b3Vec3 translation = b3SubPos(to, from);
-        if (b3Length(translation) < 1.0e-6f) return result;
+        if (b3Length(translation) < 1.0e-6f) {
+            return result;
+        }
 
         float halfWidth = BODY_RADIUS * 0.5f * radiusScale;
         float halfHeight = TOTAL_HEIGHT * heightScale * 0.5f;
@@ -120,22 +169,24 @@ final class RigidBodyCharacterController {
         }
         ClosestContext closest = new ClosestContext();
         b3World_CastShape(world, from, new b3ShapeProxy(points, points.length, 0.0f),
-            translation, b3DefaultQueryFilter(),
-            (shapeId, point, normal, fraction, userMaterialId, triangleIndex,
-             childIndex, context) -> {
-                if (isOwnShape(shapeId)) return -1.0f;
-                if (fraction == 0.0f) {
-                    closest.startedSolid = true;
-                    return -1.0f;
-                }
-                if (fraction < closest.fraction) {
-                    closest.fraction = fraction;
-                    closest.normal = normal.copy();
-                    closest.point = point.copy();
-                    closest.hit = true;
-                }
-                return closest.fraction;
-            }, null);
+                translation, b3DefaultQueryFilter(),
+                (b3ShapeId shapeId, b3Pos point, b3Vec3 normal, float fraction, long userMaterialId,
+                        int triangleIndex, int childIndex, Object context) -> {
+                    if (isOwnShape(shapeId)) {
+                        return -1.0f;
+                    }
+                    if (fraction == 0.0f) {
+                        closest.startedSolid = true;
+                        return -1.0f;
+                    }
+                    if (fraction < closest.fraction) {
+                        closest.fraction = fraction;
+                        closest.normal = normal.copy();
+                        closest.point = point.copy();
+                        closest.hit = true;
+                    }
+                    return closest.fraction;
+                }, null);
         result.startedSolid = closest.startedSolid;
         if (closest.hit) {
             result.hit = true;
@@ -143,7 +194,7 @@ final class RigidBodyCharacterController {
             result.normal = closest.normal;
             result.hitPoint = closest.point;
             result.endPosition = b3OffsetPos(from,
-                b3MulSV(closest.fraction, translation));
+                    b3MulSV(closest.fraction, translation));
         }
         return result;
     }
@@ -152,14 +203,16 @@ final class RigidBodyCharacterController {
         for (int i = 0; i < ownShapeCount; ++i) {
             b3ShapeId own = ownShapes[i];
             if (own.index1 == shape.index1 && own.world0 == shape.world0
-                && own.generation == shape.generation) return true;
+                    && own.generation == shape.generation) {
+                return true;
+            }
         }
         return false;
     }
 
     boolean isStandableSurface(b3Vec3 normal) {
-        float maximumSlopeCosine = (float)StrictMath.cos(
-            MAX_SLOPE_ANGLE * B3_PI / 180.0f);
+        float maximumSlopeCosine = (float) StrictMath.cos(
+                MAX_SLOPE_ANGLE * B3_PI / 180.0f);
         return b3Dot(normal, b3Vec3_axisY) >= maximumSlopeCosine;
     }
 
@@ -183,7 +236,7 @@ final class RigidBodyCharacterController {
             trace = traceBody(from, to, radiusScale, 0.5f);
         }
         if (!trace.startedSolid && trace.hit && isStandableSurface(trace.normal)
-            && jumpCooldown <= 0.0f) {
+                && jumpCooldown <= 0.0f) {
             updateGround(true, trace.normal);
         } else {
             updateGround(false, b3Vec3_axisY);
@@ -193,11 +246,15 @@ final class RigidBodyCharacterController {
     private void updateGround(boolean value, b3Vec3 normal) {
         onGround = value;
         groundNormal = normal.copy();
-        if (!value) groundVelocity = new b3Vec3();
+        if (!value) {
+            groundVelocity = new b3Vec3();
+        }
     }
 
     void reground(float stepSize) {
-        if (!onGround) return;
+        if (!onGround) {
+            return;
+        }
         b3Pos position = b3Body_GetPosition(bodyId);
         b3Pos from = new b3Pos(position.x, position.y + 0.05f, position.z);
         b3Pos to = new b3Pos(position.x, position.y - stepSize, position.z);
@@ -205,12 +262,14 @@ final class RigidBodyCharacterController {
         TraceResult trace = traceBody(from, to, radiusScale, 0.5f);
         while (trace.startedSolid) {
             radiusScale -= 0.1f;
-            if (radiusScale < 0.7f) return;
+            if (radiusScale < 0.7f) {
+                return;
+            }
             trace = traceBody(from, to, radiusScale, 0.5f);
         }
         if (trace.hit) {
             b3Pos target = new b3Pos(trace.endPosition.x,
-                trace.endPosition.y + 0.01f, trace.endPosition.z);
+                    trace.endPosition.y + 0.01f, trace.endPosition.z);
             float deltaY = target.y - position.y;
             b3Body_SetTransform(bodyId, target, b3Body_GetRotation(bodyId));
             if (deltaY > 0.01f) {
@@ -224,10 +283,14 @@ final class RigidBodyCharacterController {
     boolean tryStep(float maximumStepHeight) {
         b3Pos position = b3Body_GetPosition(bodyId);
         b3Vec3 velocity = b3Body_GetLinearVelocity(bodyId);
-        if (!onGround) return false;
+        if (!onGround) {
+            return false;
+        }
         b3Vec3 horizontal = new b3Vec3(velocity.x, 0.0f, velocity.z);
         float speed = b3Length(horizontal);
-        if (speed < 0.01f) return false;
+        if (speed < 0.01f) {
+            return false;
+        }
         b3Vec3 direction = b3MulSV(1.0f / speed, horizontal);
         float forwardDistance = speed * (1.0f / 60.0f) + BODY_RADIUS;
         b3Pos forwardFrom = b3OffsetPos(position, b3MulSV(-SKIN, direction));
@@ -236,35 +299,49 @@ final class RigidBodyCharacterController {
         TraceResult forward = traceBody(forwardFrom, forwardTo, radiusScale, 1.0f);
         while (forward.startedSolid) {
             radiusScale -= 0.1f;
-            if (radiusScale < 0.6f) return false;
+            if (radiusScale < 0.6f) {
+                return false;
+            }
             forward = traceBody(forwardFrom, forwardTo, radiusScale, 1.0f);
         }
-        if (!forward.hit) return false;
+        if (!forward.hit) {
+            return false;
+        }
 
         b3Pos hitPosition = forward.endPosition;
         b3Pos upTo = new b3Pos(hitPosition.x, hitPosition.y + maximumStepHeight,
-            hitPosition.z);
+                hitPosition.z);
         TraceResult up = traceBody(hitPosition, upTo, radiusScale, 1.0f);
-        if (up.startedSolid) return false;
+        if (up.startedSolid) {
+            return false;
+        }
         b3Pos topPosition = up.hit ? up.endPosition : upTo;
-        if (topPosition.y - hitPosition.y < 0.005f) return false;
+        if (topPosition.y - hitPosition.y < 0.005f) {
+            return false;
+        }
 
         float acrossDistance = forwardDistance * (1.0f - forward.fraction)
-            + BODY_RADIUS * 0.5f;
+                + BODY_RADIUS * 0.5f;
         b3Pos acrossTo = b3OffsetPos(topPosition,
-            b3MulSV(acrossDistance, direction));
+                b3MulSV(acrossDistance, direction));
         TraceResult across = traceBody(topPosition, acrossTo, radiusScale, 1.0f);
-        if (across.startedSolid) return false;
+        if (across.startedSolid) {
+            return false;
+        }
         b3Pos acrossPosition = across.hit ? across.endPosition : acrossTo;
 
         b3Pos downTo = new b3Pos(acrossPosition.x,
-            acrossPosition.y - maximumStepHeight, acrossPosition.z);
+                acrossPosition.y - maximumStepHeight, acrossPosition.z);
         TraceResult down = traceBody(acrossPosition, downTo, radiusScale, 1.0f);
-        if (!down.hit || !isStandableSurface(down.normal)) return false;
-        if (down.endPosition.y - position.y < 0.01f) return false;
+        if (!down.hit || !isStandableSurface(down.normal)) {
+            return false;
+        }
+        if (down.endPosition.y - position.y < 0.01f) {
+            return false;
+        }
 
         b3Pos stepped = new b3Pos(down.endPosition.x,
-            down.endPosition.y + 0.01f, down.endPosition.z);
+                down.endPosition.y + 0.01f, down.endPosition.z);
         b3Body_SetTransform(bodyId, stepped, b3Body_GetRotation(bodyId));
         b3Vec3 newVelocity = b3Body_GetLinearVelocity(bodyId);
         newVelocity.x *= 0.9f;
@@ -276,13 +353,15 @@ final class RigidBodyCharacterController {
     }
 
     private void restoreStep() {
-        if (!didStep) return;
+        if (!didStep) {
+            return;
+        }
         b3Body_SetTransform(bodyId, stepPosition, b3Body_GetRotation(bodyId));
         didStep = false;
     }
 
     static b3Vec3 addClamped(b3Vec3 current, b3Vec3 addition,
-                             float maximumAdditionLength) {
+            float maximumAdditionLength) {
         float length = b3Length(addition);
         if (length > maximumAdditionLength && length > 0.0f) {
             addition = b3MulSV(maximumAdditionLength / length, addition);
@@ -309,7 +388,7 @@ final class RigidBodyCharacterController {
         float feetFriction = 0.0f;
         if (onGround) {
             boolean wantsBrakes = wishLength < 5.0f * SRC
-                || wishLength < velocityLength * 0.9f;
+                    || wishLength < velocityLength * 0.9f;
             if (wantsBrakes) {
                 feetFriction = 1.0f + 100.0f * BRAKE_POWER * SURFACE_FRICTION;
             }
@@ -317,19 +396,21 @@ final class RigidBodyCharacterController {
         b3Shape_SetFriction(feetBoxId, feetFriction);
         updateMassCenter(wishLength);
         boolean wantsGravity = !onGround || velocityLength > SRC
-            || b3Length(groundVelocity) > SRC;
+                || b3Length(groundVelocity) > SRC;
         b3Body_SetGravityScale(bodyId,
-            wantsGravity ? CHARACTER_GRAVITY / 10.0f : 0.0f);
+                wantsGravity ? CHARACTER_GRAVITY / 10.0f : 0.0f);
         boolean wantsDamping = onGround && wishLength < SRC
-            && b3Length(groundVelocity) < SRC;
+                && b3Length(groundVelocity) < SRC;
         b3Body_SetLinearDamping(bodyId,
-            wantsDamping ? 10.0f * BRAKE_POWER : AIR_FRICTION);
+                wantsDamping ? 10.0f * BRAKE_POWER : AIR_FRICTION);
     }
 
     void addVelocity(b3Vec3 wishVelocity) {
         b3Vec3 wish = new b3Vec3(wishVelocity.x, 0.0f, wishVelocity.z);
         float wishLength = b3Length(wish);
-        if (wishLength < 0.001f) return;
+        if (wishLength < 0.001f) {
+            return;
+        }
         float frictionFactor = 0.25f + SURFACE_FRICTION * 10.0f;
         b3Vec3 bodyVelocity = b3Body_GetLinearVelocity(bodyId);
         float savedY = bodyVelocity.y;
@@ -339,7 +420,7 @@ final class RigidBodyCharacterController {
         if (onGround) {
             float amount = frictionFactor;
             velocity = addClamped(velocity, b3MulSV(amount, wish),
-                wishLength * amount);
+                    wishLength * amount);
         } else {
             velocity = addClamped(velocity, b3MulSV(0.05f, wish), wishLength);
         }
@@ -348,15 +429,19 @@ final class RigidBodyCharacterController {
             velocity = b3MulSV(maximumSpeed / newSpeed, velocity);
         }
         velocity = b3Add(velocity, groundVelocity);
-        if (onGround) velocity.y = savedY;
+        if (onGround) {
+            velocity.y = savedY;
+        }
         b3Body_SetLinearVelocity(bodyId, velocity);
     }
 
     void preStep(float timeStep, b3Vec3 forward, b3Vec3 right, b3Vec2 throttle) {
-        if (jumpCooldown > 0.0f) jumpCooldown -= timeStep;
+        if (jumpCooldown > 0.0f) {
+            jumpCooldown -= timeStep;
+        }
         float maximumSpeed = sprint ? RUN_SPEED : WALK_SPEED;
         b3Vec3 wishVelocity = b3Add(b3MulSV(maximumSpeed * throttle.x, forward),
-            b3MulSV(maximumSpeed * throttle.y, right));
+                b3MulSV(maximumSpeed * throttle.y, right));
         float wishSpeed = b3Length(wishVelocity);
         if (wishSpeed > maximumSpeed) {
             wishVelocity = b3MulSV(maximumSpeed / wishSpeed, wishVelocity);

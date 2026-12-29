@@ -1,21 +1,54 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMotorJoint;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultExplosionDef;
+import static org.box3d4j.B3.b3DefaultMotorJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeTransformedBoxHull;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3World_Explode;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3ExplosionDef;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3MotorJointDef;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct dense setup and explosion control port of Joints / Top Down Friction. */
+/**
+ * Direct dense setup and explosion control port of Joints / Top Down Friction.
+ */
 public final class TopDownFriction {
     private TopDownFriction() {
     }
 
-    public static SampleScene createScene() { return createScene(null); }
+    public static SampleScene createScene() {
+        return createScene(null);
+    }
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         b3BodyId ground = b3CreateBody(world, b3DefaultBodyDef());
         b3ShapeDef wallDef = b3DefaultShapeDef();
@@ -30,7 +63,7 @@ public final class TopDownFriction {
         jointDef.maxVelocityForce = 1000.0f;
         jointDef.maxVelocityTorque = 1000.0f;
         b3Capsule capsule = new b3Capsule(new b3Vec3(-0.25f, 0.0f, 0.0f),
-            new b3Vec3(0.25f, 0.0f, 0.0f), 0.25f);
+                new b3Vec3(0.25f, 0.0f, 0.0f), 0.25f);
         b3Sphere sphere = new b3Sphere(new b3Vec3(), 0.35f);
         b3BoxHull cube = b3MakeBoxHull(0.35f, 0.35f, 0.35f);
         b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -39,17 +72,24 @@ public final class TopDownFriction {
         b3ShapeDef shapeDef = b3DefaultShapeDef();
         shapeDef.baseMaterial.restitution = 0.8f;
         b3BodyId focus = null;
-        float x = -5.0f, y = 15.0f;
+        float x = -5.0f;
+        float y = 15.0f;
         int n = 10;
         for (int i = 0; i < n; ++i) {
             for (int j = 0; j < n; ++j) {
                 bodyDef.position = new b3Pos(x, y, 0.0f);
                 b3BodyId body = b3CreateBody(world, bodyDef);
-                if (focus == null) focus = body;
+                if (focus == null) {
+                    focus = body;
+                }
                 int remainder = (n * i + j) % 4;
-                if (remainder == 0) b3CreateCapsuleShape(body, shapeDef, capsule);
-                else if (remainder == 1) b3CreateSphereShape(body, shapeDef, sphere);
-                else b3CreateHullShape(body, shapeDef, cube.base);
+                if (remainder == 0) {
+                    b3CreateCapsuleShape(body, shapeDef, capsule);
+                } else if (remainder == 1) {
+                    b3CreateSphereShape(body, shapeDef, sphere);
+                } else {
+                    b3CreateHullShape(body, shapeDef, cube.base);
+                }
                 jointDef.base.bodyIdB = body;
                 b3CreateMotorJoint(world, jointDef);
                 x += 1.0f;
@@ -70,13 +110,15 @@ public final class TopDownFriction {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static b3HullData box(float hx, float hy, float hz, float x, float y, float z) {
         return b3MakeTransformedBoxHull(hx, hy, hz,
-            new b3Transform(new b3Vec3(x, y, z), b3Quat_identity)).base;
+                new b3Transform(new b3Vec3(x, y, z), b3Quat_identity)).base;
     }
 }

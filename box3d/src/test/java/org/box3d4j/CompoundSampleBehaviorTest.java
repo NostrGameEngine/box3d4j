@@ -1,15 +1,28 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.B3_DEFAULT_MASK_BITS;
+import static org.box3d4j.B3.b3DefaultDebugDraw;
+import static org.box3d4j.B3.b3World_Draw;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.box3d4j.B3.b3_compoundShape;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.atomic.AtomicReference;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.box3d4j.samples.CompoundHulls;
+import org.box3d4j.samples.CompoundSpheres;
+import org.box3d4j.samples.MeshTile;
+import org.box3d4j.samples.SampleOverlay;
+import org.box3d4j.samples.SampleScene;
+import org.box3d4j.samples.TileFloor;
+import org.box3d4j.samples.Village;
+import org.box3d4j.samples.WorldDebugHooks;
+import org.junit.jupiter.api.Test;
 
 final class CompoundSampleBehaviorTest {
-    @Test void compoundScenesExposeTheUpstreamDebugFixtures() {
+    @Test
+    void compoundScenesExposeTheUpstreamDebugFixtures() {
         assertCounts(CompoundSpheres.createScene(), 1, 1);
         assertCounts(CompoundHulls.createScene(), 1, 1);
         assertCounts(TileFloor.createScene(), 2, 2);
@@ -17,12 +30,16 @@ final class CompoundSampleBehaviorTest {
         assertCounts(Village.createScene(), 1, 1);
     }
 
-    @Test void villageBuildsEveryUpstreamCompoundChildKind() {
+    @Test
+    void villageBuildsEveryUpstreamCompoundChildKind() {
         AtomicReference<b3CompoundData> data = new AtomicReference<>();
-        WorldDebugHooks hooks = new WorldDebugHooks((shape, context) -> {
-            if (shape.type == b3_compoundShape) data.set(shape.compound);
+        WorldDebugHooks hooks = new WorldDebugHooks((b3DebugShape shape, Object context) -> {
+            if (shape.type == b3_compoundShape) {
+                data.set(shape.compound);
+            }
             return new Object();
-        }, (shape, context) -> { }, this);
+        }, (Object shape, Object context) -> {
+        }, this);
         try (SampleScene scene = Village.createScene(hooks)) {
             b3DebugDraw draw = b3DefaultDebugDraw();
             draw.drawShapes = true;
@@ -36,18 +53,38 @@ final class CompoundSampleBehaviorTest {
             assertTrue(Float.isFinite(scene.result().position.x));
             assertEquals(4, scene.controls().size());
             scene.controls().stream().filter(control -> control.id.equals("forward"))
-                .findFirst().orElseThrow().adjust(1);
+                    .findFirst().orElseThrow().adjust(1);
             scene.controls().stream().filter(control -> control.id.equals("sprint"))
-                .findFirst().orElseThrow().activate();
+                    .findFirst().orElseThrow().activate();
             scene.step();
             int[] diagnostics = new int[3];
             scene.overlay().draw(new SampleOverlay.Sink() {
-                @Override public void capsule(b3WorldTransform t, b3Capsule c, int color) { }
-                @Override public void sphere(b3WorldTransform t, b3Sphere s, int color) { diagnostics[0]++; }
-                @Override public void hull(b3WorldTransform t, b3HullData h, int color) { }
-                @Override public void triangle(b3WorldTransform t, b3Triangle v, int color) { }
-                @Override public void line(b3Pos from, b3Pos to, int color) { diagnostics[1]++; }
-                @Override public void point(b3Pos point, float size, int color) { diagnostics[2]++; }
+                @Override
+                public void capsule(b3WorldTransform t, b3Capsule c, int color) {
+                }
+
+                @Override
+                public void sphere(b3WorldTransform t, b3Sphere s, int color) {
+                    diagnostics[0]++;
+                }
+
+                @Override
+                public void hull(b3WorldTransform t, b3HullData h, int color) {
+                }
+
+                @Override
+                public void triangle(b3WorldTransform t, b3Triangle v, int color) {
+                }
+
+                @Override
+                public void line(b3Pos from, b3Pos to, int color) {
+                    diagnostics[1]++;
+                }
+
+                @Override
+                public void point(b3Pos point, float size, int color) {
+                    diagnostics[2]++;
+                }
             });
             assertTrue(diagnostics[0] >= 1, "overlap and optional cast sphere");
             assertTrue(diagnostics[1] >= 5, "axes plus ray and shape cast lines");

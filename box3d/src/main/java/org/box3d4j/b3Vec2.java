@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Two-dimensional vector. Mirrors Box3D's {@code b3Vec2}. */
+/**
+ * Two-dimensional vector. Mirrors Box3D's {@code b3Vec2}.
+ */
 public class b3Vec2 {
     public float x;
     public float y;

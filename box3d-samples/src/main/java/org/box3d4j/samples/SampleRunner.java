@@ -1,6 +1,8 @@
 package org.box3d4j.samples;
 
-/** Runs every currently ported sample without graphics. */
+/**
+ * Runs every currently ported sample without graphics.
+ */
 public final class SampleRunner {
     private SampleRunner() {
     }

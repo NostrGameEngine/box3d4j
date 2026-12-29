@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Deterministic cosine/sine pair. Mirrors Box3D's {@code b3CosSin}. */
+/**
+ * Deterministic cosine/sine pair. Mirrors Box3D's {@code b3CosSin}.
+ */
 public class b3CosSin {
     public float cosine;
     public float sine;

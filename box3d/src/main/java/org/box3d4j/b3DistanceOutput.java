@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** GJK closest-point output in shape A's frame. */
+/**
+ * GJK closest-point output in shape A's frame.
+ */
 public class b3DistanceOutput {
     public b3Vec3 pointA = new b3Vec3();
     public b3Vec3 pointB = new b3Vec3();

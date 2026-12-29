@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Three-by-three column-major matrix. Mirrors Box3D's {@code b3Matrix3}. */
+/**
+ * Three-by-three column-major matrix. Mirrors Box3D's {@code b3Matrix3}.
+ */
 public class b3Matrix3 {
     public b3Vec3 cx = new b3Vec3();
     public b3Vec3 cy = new b3Vec3();

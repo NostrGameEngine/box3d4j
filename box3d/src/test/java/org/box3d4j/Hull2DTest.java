@@ -1,13 +1,23 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.B3_LINEAR_SLOP;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3GetLengthUnitsPerMeter;
+import static org.box3d4j.B3.b3Hull2D;
+import static org.box3d4j.B3.b3SetLengthUnitsPerMeter;
+import static org.box3d4j.B3.b3SimplifyHull2D;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class Hull2DTest {
     @Test
@@ -24,16 +34,23 @@ final class Hull2DTest {
             int samples = fixture.getInt();
             assertEquals(128, samples);
             for (int sample = 0; sample < samples; sample++) {
-                int count = fixture.getInt(), target = fixture.getInt();
+                int count = fixture.getInt();
+                int target = fixture.getInt();
                 b3Point2D[] points = new b3Point2D[count];
-                for (int i = 0; i < count; i++) points[i] = readPoint(fixture);
+                for (int i = 0; i < count; i++) {
+                    points[i] = readPoint(fixture);
+                }
                 b3Point2D[] hull = new b3Point2D[2 * count];
                 int hullCount = b3Hull2D(points, count, hull);
                 assertEquals(fixture.getInt(), hullCount, "native hull sample=" + sample);
-                for (int i = 0; i < hullCount; i++) assertPoint(fixture, hull[i]);
+                for (int i = 0; i < hullCount; i++) {
+                    assertPoint(fixture, hull[i]);
+                }
                 int simplified = b3SimplifyHull2D(hull, hullCount, target);
                 assertEquals(fixture.getInt(), simplified, "native reduction sample=" + sample);
-                for (int i = 0; i < simplified; i++) assertPoint(fixture, hull[i]);
+                for (int i = 0; i < simplified; i++) {
+                    assertPoint(fixture, hull[i]);
+                }
             }
             assertFalse(fixture.hasRemaining());
         } finally {
@@ -43,19 +60,23 @@ final class Hull2DTest {
 
     @Test
     void Hull2DSquareTest() {
-        b3Point2D[] points = points(-1,-1, 1,-1, 1,1, -1,1, 0,0, .5f,.25f, -.3f,.6f, .1f,-.4f);
+        b3Point2D[] points = points(-1, -1, 1, -1, 1, 1, -1, 1, 0, 0, .5f, .25f, -.3f, .6f, .1f, -.4f);
         b3Point2D[] hull = new b3Point2D[16];
         int count = b3Hull2D(points, 8, hull);
         assertEquals(4, count);
         assertTrue(area(hull, count) > 0);
         boolean[] present = new boolean[8];
-        for (int i = 0; i < count; i++) present[hull[i].originalIndex] = true;
-        for (int i = 0; i < 8; i++) assertEquals(i < 4, present[i]);
+        for (int i = 0; i < count; i++) {
+            present[hull[i].originalIndex] = true;
+        }
+        for (int i = 0; i < 8; i++) {
+            assertEquals(i < 4, present[i]);
+        }
     }
 
     @Test
     void Hull2DCollinearTest() {
-        b3Point2D[] points = points(0,0, 1,0, 2,0, 3,0, 4,0);
+        b3Point2D[] points = points(0, 0, 1, 0, 2, 0, 3, 0, 4, 0);
         b3Point2D[] hull = new b3Point2D[10];
         assertEquals(2, b3Hull2D(points, 5, hull));
         assertEquals(0, hull[0].originalIndex);
@@ -65,27 +86,31 @@ final class Hull2DTest {
     @Test
     void Hull2DWeldTest() {
         float offset = .1f * B3_LINEAR_SLOP();
-        b3Point2D[] points = points(-1,-1, 1,-1, 1,1, -1,1, -1+offset,-1+offset);
+        b3Point2D[] points = points(-1, -1, 1, -1, 1, 1, -1, 1, -1 + offset, -1 + offset);
         b3Point2D[] hull = new b3Point2D[10];
         int count = b3Hull2D(points, 5, hull);
         assertEquals(4, count);
-        for (int i = 0; i < count; i++) assertNotEquals(4, hull[i].originalIndex);
+        for (int i = 0; i < count; i++) {
+            assertNotEquals(4, hull[i].originalIndex);
+        }
     }
 
     @Test
     void Hull2DOrderTest() {
-        b3Point2D[] points = points(-2,-1, 0,-1.5f, 2,-1, 2.5f,.5f, 1,2, -1,1.8f, -2.5f,.4f, .2f,.1f);
-        int[] permutation = {5,2,7,0,4,6,1,3};
+        b3Point2D[] points = points(-2, -1, 0, -1.5f, 2, -1, 2.5f, .5f, 1, 2, -1, 1.8f, -2.5f, .4f, .2f, .1f);
+        int[] permutation = { 5, 2, 7, 0, 4, 6, 1, 3 };
         b3Point2D[] shuffled = new b3Point2D[8];
         for (int i = 0; i < 8; i++) {
             shuffled[i] = points[permutation[i]].copy();
             shuffled[i].originalIndex = i;
         }
-        b3Point2D[] hull = new b3Point2D[16], shuffledHull = new b3Point2D[16];
+        b3Point2D[] hull = new b3Point2D[16];
+        b3Point2D[] shuffledHull = new b3Point2D[16];
         int count = b3Hull2D(points, 8, hull);
         assertEquals(7, count);
         assertEquals(count, b3Hull2D(shuffled, 8, shuffledHull));
-        boolean[] first = new boolean[8], second = new boolean[8];
+        boolean[] first = new boolean[8];
+        boolean[] second = new boolean[8];
         for (int i = 0; i < count; i++) {
             first[hull[i].originalIndex] = true;
             second[permutation[shuffledHull[i].originalIndex]] = true;
@@ -99,7 +124,7 @@ final class Hull2DTest {
         for (int i = 0; i < 20; i++) {
             float angle = 2 * B3_PI * i / 20;
             points[i] = new b3Point2D();
-            points[i].p.set((float)Math.cos(angle), (float)Math.sin(angle));
+            points[i].p.set((float) Math.cos(angle), (float) Math.sin(angle));
             points[i].originalIndex = i;
         }
         b3Point2D[] hull = new b3Point2D[40];
@@ -112,7 +137,7 @@ final class Hull2DTest {
 
     @Test
     void SimplifyHull2DNoopTest() {
-        b3Point2D[] points = points(-1,-1, 1,-1, 1,1, -1,1);
+        b3Point2D[] points = points(-1, -1, 1, -1, 1, 1, -1, 1);
         b3Point2D[] hull = new b3Point2D[8];
         int count = b3Hull2D(points, 4, hull);
         assertEquals(4, count);
@@ -124,7 +149,7 @@ final class Hull2DTest {
     void lowerOriginalIndexWinsEvenWhenItSortsAfterTheOtherPoint() {
         float offset = .1f * B3_LINEAR_SLOP();
         // Welding compares adjacent sorted points; keep both candidates at the same x.
-        b3Point2D[] points = points(-1,-1+offset, 1,-1, 1,1, -1,1, -1,-1);
+        b3Point2D[] points = points(-1, -1 + offset, 1, -1, 1, 1, -1, 1, -1, -1);
         b3Point2D[] hull = new b3Point2D[10];
         int count = b3Hull2D(points, 5, hull);
         assertEquals(4, count);
@@ -137,7 +162,7 @@ final class Hull2DTest {
     @Test
     void degenerateCountsAndValueCopiesRetainPointData() {
         assertEquals(0, b3Hull2D(null, 0, null));
-        b3Point2D[] points = points(1,2);
+        b3Point2D[] points = points(1, 2);
         b3Point2D[] hull = new b3Point2D[2];
         assertEquals(1, b3Hull2D(points, 1, hull));
         hull[0].p.x = 9;
@@ -175,7 +200,8 @@ final class Hull2DTest {
     private static float area(b3Point2D[] points, int count) {
         float sum = 0;
         for (int i = 0; i < count; i++) {
-            b3Vec2 a = points[i].p, b = points[(i + 1) % count].p;
+            b3Vec2 a = points[i].p;
+            b3Vec2 b = points[(i + 1) % count].p;
             sum += a.x * b.y - a.y * b.x;
         }
         return .5f * sum;

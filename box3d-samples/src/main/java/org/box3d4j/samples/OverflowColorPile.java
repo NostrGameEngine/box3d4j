@@ -1,10 +1,26 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct port of Robustness / Overflow Color Pile and the shared upstream fixture. */
+/**
+ * Direct port of Robustness / Overflow Color Pile and the shared upstream fixture.
+ */
 public final class OverflowColorPile {
     private static final int RING_COUNT = 5;
     private static final int PER_RING = 5;
@@ -18,7 +34,9 @@ public final class OverflowColorPile {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
 
         b3BodyDef groundDef = b3DefaultBodyDef();
@@ -37,7 +55,7 @@ public final class OverflowColorPile {
         b3ShapeDef hubShapeDef = b3DefaultShapeDef();
         hubShapeDef.density = 50.0f;
         b3CreateHullShape(hub, hubShapeDef,
-            b3MakeBoxHull(hubHalfX, hubHalfY, hubHalfZ).base);
+                b3MakeBoxHull(hubHalfX, hubHalfY, hubHalfZ).base);
 
         float neighborHalf = 0.2f;
         float ringRadius = hubHalfX + neighborHalf - 0.03f;
@@ -53,9 +71,9 @@ public final class OverflowColorPile {
                 b3BodyDef bodyDef = b3DefaultBodyDef();
                 bodyDef.type = b3_dynamicBody;
                 bodyDef.position = new b3Pos(
-                    ringRadius * (float) Math.cos(theta),
-                    y,
-                    ringRadius * (float) Math.sin(theta));
+                        ringRadius * (float) Math.cos(theta),
+                        y,
+                        ringRadius * (float) Math.sin(theta));
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateHullShape(body, neighborShape, neighborBox.base);
             }
@@ -65,7 +83,9 @@ public final class OverflowColorPile {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

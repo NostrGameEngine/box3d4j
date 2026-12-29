@@ -12,7 +12,9 @@ public class b3TreeNode {
     public int child1;
     public int child2;
     public long userData;
-    /** Raw bytes of the child/user-data union retained while this node is free. */
+    /**
+     * Raw bytes of the child/user-data union retained while this node is free.
+     */
     long unionData;
     public int parent;
     public int next;
@@ -28,14 +30,30 @@ public class b3TreeNode {
         setRawValue(value);
     }
 
-    boolean leaf() { return (flagIndex & B3PairedTree.LEAF) != 0; }
-    int index() { return flagIndex & B3PairedTree.INDEX_MASK; }
-    int height() { return leaf() ? 0 : height; }
-    int rawValue() { return leaf() ? shapeIndex : height; }
+    boolean leaf() {
+        return (flagIndex & B3PairedTree.LEAF) != 0;
+    }
+
+    int index() {
+        return flagIndex & B3PairedTree.INDEX_MASK;
+    }
+
+    int height() {
+        return leaf() ? 0 : height;
+    }
+
+    int rawValue() {
+        return leaf() ? shapeIndex : height;
+    }
 
     void setRawValue(int value) {
-        if (leaf()) { shapeIndex = value; height = 0; }
-        else { height = value; shapeIndex = 0; }
+        if (leaf()) {
+            shapeIndex = value;
+            height = 0;
+        } else {
+            height = value;
+            shapeIndex = 0;
+        }
     }
 
     void copyFrom(b3TreeNode source) {

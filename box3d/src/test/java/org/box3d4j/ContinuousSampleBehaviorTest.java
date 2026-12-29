@@ -1,15 +1,29 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3GetStallThreshold;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.box3d4j.samples.BounceHouse;
+import org.box3d4j.samples.BulletVersusStack;
+import org.box3d4j.samples.HumpMesh;
+import org.box3d4j.samples.IsFast;
+import org.box3d4j.samples.MeshDrop;
+import org.box3d4j.samples.MeshDropUnitTest;
+import org.box3d4j.samples.NeedleMesh;
+import org.box3d4j.samples.SampleControl;
+import org.box3d4j.samples.SampleScene;
+import org.box3d4j.samples.SpinningStick;
+import org.box3d4j.samples.Stall;
+import org.junit.jupiter.api.Test;
 
 final class ContinuousSampleBehaviorTest {
-    @Test void simpleCcdScenesExposeTheUpstreamWorlds() {
+    @Test
+    void simpleCcdScenesExposeTheUpstreamWorlds() {
         assertCounts(BounceHouse.createScene(), 3, 6);
         assertCounts(SpinningStick.createScene(), 3, 3);
         assertCounts(BulletVersusStack.createScene(), 12, 12);
@@ -19,7 +33,8 @@ final class ContinuousSampleBehaviorTest {
         assertCounts(Stall.createScene(), 3, 3);
     }
 
-    @Test void bulletAndStallLaunchControlsReplaceTheirBullet() {
+    @Test
+    void bulletAndStallLaunchControlsReplaceTheirBullet() {
         try (SampleScene scene = BulletVersusStack.createScene()) {
             assertEquals(12, b3World_GetCounters(scene.worldId()).bodyCount);
             action(scene.controls(), "launch").activate();
@@ -39,7 +54,8 @@ final class ContinuousSampleBehaviorTest {
         assertEquals(threshold, b3GetStallThreshold());
     }
 
-    @Test void meshDropControlsRebuildTheExactFixture() {
+    @Test
+    void meshDropControlsRebuildTheExactFixture() {
         try (SampleScene scene = MeshDrop.createScene()) {
             assertEquals(1025, b3World_GetCounters(scene.worldId()).bodyCount);
             assertEquals(1029, b3World_GetCounters(scene.worldId()).shapeCount);
@@ -56,7 +72,8 @@ final class ContinuousSampleBehaviorTest {
         }
     }
 
-    @Test void meshDropUnitFixtureUsesThePinnedStabilitySeed() {
+    @Test
+    void meshDropUnitFixtureUsesThePinnedStabilitySeed() {
         assertCounts(MeshDropUnitTest.createScene(), 1025, 1025);
     }
 

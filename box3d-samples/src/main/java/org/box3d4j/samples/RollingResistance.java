@@ -1,10 +1,32 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_DEG_TO_RAD;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Shapes / Rolling Resistance from {@code sample_shapes.cpp}. */
+/**
+ * Direct setup port of Shapes / Rolling Resistance from {@code sample_shapes.cpp}.
+ */
 public final class RollingResistance {
     private static final int COUNT = 5;
 
@@ -17,7 +39,9 @@ public final class RollingResistance {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 50.0f);
 
@@ -36,11 +60,13 @@ public final class RollingResistance {
             b3BodyId body = b3CreateBody(world, bodyDef);
             shapeDef.baseMaterial.rollingResistance = 0.05f * index;
             b3CreateSphereShape(body, shapeDef, sphere);
-            if (index == 0) focus = body;
+            if (index == 0) {
+                focus = body;
+            }
         }
 
         b3Capsule capsule = new b3Capsule(new b3Vec3(-1.0f, 0.0f, 0.0f),
-            new b3Vec3(1.0f, 0.0f, 0.0f), 0.5f);
+                new b3Vec3(1.0f, 0.0f, 0.0f), 0.5f);
         for (int index = 0; index < COUNT; ++index) {
             bodyDef.position = new b3Pos(2.0f + 5.0f * index, 8.0f, -24.0f);
             b3BodyId body = b3CreateBody(world, bodyDef);
@@ -52,7 +78,9 @@ public final class RollingResistance {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

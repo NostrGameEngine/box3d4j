@@ -1,21 +1,33 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.box3d4j.samples.BigBoxMesh;
+import org.box3d4j.samples.BoxMesh;
+import org.box3d4j.samples.Cylinder;
+import org.box3d4j.samples.HollowBox;
+import org.box3d4j.samples.MeshCreationBenchmark;
+import org.box3d4j.samples.MeshReflection;
+import org.box3d4j.samples.MeshViewer;
+import org.box3d4j.samples.SampleControl;
+import org.box3d4j.samples.SampleOverlay;
+import org.box3d4j.samples.SampleScene;
+import org.box3d4j.samples.VoxelMesh;
+import org.junit.jupiter.api.Test;
 
 final class MeshSampleBehaviorTest {
-    @Test void meshScenesExposeTheExactUpstreamWorldSizesAndControls() {
+    @Test
+    void meshScenesExposeTheExactUpstreamWorldSizesAndControls() {
         List<SampleScene> scenes = List.of(BigBoxMesh.createScene(), BoxMesh.createScene(),
-            MeshReflection.createScene(), MeshViewer.createScene(),
-            MeshCreationBenchmark.createScene(), VoxelMesh.createScene(),
-            HollowBox.createScene());
-        int[][] expected = {{2,2,0,3}, {3,3,0,3}, {246,286,280,3},
-            {1,1,0,6}, {0,0,0,0}, {2,2,0,0}, {15,15,0,0}};
+                MeshReflection.createScene(), MeshViewer.createScene(),
+                MeshCreationBenchmark.createScene(), VoxelMesh.createScene(),
+                HollowBox.createScene());
+        int[][] expected = { { 2, 2, 0, 3 }, { 3, 3, 0, 3 }, { 246, 286, 280, 3 },
+                { 1, 1, 0, 6 }, { 0, 0, 0, 0 }, { 2, 2, 0, 0 }, { 15, 15, 0, 0 } };
         try {
             for (int i = 0; i < scenes.size(); ++i) {
                 try (SampleScene scene = scenes.get(i)) {
@@ -32,7 +44,8 @@ final class MeshSampleBehaviorTest {
         }
     }
 
-    @Test void boxAndReflectionControlsRebuildBodiesAndReflectedMeshes() {
+    @Test
+    void boxAndReflectionControlsRebuildBodiesAndReflectedMeshes() {
         try (SampleScene scene = BigBoxMesh.createScene()) {
             assertEquals("Cylinder", control(scene, "shape").valueLabel());
             control(scene, "shape").adjust(-2);
@@ -53,7 +66,8 @@ final class MeshSampleBehaviorTest {
         }
     }
 
-    @Test void viewerRebuildsItsBvhAndDrawsTheSelectedLevel() {
+    @Test
+    void viewerRebuildsItsBvhAndDrawsTheSelectedLevel() {
         try (SampleScene scene = MeshViewer.createScene()) {
             assertEquals("voxel 01", control(scene, "index").valueLabel());
             assertEquals("median split", control(scene, "split").valueLabel());
@@ -74,7 +88,8 @@ final class MeshSampleBehaviorTest {
         }
     }
 
-    @Test void creationBenchmarkBuildsAllFourPinnedMeshes() {
+    @Test
+    void creationBenchmarkBuildsAllFourPinnedMeshes() {
         MeshCreationBenchmark.Result result = MeshCreationBenchmark.run(1);
         assertEquals(4, result.meshCount);
         assertEquals(11516, result.triangleCount);
@@ -82,16 +97,35 @@ final class MeshSampleBehaviorTest {
 
     private static SampleControl control(SampleScene scene, String id) {
         return scene.controls().stream().filter(value -> id.equals(value.id))
-            .findFirst().orElseThrow();
+                .findFirst().orElseThrow();
     }
 
     private static final class CounterSink implements SampleOverlay.Sink {
         int lines;
-        @Override public void capsule(b3WorldTransform t, b3Capsule c, int color) { }
-        @Override public void sphere(b3WorldTransform t, b3Sphere s, int color) { }
-        @Override public void hull(b3WorldTransform t, b3HullData h, int color) { }
-        @Override public void triangle(b3WorldTransform t, b3Triangle v, int color) { }
-        @Override public void line(b3Pos from, b3Pos to, int color) { lines++; }
-        @Override public void point(b3Pos position, float size, int color) { }
+
+        @Override
+        public void capsule(b3WorldTransform t, b3Capsule c, int color) {
+        }
+
+        @Override
+        public void sphere(b3WorldTransform t, b3Sphere s, int color) {
+        }
+
+        @Override
+        public void hull(b3WorldTransform t, b3HullData h, int color) {
+        }
+
+        @Override
+        public void triangle(b3WorldTransform t, b3Triangle v, int color) {
+        }
+
+        @Override
+        public void line(b3Pos from, b3Pos to, int color) {
+            lines++;
+        }
+
+        @Override
+        public void point(b3Pos position, float size, int color) {
+        }
     }
 }

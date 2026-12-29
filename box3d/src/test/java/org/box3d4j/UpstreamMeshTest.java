@@ -1,13 +1,28 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3CreateBoxMesh;
+import static org.box3d4j.B3.b3CreateGridMesh;
+import static org.box3d4j.B3.b3CreateHollowBoxMesh;
+import static org.box3d4j.B3.b3CreateMesh;
+import static org.box3d4j.B3.b3CreatePlatformMesh;
+import static org.box3d4j.B3.b3CreateTorusMesh;
+import static org.box3d4j.B3.b3CreateWaveMesh;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3DistanceSquared;
+import static org.box3d4j.B3.b3IsSaneAABB;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3_allConcaveEdges;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Arrays;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /**
  * The seven mesh construction subtests registered by upstream f36d061.
@@ -93,11 +108,12 @@ final class UpstreamMeshTest {
 
     @Test
     void meshCreators() {
-        b3Vec3 center = new b3Vec3(1, 2, 3), extent = new b3Vec3(.5f, 1, 1.5f);
-        b3MeshData[] meshes = {b3CreateGridMesh(4, 4, 1, 2, true),
-            b3CreateWaveMesh(4, 4, 1, .5f, 1, 1), b3CreateTorusMesh(8, 6, 2, .5f),
-            b3CreateBoxMesh(center, extent, true), b3CreateHollowBoxMesh(center, extent),
-            b3CreatePlatformMesh(center, 2, 1, 2)};
+        b3Vec3 center = new b3Vec3(1, 2, 3);
+        b3Vec3 extent = new b3Vec3(.5f, 1, 1.5f);
+        b3MeshData[] meshes = { b3CreateGridMesh(4, 4, 1, 2, true),
+                b3CreateWaveMesh(4, 4, 1, .5f, 1, 1), b3CreateTorusMesh(8, 6, 2, .5f),
+                b3CreateBoxMesh(center, extent, true), b3CreateHollowBoxMesh(center, extent),
+                b3CreatePlatformMesh(center, 2, 1, 2) };
         for (b3MeshData mesh : meshes) {
             assertNotNull(mesh);
             assertTrue(mesh.vertexCount >= 3);
@@ -109,9 +125,9 @@ final class UpstreamMeshTest {
 
     private static b3MeshDef valley() {
         b3MeshDef definition = new b3MeshDef();
-        definition.vertices = new b3Vec3[] {new b3Vec3(-1, 1, -1), new b3Vec3(0, 0, -1),
-            new b3Vec3(1, 1, -1), new b3Vec3(-1, 1, 1), new b3Vec3(0, 0, 1), new b3Vec3(1, 1, 1)};
-        definition.indices = new int[] {0, 3, 1, 3, 4, 1, 1, 4, 2, 4, 5, 2};
+        definition.vertices = new b3Vec3[] { new b3Vec3(-1, 1, -1), new b3Vec3(0, 0, -1),
+                new b3Vec3(1, 1, -1), new b3Vec3(-1, 1, 1), new b3Vec3(0, 0, 1), new b3Vec3(1, 1, 1) };
+        definition.indices = new int[] { 0, 3, 1, 3, 4, 1, 1, 4, 2, 4, 5, 2 };
         definition.stride = 12;
         definition.vertexCount = 6;
         definition.triangleCount = 4;
@@ -124,7 +140,7 @@ final class UpstreamMeshTest {
         for (int i = 0; i < definition.vertexCount; i++) {
             b3Vec3 point = definition.vertices[i];
             bytes.putFloat(1000 + i).putFloat(point.x).putFloat(point.y).putFloat(point.z)
-                .putFloat(-1000).putFloat(-2000);
+                    .putFloat(-1000).putFloat(-2000);
         }
         bytes.position(4);
         definition.vertexData = bytes;
@@ -133,7 +149,8 @@ final class UpstreamMeshTest {
 
     private static void reverseWinding(b3MeshDef definition) {
         for (int i = 0; i < definition.triangleCount; i++) {
-            int index = 3 * i, second = definition.indices[index + 1];
+            int index = 3 * i;
+            int second = definition.indices[index + 1];
             definition.indices[index + 1] = definition.indices[index + 2];
             definition.indices[index + 2] = second;
         }
@@ -144,7 +161,9 @@ final class UpstreamMeshTest {
             b3Vec3 first = mesh.vertices[triangle.index1];
             b3Vec3 second = mesh.vertices[triangle.index2];
             b3Vec3 third = mesh.vertices[triangle.index3];
-            if (b3Cross(b3Sub(second, first), b3Sub(third, first)).y <= 0) return false;
+            if (b3Cross(b3Sub(second, first), b3Sub(third, first)).y <= 0) {
+                return false;
+            }
         }
         return true;
     }
@@ -158,7 +177,9 @@ final class UpstreamMeshTest {
         }
         assertTrue(facesUp(mesh));
         boolean concave = false;
-        for (byte flags : mesh.flags) concave |= (flags & b3_allConcaveEdges) != 0;
+        for (byte flags : mesh.flags) {
+            concave |= (flags & b3_allConcaveEdges) != 0;
+        }
         assertTrue(concave);
     }
 }

@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Child indices from the internal-node arm of Box3D's tree-node union. */
+/**
+ * Child indices from the internal-node arm of Box3D's tree-node union.
+ */
 public class b3TreeNodeChildren {
     public int child1;
     public int child2;

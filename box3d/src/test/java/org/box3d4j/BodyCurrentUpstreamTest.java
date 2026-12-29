@@ -1,11 +1,39 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_HUGE;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Body_ApplyMassFromShapes;
+import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetInverseMass;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetLocalCenter;
+import static org.box3d4j.B3.b3Body_GetLocalRotationalInertia;
+import static org.box3d4j.B3.b3Body_GetMass;
+import static org.box3d4j.B3.b3Body_GetMassData;
+import static org.box3d4j.B3.b3Body_GetWorldCenter;
+import static org.box3d4j.B3.b3Body_GetWorldInverseRotationalInertia;
+import static org.box3d4j.B3.b3Body_SetAngularVelocity;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3Body_SetMassData;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct Java ports of the current additions to upstream {@code test_body.c}. */
+/**
+ * Direct Java ports of the current additions to upstream {@code test_body.c}.
+ */
 final class BodyCurrentUpstreamTest {
     private static final float TOLERANCE = 1.0e-6f;
 
@@ -36,8 +64,8 @@ final class BodyCurrentUpstreamTest {
             b3CreateSphereShape(setBody, shapeDef, sphere);
             assertTrue(B3WorldPort.isBodyDirtyMassForTest(setBody));
             b3Body_SetMassData(setBody, massData(2.0f, new b3Vec3(),
-                new b3Matrix3(new b3Vec3(0.2f, 0, 0), new b3Vec3(0, 0.2f, 0),
-                    new b3Vec3(0, 0, 0.2f))));
+                    new b3Matrix3(new b3Vec3(0.2f, 0, 0), new b3Vec3(0, 0.2f, 0),
+                            new b3Vec3(0, 0, 0.2f))));
             assertFalse(B3WorldPort.isBodyDirtyMassForTest(setBody));
             assertTrue(B3WorldPort.getBodyMinExtentForTest(setBody) < B3_HUGE());
         } finally {
@@ -139,7 +167,7 @@ final class BodyCurrentUpstreamTest {
             b3Body_SetLinearVelocity(body, new b3Vec3(1, -2, 3));
             b3Body_SetAngularVelocity(body, omega);
             b3Body_SetMassData(body, massData(3, new b3Vec3(0.5f, 0.25f, 0.125f),
-                diagonalInertia()));
+                    diagonalInertia()));
             assertVec(new b3Vec3(0.25f, -0.125f, 2.25f), b3Body_GetLinearVelocity(body), TOLERANCE);
             assertVec(omega, b3Body_GetAngularVelocity(body), TOLERANCE);
         } finally {

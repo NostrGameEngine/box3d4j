@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Reusable mesh data plus an instance scale. */
+/**
+ * Reusable mesh data plus an instance scale.
+ */
 public class b3Mesh {
     public b3MeshData data;
     public b3Vec3 scale = new b3Vec3(1.0f, 1.0f, 1.0f);

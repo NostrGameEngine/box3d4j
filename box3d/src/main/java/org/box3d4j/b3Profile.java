@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Profiling data for the most recent world step. Times are milliseconds. */
+/**
+ * Profiling data for the most recent world step. Times are milliseconds.
+ */
 public class b3Profile {
     public float step;
     public float pairs;

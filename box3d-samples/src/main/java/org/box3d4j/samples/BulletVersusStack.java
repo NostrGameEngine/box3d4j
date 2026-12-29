@@ -1,12 +1,35 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeTransformedBoxHull;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct setup port of Continuous / Bullet vs Stack from {@code sample_continuous.cpp}. */
+/**
+ * Direct setup port of Continuous / Bullet vs Stack from {@code sample_continuous.cpp}.
+ */
 public final class BulletVersusStack {
     private BulletVersusStack() {
     }
@@ -17,7 +40,9 @@ public final class BulletVersusStack {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 50.0f);
 
@@ -26,7 +51,7 @@ public final class BulletVersusStack {
         b3BodyId ground = b3CreateBody(world, groundDef);
         b3Transform wallTransform = new b3Transform(new b3Vec3(-1.0f, 5.0f, 0.0f), b3Quat_identity);
         b3CreateHullShape(ground, b3DefaultShapeDef(),
-            b3MakeTransformedBoxHull(0.1f, 5.0f, 10.0f, wallTransform).base);
+                b3MakeTransformedBoxHull(0.1f, 5.0f, 10.0f, wallTransform).base);
 
         b3HullData box = b3MakeBoxHull(0.5f, 0.5f, 0.5f).base;
         b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -37,7 +62,9 @@ public final class BulletVersusStack {
             bodyDef.position = new b3Pos(0.0f, 0.5f + 1.1f * row, 0.0f);
             b3BodyId body = b3CreateBody(world, bodyDef);
             b3CreateHullShape(body, shapeDef, box);
-            if (row == 9) copyId(focus, body);
+            if (row == 9) {
+                copyId(focus, body);
+            }
         }
 
         State state = new State();
@@ -47,13 +74,17 @@ public final class BulletVersusStack {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static void launch(b3WorldId world, State state, b3BodyId focus) {
-        if (b3Body_IsValid(state.bullet)) b3DestroyBody(state.bullet);
+        if (b3Body_IsValid(state.bullet)) {
+            b3DestroyBody(state.bullet);
+        }
         b3BodyDef bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
         bodyDef.isBullet = true;

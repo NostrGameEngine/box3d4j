@@ -1,13 +1,21 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3LengthSquared;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.box3d4j.samples.BenchmarkExplosion;
+import org.box3d4j.samples.BenchmarkHeightField;
+import org.box3d4j.samples.BenchmarkHull;
+import org.box3d4j.samples.SampleOverlay;
+import org.box3d4j.samples.SampleScene;
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
 final class BenchmarkQuerySampleBehaviorTest {
-    @Test void explosionRetainsThePinnedReleaseGridAndLiveAction() {
+    @Test
+    void explosionRetainsThePinnedReleaseGridAndLiveAction() {
         try (SampleScene scene = BenchmarkExplosion.createScene()) {
             b3Counters counters = b3World_GetCounters(scene.worldId());
             assertEquals(1090, counters.bodyCount);
@@ -21,7 +29,8 @@ final class BenchmarkQuerySampleBehaviorTest {
         }
     }
 
-    @Test void heightFieldExecutesTheReleaseDensityCastCurtain() {
+    @Test
+    void heightFieldExecutesTheReleaseDensityCastCurtain() {
         try (SampleScene scene = BenchmarkHeightField.createScene()) {
             b3Counters counters = b3World_GetCounters(scene.worldId());
             assertEquals(1, counters.bodyCount);
@@ -34,20 +43,39 @@ final class BenchmarkQuerySampleBehaviorTest {
         }
     }
 
-    @Test void hullBenchmarkUsesTheCaptured64PointFixtureAndOverlay() {
+    @Test
+    void hullBenchmarkUsesTheCaptured64PointFixtureAndOverlay() {
         try (SampleScene scene = BenchmarkHull.createScene()) {
             b3Counters counters = b3World_GetCounters(scene.worldId());
             assertEquals(0, counters.bodyCount);
             assertEquals(0, counters.shapeCount);
             scene.step();
-            int[] hulls = {0};
+            int[] hulls = { 0 };
             scene.overlay().draw(new SampleOverlay.Sink() {
-                @Override public void capsule(b3WorldTransform t, b3Capsule s, int c) { }
-                @Override public void sphere(b3WorldTransform t, b3Sphere s, int c) { }
-                @Override public void hull(b3WorldTransform t, b3HullData h, int c) { ++hulls[0]; }
-                @Override public void triangle(b3WorldTransform t, b3Triangle s, int c) { }
-                @Override public void line(b3Pos a, b3Pos b, int c) { }
-                @Override public void point(b3Pos p, float size, int c) { }
+                @Override
+                public void capsule(b3WorldTransform t, b3Capsule s, int c) {
+                }
+
+                @Override
+                public void sphere(b3WorldTransform t, b3Sphere s, int c) {
+                }
+
+                @Override
+                public void hull(b3WorldTransform t, b3HullData h, int c) {
+                    ++hulls[0];
+                }
+
+                @Override
+                public void triangle(b3WorldTransform t, b3Triangle s, int c) {
+                }
+
+                @Override
+                public void line(b3Pos a, b3Pos b, int c) {
+                }
+
+                @Override
+                public void point(b3Pos p, float size, int c) {
+                }
             });
             assertEquals(2, hulls[0]);
         }

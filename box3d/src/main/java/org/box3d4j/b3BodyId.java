@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Opaque body handle. */
+/**
+ * Opaque body handle.
+ */
 public class b3BodyId {
     public int index1;
     public int world0;

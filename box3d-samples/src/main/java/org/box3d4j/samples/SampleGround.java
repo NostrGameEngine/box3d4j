@@ -1,7 +1,15 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
-import static org.box3d4j.B3.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3WorldId;
 
 /**
  * Shared Sample::AddGroundBox physics setup, with the native ground name and pose.

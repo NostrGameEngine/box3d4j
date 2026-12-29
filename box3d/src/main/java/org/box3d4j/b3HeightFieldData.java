@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Quantized height field with explicit Java arrays replacing native tail offsets. */
+/**
+ * Quantized height field with explicit Java arrays replacing native tail offsets.
+ */
 public class b3HeightFieldData {
     public long version;
     public int byteCount;
@@ -18,7 +20,9 @@ public class b3HeightFieldData {
     public boolean clockwise;
     public byte[] padding = new byte[3];
 
-    /** Unsigned 16-bit samples, represented as Java chars. */
+    /**
+     * Unsigned 16-bit samples, represented as Java chars.
+     */
     public char[] compressedHeights = new char[0];
     public byte[] materialIndices = new byte[0];
     public byte[] flags = new byte[0];

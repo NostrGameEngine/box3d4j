@@ -1,12 +1,38 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_ApplyLinearImpulseToCenter;
+import static org.box3d4j.B3.b3Body_SetTargetTransform;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMotorJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultMotorJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3MotorJoint_SetMaxSpringForce;
+import static org.box3d4j.B3.b3MotorJoint_SetMaxSpringTorque;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_kinematicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3JointId;
+import org.box3d4j.b3MotorJointDef;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-import static org.box3d4j.B3.*;
-
-/** Direct setup, controls, and animation port of Joints / Motor Joint. */
+/**
+ * Direct setup, controls, and animation port of Joints / Motor Joint.
+ */
 public final class MotorJointSample {
     private MotorJointSample() {
     }
@@ -17,7 +43,9 @@ public final class MotorJointSample {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
 
@@ -25,7 +53,7 @@ public final class MotorJointSample {
         groundDef.position = new b3Pos(0.0f, -1.0f, 0.0f);
         b3BodyId ground = b3CreateBody(world, groundDef);
         b3WorldTransform[] transform = {
-            new b3WorldTransform(new b3Pos(0.0f, 10.0f, 0.0f), b3Quat_identity)
+                new b3WorldTransform(new b3Pos(0.0f, 10.0f, 0.0f), b3Quat_identity)
         };
 
         b3BodyDef targetDef = b3DefaultBodyDef();
@@ -39,8 +67,8 @@ public final class MotorJointSample {
         b3BodyId body = b3CreateBody(world, bodyDef);
         b3CreateHullShape(body, b3DefaultShapeDef(), b3MakeBoxHull(1.0f, 0.25f, 0.25f).base);
 
-        float[] maxForce = {400000.0f};
-        float[] maxTorque = {500000.0f};
+        float[] maxForce = { 400000.0f };
+        float[] maxTorque = { 500000.0f };
         b3MotorJointDef motorDef = b3DefaultMotorJointDef();
         motorDef.base.bodyIdA = target;
         motorDef.base.bodyIdB = body;
@@ -71,40 +99,43 @@ public final class MotorJointSample {
         motorDef.maxSpringTorque = 10000.0f;
         b3CreateMotorJoint(world, motorDef);
 
-        float[] speed = {0.0f};
-        float[] time = {0.0f};
-        SampleScene.StepHook hook = timeStep -> {
-            if (timeStep <= 0.0f) return;
+        float[] speed = { 0.0f };
+        float[] time = { 0.0f };
+        SampleScene.StepHook hook = (float timeStep) -> {
+            if (timeStep <= 0.0f) {
+                return;
+            }
             time[0] += speed[0] * timeStep;
             b3Pos offset = new b3Pos(
-                6.0f * (float) Math.sin(2.0f * time[0]),
-                10.0f + 4.0f * (float) Math.sin(time[0]), 0.0f);
+                    6.0f * (float) Math.sin(2.0f * time[0]),
+                    10.0f + 4.0f * (float) Math.sin(time[0]), 0.0f);
             transform[0] = new b3WorldTransform(offset,
-                b3MakeQuatFromAxisAngle(b3Vec3_axisZ, 2.0f * time[0]));
+                    b3MakeQuatFromAxisAngle(b3Vec3_axisZ, 2.0f * time[0]));
             b3Body_SetTargetTransform(target, transform[0], timeStep, true);
         };
         List<SampleControl> controls = List.of(
-            SampleControl.decimal("speed", "Speed", () -> speed[0], value -> speed[0] = value,
-                -5.0f, 5.0f, 1.0f),
-            SampleControl.decimal("max-force", "Max Force", () -> maxForce[0], value -> {
-                maxForce[0] = value;
-                b3MotorJoint_SetMaxSpringForce(joint, value);
-            }, 0.0f, 1000000.0f, 50000.0f),
-            SampleControl.decimal("max-torque", "Max Torque", () -> maxTorque[0], value -> {
-                maxTorque[0] = value;
-                b3MotorJoint_SetMaxSpringTorque(joint, value);
-            }, 0.0f, 1000000.0f, 50000.0f),
-            SampleControl.action("impulse", "Apply Impulse", () ->
-                b3Body_ApplyLinearImpulseToCenter(body, new b3Vec3(100000.0f, 0.0f, 0.0f), true))
-        );
+                SampleControl.decimal("speed", "Speed", () -> speed[0], (Float value) -> speed[0] = value,
+                        -5.0f, 5.0f, 1.0f),
+                SampleControl.decimal("max-force", "Max Force", () -> maxForce[0], (Float value) -> {
+                    maxForce[0] = value;
+                    b3MotorJoint_SetMaxSpringForce(joint, value);
+                }, 0.0f, 1000000.0f, 50000.0f),
+                SampleControl.decimal("max-torque", "Max Torque", () -> maxTorque[0], (Float value) -> {
+                    maxTorque[0] = value;
+                    b3MotorJoint_SetMaxSpringTorque(joint, value);
+                }, 0.0f, 1000000.0f, 50000.0f),
+                SampleControl.action("impulse", "Apply Impulse", () -> b3Body_ApplyLinearImpulseToCenter(body,
+                        new b3Vec3(100000.0f, 0.0f, 0.0f), true)));
         SampleOverlay overlay = sink -> SampleOverlaySupport.drawAxes(sink, transform[0], 1.0f);
         return new SampleScene("motor-joint", world, body, hook, null, controls,
-            true, null, overlay);
+                true, null, overlay);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

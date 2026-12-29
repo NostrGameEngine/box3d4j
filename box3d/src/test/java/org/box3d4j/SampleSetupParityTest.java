@@ -1,82 +1,16 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.HighResistance;
-import org.box3d4j.samples.HeightField;
-import org.box3d4j.samples.GridMesh;
-import org.box3d4j.samples.IsotropicFriction;
-import org.box3d4j.samples.RayCurtain;
-import org.box3d4j.samples.SampleScene;
-import org.box3d4j.samples.SimpleCompound;
-import org.box3d4j.samples.CompoundSpheres;
-import org.box3d4j.samples.CompoundHulls;
-import org.box3d4j.samples.TileFloor;
-import org.box3d4j.samples.MeshTile;
-import org.box3d4j.samples.SingleBox;
-import org.box3d4j.samples.SphereStack;
-import org.box3d4j.samples.CapsuleStack;
-import org.box3d4j.samples.Cylinder;
-import org.box3d4j.samples.CylinderStack;
-import org.box3d4j.samples.BoxStack;
-import org.box3d4j.samples.Wedge;
-import org.box3d4j.samples.Pyramid2D;
-import org.box3d4j.samples.SpinningBooks;
-import org.box3d4j.samples.LockMixing;
-import org.box3d4j.samples.FixedRotation;
-import org.box3d4j.samples.ThinWall;
-import org.box3d4j.samples.BounceHouse;
-import org.box3d4j.samples.SpinningStick;
-import org.box3d4j.samples.BulletVersusStack;
-import org.box3d4j.samples.NeedleMesh;
-import org.box3d4j.samples.MeshDrop;
-import org.box3d4j.samples.MeshDropUnitTest;
-import org.box3d4j.samples.HumpMesh;
-import org.box3d4j.samples.IsFast;
-import org.box3d4j.samples.Stall;
-import org.box3d4j.samples.HighMassRatio1;
-import org.box3d4j.samples.DistanceJointSample;
-import org.box3d4j.samples.FilterJointSample;
-import org.box3d4j.samples.SlideTwist;
-import org.box3d4j.samples.BodyType;
-import org.box3d4j.samples.Weeble;
-import org.box3d4j.samples.DisableBody;
-import org.box3d4j.samples.Kinematic;
-import org.box3d4j.samples.MotorJointSample;
-import org.box3d4j.samples.PrismaticJointSample;
-import org.box3d4j.samples.SphericalJointSample;
-import org.box3d4j.samples.ParallelJointSample;
-import org.box3d4j.samples.RevoluteJointSample;
-import org.box3d4j.samples.WeldJointSample;
-import org.box3d4j.samples.WheelJointSample;
-import org.box3d4j.samples.BallAndChain;
-import org.box3d4j.samples.Bridge;
-import org.box3d4j.samples.Door;
-import org.box3d4j.samples.MotionLocksSample;
-import org.box3d4j.samples.TopDownFriction;
-import org.box3d4j.samples.Driving;
-import org.box3d4j.samples.GearLift;
-import org.box3d4j.samples.StaticInvoke;
-import org.box3d4j.samples.ConveyorBelt;
-import org.box3d4j.samples.ConveyorMesh;
-import org.box3d4j.samples.Wind;
-import org.box3d4j.samples.WindDrop;
-import org.box3d4j.samples.WindFlap;
-import org.box3d4j.samples.BodyCast;
-import org.box3d4j.samples.Arch;
-import org.box3d4j.samples.CardHouse;
-import org.box3d4j.samples.CardHouseThick;
-import org.box3d4j.samples.Dominoes;
-import org.box3d4j.samples.DoubleDomino;
-import org.box3d4j.samples.JengaStack;
-import org.box3d4j.samples.OverlapRecovery;
-import org.box3d4j.samples.OverflowColorPile;
-import org.box3d4j.samples.TinyPyramid;
-import org.box3d4j.samples.HitEvent;
-import org.box3d4j.samples.JointEvent;
-import org.box3d4j.samples.MoveEvent;
-import org.box3d4j.samples.PersistentContact;
-import org.box3d4j.samples.SensorHits;
-import org.box3d4j.samples.SensorVisit;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.B3_GRAPH_COLOR_COUNT;
+import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetContactData;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetMassData;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetRotation;
+import static org.box3d4j.B3.b3World_GetBodyEvents;
+import static org.box3d4j.B3.b3World_GetBounds;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -86,13 +20,90 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import org.box3d4j.samples.Arch;
+import org.box3d4j.samples.BallAndChain;
+import org.box3d4j.samples.BodyCast;
+import org.box3d4j.samples.BodyType;
+import org.box3d4j.samples.BounceHouse;
+import org.box3d4j.samples.BoxStack;
+import org.box3d4j.samples.Bridge;
+import org.box3d4j.samples.BulletVersusStack;
+import org.box3d4j.samples.CapsuleStack;
+import org.box3d4j.samples.CardHouse;
+import org.box3d4j.samples.CardHouseThick;
+import org.box3d4j.samples.CompoundHulls;
+import org.box3d4j.samples.CompoundSpheres;
+import org.box3d4j.samples.ConveyorBelt;
+import org.box3d4j.samples.ConveyorMesh;
+import org.box3d4j.samples.Cylinder;
+import org.box3d4j.samples.CylinderStack;
+import org.box3d4j.samples.DisableBody;
+import org.box3d4j.samples.DistanceJointSample;
+import org.box3d4j.samples.Dominoes;
+import org.box3d4j.samples.Door;
+import org.box3d4j.samples.DoubleDomino;
+import org.box3d4j.samples.Driving;
+import org.box3d4j.samples.FilterJointSample;
+import org.box3d4j.samples.FixedRotation;
+import org.box3d4j.samples.GearLift;
+import org.box3d4j.samples.GridMesh;
+import org.box3d4j.samples.HeightField;
+import org.box3d4j.samples.HighMassRatio1;
+import org.box3d4j.samples.HighResistance;
+import org.box3d4j.samples.HitEvent;
+import org.box3d4j.samples.HumpMesh;
+import org.box3d4j.samples.IsFast;
+import org.box3d4j.samples.IsotropicFriction;
+import org.box3d4j.samples.JengaStack;
+import org.box3d4j.samples.JointEvent;
+import org.box3d4j.samples.Kinematic;
+import org.box3d4j.samples.LockMixing;
+import org.box3d4j.samples.MeshDrop;
+import org.box3d4j.samples.MeshDropUnitTest;
+import org.box3d4j.samples.MeshTile;
+import org.box3d4j.samples.MotionLocksSample;
+import org.box3d4j.samples.MotorJointSample;
+import org.box3d4j.samples.MoveEvent;
+import org.box3d4j.samples.NeedleMesh;
+import org.box3d4j.samples.OverflowColorPile;
+import org.box3d4j.samples.OverlapRecovery;
+import org.box3d4j.samples.ParallelJointSample;
+import org.box3d4j.samples.PersistentContact;
+import org.box3d4j.samples.PrismaticJointSample;
+import org.box3d4j.samples.Pyramid2D;
+import org.box3d4j.samples.RayCurtain;
+import org.box3d4j.samples.RevoluteJointSample;
+import org.box3d4j.samples.SampleScene;
+import org.box3d4j.samples.SensorHits;
+import org.box3d4j.samples.SensorVisit;
+import org.box3d4j.samples.SimpleCompound;
+import org.box3d4j.samples.SingleBox;
+import org.box3d4j.samples.SlideTwist;
+import org.box3d4j.samples.SphereStack;
+import org.box3d4j.samples.SphericalJointSample;
+import org.box3d4j.samples.SpinningBooks;
+import org.box3d4j.samples.SpinningStick;
+import org.box3d4j.samples.Stall;
+import org.box3d4j.samples.StaticInvoke;
+import org.box3d4j.samples.ThinWall;
+import org.box3d4j.samples.TileFloor;
+import org.box3d4j.samples.TinyPyramid;
+import org.box3d4j.samples.TopDownFriction;
+import org.box3d4j.samples.Wedge;
+import org.box3d4j.samples.Weeble;
+import org.box3d4j.samples.WeldJointSample;
+import org.box3d4j.samples.WheelJointSample;
+import org.box3d4j.samples.Wind;
+import org.box3d4j.samples.WindDrop;
+import org.box3d4j.samples.WindFlap;
+import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-/** Exact native state-hash oracle for direct sample setup ports. */
+/**
+ * Exact native state-hash oracle for direct sample setup ports.
+ */
 final class SampleSetupParityTest {
-    @Test void shapeSampleSetupsMatchPinnedNativeWorldState() throws Exception {
+    @Test
+    void shapeSampleSetupsMatchPinnedNativeWorldState() throws Exception {
         List<String> lines = new ArrayList<>();
         try (SampleScene scene = HighResistance.createScene()) {
             add(lines, "high-resistance", scene);
@@ -209,7 +220,9 @@ final class SampleSetupParityTest {
         }
         try (SampleScene scene = OverflowColorPile.createScene()) {
             add(lines, "overflow-color-pile", scene);
-            for (int i = 0; i < 10; ++i) scene.step();
+            for (int i = 0; i < 10; ++i) {
+                scene.step();
+            }
             addOverflowCounts(lines, "overflow-color-pile-step10", scene);
         }
         try (SampleScene scene = SensorVisit.createScene()) {
@@ -252,7 +265,9 @@ final class SampleSetupParityTest {
         }
         try (SampleScene scene = Kinematic.createScene()) {
             add(lines, "kinematic", scene);
-            for (int i = 0; i < 124; ++i) scene.step();
+            for (int i = 0; i < 124; ++i) {
+                scene.step();
+            }
             add(lines, "kinematic-step124", scene);
             addFocusBody(lines, "kinematic-body-step124", scene.focusBody());
         }
@@ -314,7 +329,9 @@ final class SampleSetupParityTest {
         }
         try (SampleScene scene = StaticInvoke.createScene()) {
             add(lines, "static-invoke", scene);
-            for (int i = 0; i < 20; ++i) scene.step();
+            for (int i = 0; i < 20; ++i) {
+                scene.step();
+            }
             add(lines, "static-invoke-step20", scene);
         }
         try (SampleScene scene = ConveyorBelt.createScene()) {
@@ -362,7 +379,7 @@ final class SampleSetupParityTest {
             add(lines, "needle-mesh", scene);
             stepAndAdd(lines, "needle-mesh-step2", scene);
         }
-        try (SampleScene scene = MeshDrop.createScene(null, (int)3963634789L)) {
+        try (SampleScene scene = MeshDrop.createScene(null, (int) 3963634789L)) {
             add(lines, "mesh-drop", scene);
         }
         try (SampleScene scene = MeshDropUnitTest.createScene()) {
@@ -392,19 +409,19 @@ final class SampleSetupParityTest {
         b3Counters counters = b3World_GetCounters(scene.worldId());
         b3AABB bounds = b3World_GetBounds(scene.worldId());
         lines.add(String.format(Locale.ROOT,
-            "%s %016x %d %d %d %d %08x %08x %08x %08x %08x %08x",
-            name, B3WorldPort.getWorldStateHashForTest(scene.worldId()),
-            counters.bodyCount, counters.shapeCount, counters.contactCount, counters.jointCount,
-            Float.floatToRawIntBits(bounds.lowerBound.x),
-            Float.floatToRawIntBits(bounds.lowerBound.y),
-            Float.floatToRawIntBits(bounds.lowerBound.z),
-            Float.floatToRawIntBits(bounds.upperBound.x),
-            Float.floatToRawIntBits(bounds.upperBound.y),
-            Float.floatToRawIntBits(bounds.upperBound.z)));
+                "%s %016x %d %d %d %d %08x %08x %08x %08x %08x %08x",
+                name, B3WorldPort.getWorldStateHashForTest(scene.worldId()),
+                counters.bodyCount, counters.shapeCount, counters.contactCount, counters.jointCount,
+                Float.floatToRawIntBits(bounds.lowerBound.x),
+                Float.floatToRawIntBits(bounds.lowerBound.y),
+                Float.floatToRawIntBits(bounds.lowerBound.z),
+                Float.floatToRawIntBits(bounds.upperBound.x),
+                Float.floatToRawIntBits(bounds.upperBound.y),
+                Float.floatToRawIntBits(bounds.upperBound.z)));
     }
 
     private static void addBodyState(List<String> lines, String name, SampleScene scene,
-                                     int bodyIndex) {
+            int bodyIndex) {
         StringBuilder line = new StringBuilder(name).append(' ').append(bodyIndex + 1);
         for (int bits : B3WorldPort.getBodyStateBitsForTest(scene.worldId(), bodyIndex)) {
             line.append(String.format(Locale.ROOT, " %08x", bits));
@@ -416,22 +433,22 @@ final class SampleSetupParityTest {
         b3BodyCastResult ray = result.ray;
         b3BodyCastResult shape = result.shape;
         lines.add(String.format(Locale.ROOT,
-            "%s %d %08x %08x %08x %08x %08x %08x %08x %d %08x %08x %08x %08x %08x %08x %08x %d %d",
-            name, ray.hit ? 1 : 0, Float.floatToRawIntBits(ray.fraction),
-            Float.floatToRawIntBits(ray.point.x), Float.floatToRawIntBits(ray.point.y),
-            Float.floatToRawIntBits(ray.point.z), Float.floatToRawIntBits(ray.normal.x),
-            Float.floatToRawIntBits(ray.normal.y), Float.floatToRawIntBits(ray.normal.z),
-            shape.hit ? 1 : 0, Float.floatToRawIntBits(shape.fraction),
-            Float.floatToRawIntBits(shape.point.x), Float.floatToRawIntBits(shape.point.y),
-            Float.floatToRawIntBits(shape.point.z), Float.floatToRawIntBits(shape.normal.x),
-            Float.floatToRawIntBits(shape.normal.y), Float.floatToRawIntBits(shape.normal.z),
-            result.overlaps ? 1 : 0, result.planeCount));
+                "%s %d %08x %08x %08x %08x %08x %08x %08x %d %08x %08x %08x %08x %08x %08x %08x %d %d",
+                name, ray.hit ? 1 : 0, Float.floatToRawIntBits(ray.fraction),
+                Float.floatToRawIntBits(ray.point.x), Float.floatToRawIntBits(ray.point.y),
+                Float.floatToRawIntBits(ray.point.z), Float.floatToRawIntBits(ray.normal.x),
+                Float.floatToRawIntBits(ray.normal.y), Float.floatToRawIntBits(ray.normal.z),
+                shape.hit ? 1 : 0, Float.floatToRawIntBits(shape.fraction),
+                Float.floatToRawIntBits(shape.point.x), Float.floatToRawIntBits(shape.point.y),
+                Float.floatToRawIntBits(shape.point.z), Float.floatToRawIntBits(shape.normal.x),
+                Float.floatToRawIntBits(shape.normal.y), Float.floatToRawIntBits(shape.normal.z),
+                result.overlaps ? 1 : 0, result.planeCount));
     }
 
     private static void addOverflowCounts(List<String> lines, String name, SampleScene scene) {
         b3Counters counters = b3World_GetCounters(scene.worldId());
         lines.add(String.format(Locale.ROOT, "%s %d %d", name, counters.contactCount,
-            counters.colorCounts[B3_GRAPH_COLOR_COUNT - 1]));
+                counters.colorCounts[B3_GRAPH_COLOR_COUNT - 1]));
     }
 
     private static void stepAndAdd(List<String> lines, String name, SampleScene scene) {
@@ -442,7 +459,8 @@ final class SampleSetupParityTest {
 
     private static void addMovedBodies(List<String> lines, String name, SampleScene scene) {
         b3BodyMoveEvent[] events = b3World_GetBodyEvents(scene.worldId()).moveEvents;
-        Arrays.sort(events, java.util.Comparator.comparingInt(event -> event.bodyId.index1));
+        Arrays.sort(events,
+                java.util.Comparator.comparingInt((b3BodyMoveEvent event) -> event.bodyId.index1));
         for (b3BodyMoveEvent event : events) {
             b3BodyId body = event.bodyId;
             b3Pos position = b3Body_GetPosition(body);
@@ -450,15 +468,15 @@ final class SampleSetupParityTest {
             b3Vec3 linearVelocity = b3Body_GetLinearVelocity(body);
             b3Vec3 angularVelocity = b3Body_GetAngularVelocity(body);
             lines.add(String.format(Locale.ROOT,
-                "%s %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
-                name, body.index1,
-                Float.floatToRawIntBits(position.x), Float.floatToRawIntBits(position.y),
-                Float.floatToRawIntBits(position.z), Float.floatToRawIntBits(rotation.v.x),
-                Float.floatToRawIntBits(rotation.v.y), Float.floatToRawIntBits(rotation.v.z),
-                Float.floatToRawIntBits(rotation.s), Float.floatToRawIntBits(linearVelocity.x),
-                Float.floatToRawIntBits(linearVelocity.y), Float.floatToRawIntBits(linearVelocity.z),
-                Float.floatToRawIntBits(angularVelocity.x), Float.floatToRawIntBits(angularVelocity.y),
-                Float.floatToRawIntBits(angularVelocity.z)));
+                    "%s %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
+                    name, body.index1,
+                    Float.floatToRawIntBits(position.x), Float.floatToRawIntBits(position.y),
+                    Float.floatToRawIntBits(position.z), Float.floatToRawIntBits(rotation.v.x),
+                    Float.floatToRawIntBits(rotation.v.y), Float.floatToRawIntBits(rotation.v.z),
+                    Float.floatToRawIntBits(rotation.s), Float.floatToRawIntBits(linearVelocity.x),
+                    Float.floatToRawIntBits(linearVelocity.y), Float.floatToRawIntBits(linearVelocity.z),
+                    Float.floatToRawIntBits(angularVelocity.x), Float.floatToRawIntBits(angularVelocity.y),
+                    Float.floatToRawIntBits(angularVelocity.z)));
         }
     }
 
@@ -468,15 +486,15 @@ final class SampleSetupParityTest {
         b3Vec3 linearVelocity = b3Body_GetLinearVelocity(body);
         b3Vec3 angularVelocity = b3Body_GetAngularVelocity(body);
         lines.add(String.format(Locale.ROOT,
-            "%s %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
-            name, body.index1,
-            Float.floatToRawIntBits(position.x), Float.floatToRawIntBits(position.y),
-            Float.floatToRawIntBits(position.z), Float.floatToRawIntBits(rotation.v.x),
-            Float.floatToRawIntBits(rotation.v.y), Float.floatToRawIntBits(rotation.v.z),
-            Float.floatToRawIntBits(rotation.s), Float.floatToRawIntBits(linearVelocity.x),
-            Float.floatToRawIntBits(linearVelocity.y), Float.floatToRawIntBits(linearVelocity.z),
-            Float.floatToRawIntBits(angularVelocity.x), Float.floatToRawIntBits(angularVelocity.y),
-            Float.floatToRawIntBits(angularVelocity.z)));
+                "%s %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
+                name, body.index1,
+                Float.floatToRawIntBits(position.x), Float.floatToRawIntBits(position.y),
+                Float.floatToRawIntBits(position.z), Float.floatToRawIntBits(rotation.v.x),
+                Float.floatToRawIntBits(rotation.v.y), Float.floatToRawIntBits(rotation.v.z),
+                Float.floatToRawIntBits(rotation.s), Float.floatToRawIntBits(linearVelocity.x),
+                Float.floatToRawIntBits(linearVelocity.y), Float.floatToRawIntBits(linearVelocity.z),
+                Float.floatToRawIntBits(angularVelocity.x), Float.floatToRawIntBits(angularVelocity.y),
+                Float.floatToRawIntBits(angularVelocity.z)));
     }
 
     private static void addContacts(List<String> lines, String name, b3BodyId body) {
@@ -488,24 +506,24 @@ final class SampleSetupParityTest {
             for (int manifoldIndex = 0; manifoldIndex < contact.manifoldCount; ++manifoldIndex) {
                 b3Manifold manifold = contact.manifolds[manifoldIndex];
                 lines.add(String.format(Locale.ROOT, "%s-m %d %d %08x %08x %08x",
-                    name, manifoldIndex, manifold.pointCount,
-                    Float.floatToRawIntBits(manifold.normal.x),
-                    Float.floatToRawIntBits(manifold.normal.y),
-                    Float.floatToRawIntBits(manifold.normal.z)));
+                        name, manifoldIndex, manifold.pointCount,
+                        Float.floatToRawIntBits(manifold.normal.x),
+                        Float.floatToRawIntBits(manifold.normal.y),
+                        Float.floatToRawIntBits(manifold.normal.z)));
                 for (int pointIndex = 0; pointIndex < manifold.pointCount; ++pointIndex) {
                     b3ManifoldPoint point = manifold.points[pointIndex];
                     lines.add(String.format(Locale.ROOT,
-                        "%s-p %d %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %d",
-                        name, manifoldIndex, pointIndex,
-                        Float.floatToRawIntBits(point.anchorA.x),
-                        Float.floatToRawIntBits(point.anchorA.y),
-                        Float.floatToRawIntBits(point.anchorA.z),
-                        Float.floatToRawIntBits(point.anchorB.x),
-                        Float.floatToRawIntBits(point.anchorB.y),
-                        Float.floatToRawIntBits(point.anchorB.z),
-                        Float.floatToRawIntBits(point.separation),
-                        Float.floatToRawIntBits(point.normalImpulse),
-                        Float.floatToRawIntBits(point.totalNormalImpulse), point.featureId));
+                            "%s-p %d %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %d",
+                            name, manifoldIndex, pointIndex,
+                            Float.floatToRawIntBits(point.anchorA.x),
+                            Float.floatToRawIntBits(point.anchorA.y),
+                            Float.floatToRawIntBits(point.anchorA.z),
+                            Float.floatToRawIntBits(point.anchorB.x),
+                            Float.floatToRawIntBits(point.anchorB.y),
+                            Float.floatToRawIntBits(point.anchorB.z),
+                            Float.floatToRawIntBits(point.separation),
+                            Float.floatToRawIntBits(point.normalImpulse),
+                            Float.floatToRawIntBits(point.totalNormalImpulse), point.featureId));
                 }
             }
         }
@@ -514,14 +532,14 @@ final class SampleSetupParityTest {
     private static void addMass(List<String> lines, String name, b3BodyId body) {
         b3MassData mass = b3Body_GetMassData(body);
         lines.add(String.format(Locale.ROOT,
-            "%s %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
-            name, Float.floatToRawIntBits(mass.mass),
-            Float.floatToRawIntBits(mass.center.x), Float.floatToRawIntBits(mass.center.y),
-            Float.floatToRawIntBits(mass.center.z), Float.floatToRawIntBits(mass.inertia.cx.x),
-            Float.floatToRawIntBits(mass.inertia.cx.y), Float.floatToRawIntBits(mass.inertia.cx.z),
-            Float.floatToRawIntBits(mass.inertia.cy.x), Float.floatToRawIntBits(mass.inertia.cy.y),
-            Float.floatToRawIntBits(mass.inertia.cy.z), Float.floatToRawIntBits(mass.inertia.cz.x),
-            Float.floatToRawIntBits(mass.inertia.cz.y), Float.floatToRawIntBits(mass.inertia.cz.z)));
+                "%s %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
+                name, Float.floatToRawIntBits(mass.mass),
+                Float.floatToRawIntBits(mass.center.x), Float.floatToRawIntBits(mass.center.y),
+                Float.floatToRawIntBits(mass.center.z), Float.floatToRawIntBits(mass.inertia.cx.x),
+                Float.floatToRawIntBits(mass.inertia.cx.y), Float.floatToRawIntBits(mass.inertia.cx.z),
+                Float.floatToRawIntBits(mass.inertia.cy.x), Float.floatToRawIntBits(mass.inertia.cy.y),
+                Float.floatToRawIntBits(mass.inertia.cy.z), Float.floatToRawIntBits(mass.inertia.cz.x),
+                Float.floatToRawIntBits(mass.inertia.cz.y), Float.floatToRawIntBits(mass.inertia.cz.z)));
     }
 
     private static String runProbe() throws Exception {
@@ -530,19 +548,21 @@ final class SampleSetupParityTest {
         Path executable = output.resolve("box3d_sample_setup_probe");
         Files.createDirectories(output);
         List<String> command = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2",
-            "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
-            "-I" + root.resolve("vendor/box3d/include"),
-            "-I" + root.resolve("vendor/box3d/src")));
+                "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
+                "-I" + root.resolve("vendor/box3d/include"),
+                "-I" + root.resolve("vendor/box3d/src")));
         try (java.util.stream.Stream<Path> sources = Files.list(root.resolve("vendor/box3d/src"))) {
-            sources.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted().map(Path::toString).forEach(command::add);
+            sources.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted().map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_sample_setup_probe.c").toString());
         command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), text);
-        process = new ProcessBuilder(executable.toString()).directory(root.toFile()).redirectErrorStream(true).start();
+        process = new ProcessBuilder(executable.toString()).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), text);
         return text;

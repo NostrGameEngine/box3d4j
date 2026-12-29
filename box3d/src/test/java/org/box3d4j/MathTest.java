@@ -1,11 +1,56 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3AABB_Area;
+import static org.box3d4j.B3.b3AABB_Center;
+import static org.box3d4j.B3.b3AABB_Contains;
+import static org.box3d4j.B3.b3AABB_Extents;
+import static org.box3d4j.B3.b3AABB_Inflate;
+import static org.box3d4j.B3.b3AbsFloat;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3Atan2;
+import static org.box3d4j.B3.b3ComputeCosSin;
+import static org.box3d4j.B3.b3ComputeQuatBetweenUnitVectors;
+import static org.box3d4j.B3.b3InvMulQuat;
+import static org.box3d4j.B3.b3InvMulTransforms;
+import static org.box3d4j.B3.b3InvTransformPoint;
+import static org.box3d4j.B3.b3InvertMatrix;
+import static org.box3d4j.B3.b3IsDoublePrecision;
+import static org.box3d4j.B3.b3IsValidAABB;
+import static org.box3d4j.B3.b3IsValidFloat;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3MulMM;
+import static org.box3d4j.B3.b3MulMV;
+import static org.box3d4j.B3.b3MulMV2;
+import static org.box3d4j.B3.b3MulQuat;
+import static org.box3d4j.B3.b3MulTransforms;
+import static org.box3d4j.B3.b3Normalize;
+import static org.box3d4j.B3.b3NormalizeQuat;
+import static org.box3d4j.B3.b3OffsetPos;
+import static org.box3d4j.B3.b3PointToSegmentDistance;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3RayCastAABB;
+import static org.box3d4j.B3.b3SegmentDistance;
+import static org.box3d4j.B3.b3Solve2;
+import static org.box3d4j.B3.b3Solve3;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3SubPos;
+import static org.box3d4j.B3.b3ToPos;
+import static org.box3d4j.B3.b3TransformPoint;
+import static org.box3d4j.B3.b3UnwindAngle;
+import static org.box3d4j.B3.b3Vec3_axisX;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct Java translation of the stable, public portions of upstream test_math.c. */
+/**
+ * Direct Java translation of the stable, public portions of upstream test_math.c.
+ */
 final class MathTest {
     private static final float EPSILON = Math.ulp(1.0f);
     private static final float ATAN_TOL = 0.00004f;
@@ -44,7 +89,7 @@ final class MathTest {
         b3Vec3 axis = b3Normalize(new b3Vec3(-0.75f, 0.5f, 1.0f));
         b3Transform transform1 = new b3Transform(new b3Vec3(-2.0f, 3.0f, 0.0f), b3Quat_identity);
         b3Transform transform2 = new b3Transform(new b3Vec3(1.0f, 0.0f, 0.0f),
-            b3MakeQuatFromAxisAngle(axis, B3_PI));
+                b3MakeQuatFromAxisAngle(axis, B3_PI));
         b3Transform transform = b3MulTransforms(transform2, transform1);
         b3Vec3 nested = b3TransformPoint(transform2, b3TransformPoint(transform1, two));
         assertVec(nested, b3TransformPoint(transform, two), 12.0f * EPSILON);
@@ -68,7 +113,7 @@ final class MathTest {
     @Test
     void matrixInverseAndSolveMatchUpstreamTest() {
         b3Matrix3 m = new b3Matrix3(new b3Vec3(3.0f, 1.0f, -1.0f),
-            new b3Vec3(-1.0f, 3.0f, 1.0f), new b3Vec3(1.0f, -1.0f, 3.0f));
+                new b3Vec3(-1.0f, 3.0f, 1.0f), new b3Vec3(1.0f, -1.0f, 3.0f));
         b3Matrix3 inverse = b3InvertMatrix(m);
         b3Matrix3 identity = b3MulMM(m, inverse);
         assertVec(b3Vec3_axisX, identity.cx, EPSILON);
@@ -108,8 +153,8 @@ final class MathTest {
     @Test
     void segmentDistancesHandleRegularAndDegenerateInputs() {
         b3SegmentDistanceResult crossing = b3SegmentDistance(
-            new b3Vec3(-1.0f, 0.0f, 0.0f), new b3Vec3(1.0f, 0.0f, 0.0f),
-            new b3Vec3(0.0f, -1.0f, 0.0f), new b3Vec3(0.0f, 1.0f, 0.0f));
+                new b3Vec3(-1.0f, 0.0f, 0.0f), new b3Vec3(1.0f, 0.0f, 0.0f),
+                new b3Vec3(0.0f, -1.0f, 0.0f), new b3Vec3(0.0f, 1.0f, 0.0f));
         assertVec(b3Vec3_zero, crossing.point1, 0.0f);
         assertVec(b3Vec3_zero, crossing.point2, 0.0f);
         assertEquals(0.5f, crossing.fraction1);
@@ -117,14 +162,14 @@ final class MathTest {
 
         b3Vec3 point = new b3Vec3(3.0f, 2.0f, 0.0f);
         assertVec(new b3Vec3(2.0f, 0.0f, 0.0f),
-            b3PointToSegmentDistance(new b3Vec3(), new b3Vec3(2.0f, 0.0f, 0.0f), point), 0.0f);
+                b3PointToSegmentDistance(new b3Vec3(), new b3Vec3(2.0f, 0.0f, 0.0f), point), 0.0f);
     }
 
     @Test
     void aabbRayCastHandlesSlabsParallelRaysAndPoints() {
         b3AABB box = new b3AABB(new b3Vec3(-2, -1, -3), new b3Vec3(2, 1, 3));
-        float[] min = {-1};
-        float[] max = {-1};
+        float[] min = { -1 };
+        float[] max = { -1 };
         assertTrue(b3RayCastAABB(box, new b3Vec3(-5, 0, 0), new b3Vec3(5, 0, 0), min, max));
         assertEquals(0.3f, min[0], EPSILON);
         assertEquals(0.7f, max[0], EPSILON);

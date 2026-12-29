@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Summary scanned from a recording when an incremental player is opened. */
+/**
+ * Summary scanned from a recording when an incremental player is opened.
+ */
 public class b3RecPlayerInfo {
     public int frameCount;
     public int workerCount;

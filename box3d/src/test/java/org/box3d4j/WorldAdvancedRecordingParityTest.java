@@ -1,6 +1,28 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateRecording;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultExplosionDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyRecording;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3Recording_GetData;
+import static org.box3d4j.B3.b3SaveRecordingToFile;
+import static org.box3d4j.B3.b3ValidateReplay;
+import static org.box3d4j.B3.b3World_EnableSpeculative;
+import static org.box3d4j.B3.b3World_Explode;
+import static org.box3d4j.B3.b3World_RebuildStaticTree;
+import static org.box3d4j.B3.b3World_StartRecording;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3World_StopRecording;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -9,12 +31,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class WorldAdvancedRecordingParityTest {
-    @Test void explosionStaticTreeRebuildAndSpeculativeToggleMatchNativeAndReplayBothWays() throws Exception {
+    @Test
+    void explosionStaticTreeRebuildAndSpeculativeToggleMatchNativeAndReplayBothWays() throws Exception {
         Path root = new File(".").getCanonicalFile().toPath();
         Path output = root.resolve("build/parity");
         Path nativeFile = output.resolve("world-advanced-native.b3r");
@@ -27,8 +48,8 @@ final class WorldAdvancedRecordingParityTest {
         worldDef.gravity = new b3Vec3();
         b3WorldId world = b3CreateWorld(worldDef);
         Process process = new ProcessBuilder(executable.toString(), nativeFile.toString(),
-            Integer.toString(world.index1), Integer.toString(world.generation))
-            .directory(root.toFile()).redirectErrorStream(true).start();
+                Integer.toString(world.index1), Integer.toString(world.generation))
+                .directory(root.toFile()).redirectErrorStream(true).start();
         String generated = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), generated);
 
@@ -73,8 +94,9 @@ final class WorldAdvancedRecordingParityTest {
 
             assertTrue(b3SaveRecordingToFile(recording, javaFile.toString()));
             process = new ProcessBuilder(executable.toString(), "validate", javaFile.toString())
-                .directory(root.toFile()).redirectErrorStream(true).start();
-            String validation = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+                    .directory(root.toFile()).redirectErrorStream(true).start();
+            String validation = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8)
+                    .trim();
             assertEquals(0, process.waitFor(), validation);
             assertEquals("1", validation);
         } finally {
@@ -85,15 +107,16 @@ final class WorldAdvancedRecordingParityTest {
 
     private static void compile(Path root, Path executable) throws Exception {
         List<String> command = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2",
-            "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
-            "-I" + root.resolve("vendor/box3d/src")));
+                "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
+                "-I" + root.resolve("vendor/box3d/src")));
         try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {
-            paths.filter(path -> path.getFileName().toString().endsWith(".c")).sorted()
-                .map(Path::toString).forEach(command::add);
+            paths.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c")).sorted()
+                    .map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_world_advanced_recording_probe.c").toString());
         command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), text);
     }

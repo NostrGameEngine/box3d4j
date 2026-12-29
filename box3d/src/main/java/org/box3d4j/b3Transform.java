@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Rigid transform. Mirrors Box3D's {@code b3Transform}. */
+/**
+ * Rigid transform. Mirrors Box3D's {@code b3Transform}.
+ */
 public class b3Transform {
     public b3Vec3 p = new b3Vec3();
     public b3Quat q = new b3Quat();

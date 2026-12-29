@@ -1,6 +1,12 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3CollideHulls;
+import static org.box3d4j.B3.b3MakeFeatureId;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -11,9 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.zip.GZIPInputStream;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class CurrentHullManifoldTest {
     @Test
@@ -27,8 +31,12 @@ final class CurrentHullManifoldTest {
         ExecutorService workers = Executors.newFixedThreadPool(4);
         try {
             List<Future<?>> futures = new ArrayList<>();
-            for (int worker = 0; worker < 4; worker++) futures.add(workers.submit(() -> verify(fixture, true)));
-            for (Future<?> future : futures) future.get();
+            for (int worker = 0; worker < 4; worker++) {
+                futures.add(workers.submit(() -> verify(fixture, true)));
+            }
+            for (Future<?> future : futures) {
+                future.get();
+            }
         } finally {
             workers.shutdownNow();
         }
@@ -44,21 +52,31 @@ final class CurrentHullManifoldTest {
             hulls[i] = B3HullFormat.read(blob);
         }
         assertEquals(512, bytes.getInt());
-        int totalPoints = 0, cacheHits = 0;
+        int totalPoints = 0;
+        int cacheHits = 0;
         b3LocalManifold retained = null;
         int[] retainedBits = null;
         for (int sample = 0; sample < 512; sample++) {
-            int a = bytes.getInt(), b = bytes.getInt();
+            int a = bytes.getInt();
+            int b = bytes.getInt();
             b3SATCache cache = new b3SATCache();
             cache.type = bytes.getInt();
             for (int pass = 0; pass < 4; pass++) {
-                b3Transform transform = new b3Transform(vector(bytes), new b3Quat(vector(bytes), bytes.getFloat()));
+                b3Transform transform = new b3Transform(vector(bytes),
+                        new b3Quat(vector(bytes), bytes.getFloat()));
                 b3LocalManifold manifold = new b3LocalManifold(4);
-                if (direct) B3ConvexManifold.collideCurrentHulls(manifold, 4, hulls[a], hulls[b], transform, cache);
-                else b3CollideHulls(manifold, 4, hulls[a], hulls[b], transform, cache);
-                if (retained != null) assertArrayEquals(retainedBits, bits(retained), "a later query changed a retained result");
+                if (direct) {
+                    B3ConvexManifold.collideCurrentHulls(manifold, 4, hulls[a], hulls[b], transform, cache);
+                } else {
+                    b3CollideHulls(manifold, 4, hulls[a], hulls[b], transform, cache);
+                }
+                if (retained != null) {
+                    assertArrayEquals(retainedBits, bits(retained),
+                            "a later query changed a retained result");
+                }
                 assertVector(bytes, manifold.normal, sample, pass, "normal");
-                assertEquals(bytes.getInt(), manifold.pointCount, "point count, sample=" + sample + " pass=" + pass);
+                assertEquals(bytes.getInt(), manifold.pointCount,
+                        "point count, sample=" + sample + " pass=" + pass);
                 totalPoints += manifold.pointCount;
                 for (int point = 0; point < manifold.pointCount; point++) {
                     b3LocalManifoldPoint actual = manifold.points[point];
@@ -105,13 +123,17 @@ final class CurrentHullManifoldTest {
     }
 
     private static void assertFloat(ByteBuffer bytes, float actual, int sample, int pass, String field) {
-        int expected = bytes.getInt(), value = Float.floatToRawIntBits(actual);
-        if (expected != value) fail("sample=" + sample + " pass=" + pass + " field=" + field
-            + " expected=" + Integer.toHexString(expected) + " actual=" + Integer.toHexString(value));
+        int expected = bytes.getInt();
+        int value = Float.floatToRawIntBits(actual);
+        if (expected != value) {
+            fail("sample=" + sample + " pass=" + pass + " field=" + field
+                    + " expected=" + Integer.toHexString(expected) + " actual=" + Integer.toHexString(value));
+        }
     }
 
     private static byte[] fixture() throws Exception {
-        try (InputStream input = CurrentHullManifoldTest.class.getResourceAsStream("hull-manifold-f36d061.bin.gz")) {
+        try (InputStream input = CurrentHullManifoldTest.class
+                .getResourceAsStream("hull-manifold-f36d061.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 return gzip.readAllBytes();

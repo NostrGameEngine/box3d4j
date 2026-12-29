@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Motor joint creation parameters. Initialize with {@link B3#b3DefaultMotorJointDef()}. */
+/**
+ * Motor joint creation parameters. Initialize with {@link B3#b3DefaultMotorJointDef()}.
+ */
 public class b3MotorJointDef {
     public b3JointDef base = new b3JointDef();
     public b3Vec3 linearVelocity = new b3Vec3();

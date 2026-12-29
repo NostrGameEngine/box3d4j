@@ -1,14 +1,50 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateGrid;
+import static org.box3d4j.B3.b3CreateHeightFieldShape;
+import static org.box3d4j.B3.b3CreateWave;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultQueryFilter;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3DestroyHeightField;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3OffsetPos;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3World_CastRayClosest;
+import static org.box3d4j.B3.b3World_CastShape;
+import static org.box3d4j.B3.b3_colorGray;
+import static org.box3d4j.B3.b3_colorGreen;
+import static org.box3d4j.B3.b3_colorGreenYellow;
+import static org.box3d4j.B3.b3_colorOrange;
+import static org.box3d4j.B3.b3_colorPurple;
+import static org.box3d4j.B3.b3_colorRed;
+import static org.box3d4j.B3.b3_colorYellow;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HeightFieldData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3RayResult;
+import org.box3d4j.b3ShapeId;
+import org.box3d4j.b3ShapeProxy;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-import static org.box3d4j.B3.*;
-
-/** Direct live port of Mesh / Height Field from {@code sample_mesh.cpp}. */
+/**
+ * Direct live port of Mesh / Height Field from {@code sample_mesh.cpp}.
+ */
 public final class HeightField {
-    private HeightField() { }
+    private HeightField() {
+    }
 
     public static SampleScene createScene() {
         return createScene(null);
@@ -16,37 +52,40 @@ public final class HeightField {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(world);
 
         List<SampleControl> controls = List.of(
-            SampleControl.decimal("columns", "Columns", () -> (float) state.columnCount,
-                value -> state.setColumnCount(Math.round(value)), 1.0f, 500.0f, 1.0f),
-            SampleControl.decimal("rows", "Rows", () -> (float) state.rowCount,
-                value -> state.setRowCount(Math.round(value)), 1.0f, 500.0f, 1.0f),
-            SampleControl.decimal("amplitude", "Amplitude", () -> state.amplitude,
-                state::setAmplitude, 0.0f, 2.0f, 0.1f, 1),
-            SampleControl.toggle("holes", "Holes", () -> state.holes, state::setHoles),
-            SampleControl.decimal("ray-x", "Ray X", () -> state.rayOrigin.x,
-                value -> state.rayOrigin.x = value, -1000.0f, 1000.0f, 0.5f, 2),
-            SampleControl.decimal("ray-z", "Ray Z", () -> state.rayOrigin.z,
-                value -> state.rayOrigin.z = value, -1000.0f, 1000.0f, 0.5f, 2),
-            SampleControl.decimal("delta-x", "Delta X", () -> state.rayTranslation.x,
-                value -> state.rayTranslation.x = value, -2000.0f, 2000.0f, 1.0f, 2),
-            SampleControl.decimal("delta-z", "Delta Z", () -> state.rayTranslation.z,
-                value -> state.rayTranslation.z = value, -2000.0f, 2000.0f, 1.0f, 2),
-            SampleControl.decimal("radius", "Radius", () -> state.radius,
-                value -> state.radius = value, 0.0f, 1.0f, 0.1f, 1)
-        );
+                SampleControl.decimal("columns", "Columns", () -> (float) state.columnCount,
+                        (Float value) -> state.setColumnCount(Math.round(value)), 1.0f, 500.0f, 1.0f),
+                SampleControl.decimal("rows", "Rows", () -> (float) state.rowCount,
+                        (Float value) -> state.setRowCount(Math.round(value)), 1.0f, 500.0f, 1.0f),
+                SampleControl.decimal("amplitude", "Amplitude", () -> state.amplitude,
+                        state::setAmplitude, 0.0f, 2.0f, 0.1f, 1),
+                SampleControl.toggle("holes", "Holes", () -> state.holes, state::setHoles),
+                SampleControl.decimal("ray-x", "Ray X", () -> state.rayOrigin.x,
+                        (Float value) -> state.rayOrigin.x = value, -1000.0f, 1000.0f, 0.5f, 2),
+                SampleControl.decimal("ray-z", "Ray Z", () -> state.rayOrigin.z,
+                        (Float value) -> state.rayOrigin.z = value, -1000.0f, 1000.0f, 0.5f, 2),
+                SampleControl.decimal("delta-x", "Delta X", () -> state.rayTranslation.x,
+                        (Float value) -> state.rayTranslation.x = value, -2000.0f, 2000.0f, 1.0f, 2),
+                SampleControl.decimal("delta-z", "Delta Z", () -> state.rayTranslation.z,
+                        (Float value) -> state.rayTranslation.z = value, -2000.0f, 2000.0f, 1.0f, 2),
+                SampleControl.decimal("radius", "Radius", () -> state.radius,
+                        (Float value) -> state.radius = value, 0.0f, 1.0f, 0.1f, 1));
 
         return new SampleScene("height-field", world, state.focusBody, null,
-            timeStep -> state.query(), controls, true, state::close, state::draw);
+                (float timeStep) -> state.query(), controls, true, state::close, state::draw);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -92,17 +131,21 @@ public final class HeightField {
         }
 
         void rebuild() {
-            if (b3Body_IsValid(focusBody)) b3DestroyBody(focusBody);
-            if (heightField != null) b3DestroyHeightField(heightField);
+            if (b3Body_IsValid(focusBody)) {
+                b3DestroyBody(focusBody);
+            }
+            if (heightField != null) {
+                b3DestroyHeightField(heightField);
+            }
             scale = new b3Vec3(2.0f, 2.0f * amplitude, 2.0f);
             heightField = amplitude == 0.0f
-                ? b3CreateGrid(rowCount, columnCount, scale, holes)
-                : b3CreateWave(rowCount, columnCount, scale, 0.1f, 0.03333f, holes);
+                    ? b3CreateGrid(rowCount, columnCount, scale, holes)
+                    : b3CreateWave(rowCount, columnCount, scale, 0.1f, 0.03333f, holes);
 
             b3BodyDef bodyDef = b3DefaultBodyDef();
             bodyDef.position = new b3Pos(
-                -0.5f * heightField.scale.x * (columnCount - 1), 0.0f,
-                -0.5f * heightField.scale.z * (rowCount - 1));
+                    -0.5f * heightField.scale.x * (columnCount - 1), 0.0f,
+                    -0.5f * heightField.scale.z * (rowCount - 1));
             copyId(focusBody, b3CreateBody(world, bodyDef));
             b3CreateHeightFieldShape(focusBody, b3DefaultShapeDef(), heightField);
             query();
@@ -111,29 +154,29 @@ public final class HeightField {
         void query() {
             if (radius == 0.0f) {
                 rayResult = b3World_CastRayClosest(world, new b3Pos(rayOrigin),
-                    rayTranslation, b3DefaultQueryFilter());
+                        rayTranslation, b3DefaultQueryFilter());
                 shapeResult = new CastResult();
                 return;
             }
 
             CastResult closest = new CastResult();
-            b3ShapeProxy proxy = new b3ShapeProxy(new b3Vec3[]{rayOrigin.copy()}, 1, radius);
+            b3ShapeProxy proxy = new b3ShapeProxy(new b3Vec3[] { rayOrigin.copy() }, 1, radius);
             b3World_CastShape(world, new b3Pos(), proxy, rayTranslation,
-                b3DefaultQueryFilter(), (shapeId, point, normal, fraction, materialId,
-                                         triangleIndex, childIndex, context) -> {
-                    closest.point = point.copy();
-                    closest.normal = normal.copy();
-                    closest.fraction = fraction;
-                    closest.hit = true;
-                    return fraction;
-                }, null);
+                    b3DefaultQueryFilter(), (b3ShapeId shapeId, b3Pos point, b3Vec3 normal, float fraction,
+                            long materialId, int triangleIndex, int childIndex, Object context) -> {
+                        closest.point = point.copy();
+                        closest.normal = normal.copy();
+                        closest.fraction = fraction;
+                        closest.hit = true;
+                        return fraction;
+                    }, null);
             shapeResult = closest;
             rayResult = new b3RayResult();
         }
 
         void draw(SampleOverlay.Sink sink) {
             SampleOverlaySupport.drawAxes(sink,
-                new b3WorldTransform(new b3Pos(0.0f, 0.1f, 0.0f), b3Quat_identity), 0.5f);
+                    new b3WorldTransform(new b3Pos(0.0f, 0.1f, 0.0f), b3Quat_identity), 0.5f);
             b3Pos origin = new b3Pos(rayOrigin);
             b3Pos end = b3OffsetPos(origin, rayTranslation);
             if (radius == 0.0f) {
@@ -142,7 +185,7 @@ public final class HeightField {
                 sink.line(origin, end, b3_colorGray);
                 if (rayResult.hit) {
                     sink.line(rayResult.point, b3OffsetPos(rayResult.point,
-                        b3MulSV(0.5f, rayResult.normal)), b3_colorGray);
+                            b3MulSV(0.5f, rayResult.normal)), b3_colorGray);
                     sink.point(rayResult.point, 10.0f, b3_colorOrange);
                 }
                 return;
@@ -152,12 +195,12 @@ public final class HeightField {
             sink.point(end, 2.0f, b3_colorRed);
             sink.line(origin, end, b3_colorYellow);
             b3Pos spherePosition = b3OffsetPos(origin,
-                b3MulSV(shapeResult.fraction, rayTranslation));
+                    b3MulSV(shapeResult.fraction, rayTranslation));
             sink.sphere(new b3WorldTransform(spherePosition, b3Quat_identity),
-                new b3Sphere(new b3Vec3(), radius), b3_colorOrange);
+                    new b3Sphere(new b3Vec3(), radius), b3_colorOrange);
             if (shapeResult.hit) {
                 sink.line(shapeResult.point, b3OffsetPos(shapeResult.point,
-                    b3MulSV(0.5f, shapeResult.normal)), b3_colorGreen);
+                        b3MulSV(0.5f, shapeResult.normal)), b3_colorGreen);
                 sink.point(shapeResult.point, 6.0f, b3_colorPurple);
             }
         }

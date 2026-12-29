@@ -1,12 +1,39 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateGridMesh;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSurfaceMaterial;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Shape_SetMesh;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3ShapeId;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3SurfaceMaterial;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct live/headless port of Mesh / Reflection, including all twenty humans. */
+/**
+ * Direct live/headless port of Mesh / Reflection, including all twenty humans.
+ */
 public final class MeshReflection {
     private MeshReflection() {
     }
@@ -17,33 +44,36 @@ public final class MeshReflection {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(world);
         List<SampleControl> controls = List.of(
-            signControl("sign-x", "Scale X", () -> state.scale.x,
-                value -> state.setScale(value, state.scale.y, state.scale.z)),
-            signControl("sign-y", "Scale Y", () -> state.scale.y,
-                value -> state.setScale(state.scale.x, value, state.scale.z)),
-            signControl("sign-z", "Scale Z", () -> state.scale.z,
-                value -> state.setScale(state.scale.x, state.scale.y, value))
-        );
+                signControl("sign-x", "Scale X", () -> state.scale.x,
+                        (Float value) -> state.setScale(value, state.scale.y, state.scale.z)),
+                signControl("sign-y", "Scale Y", () -> state.scale.y,
+                        (Float value) -> state.setScale(state.scale.x, value, state.scale.z)),
+                signControl("sign-z", "Scale Z", () -> state.scale.z,
+                        (Float value) -> state.setScale(state.scale.x, state.scale.y, value)));
         return new SampleScene("mesh-reflection", world, state.focusBody, null,
-            null, controls, true, state::close);
+                null, controls, true, state::close);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static SampleControl signControl(String id, String label,
-                                             java.util.function.Supplier<Float> value,
-                                             java.util.function.Consumer<Float> setter) {
-        return SampleControl.choice(id, label, new String[]{"Negative", "Positive"},
-            () -> value.get() < 0.0f ? 0 : 1, choice -> setter.accept(choice == 0 ? -1.0f : 1.0f));
+            java.util.function.Supplier<Float> value,
+            java.util.function.Consumer<Float> setter) {
+        return SampleControl.choice(id, label, new String[] { "Negative", "Positive" },
+                () -> value.get() < 0.0f ? 0 : 1, (int choice) -> setter.accept(choice == 0 ? -1.0f : 1.0f));
     }
 
     static final class State {
@@ -65,7 +95,7 @@ public final class MeshReflection {
             b3CreateMeshShape(gridBody, shapeDef, gridMesh, b3Vec3_one);
 
             buildingMesh = ObjMeshLoader.createMeshData("data/meshes/building.obj",
-                1.0f, false, false, true, true);
+                    1.0f, false, false, true, true);
             b3ShapeDef meshShapeDef = b3DefaultShapeDef();
             b3SurfaceMaterial material0 = b3DefaultSurfaceMaterial();
             material0.friction = 0.6f;
@@ -77,7 +107,7 @@ public final class MeshReflection {
             material2.friction = 0.2f;
             material2.restitution = 0.2f;
             material2.userMaterialId = 2;
-            meshShapeDef.materials = new b3SurfaceMaterial[]{material0, material1, material2};
+            meshShapeDef.materials = new b3SurfaceMaterial[] { material0, material1, material2 };
             meshShapeDef.materialCount = 3;
 
             bodyDef.position = new b3Pos(-10.0f, 0.0f, 0.0f);
@@ -86,7 +116,7 @@ public final class MeshReflection {
             bodyDef.position = new b3Pos(10.0f, 0.0f, 0.0f);
             b3BodyId reflectedBody = b3CreateBody(world, bodyDef);
             reflectedShape = b3CreateMeshShape(reflectedBody, meshShapeDef,
-                buildingMesh, scale);
+                    buildingMesh, scale);
 
             bodyDef.type = b3_dynamicBody;
             bodyDef.position = new b3Pos(6.0f, 15.0f, 0.0f);
@@ -101,19 +131,19 @@ public final class MeshReflection {
             shapeDef.baseMaterial.rollingResistance = 0.2f;
             shapeDef.baseMaterial.userMaterialId = 11;
             b3CreateCapsuleShape(capsuleBody, shapeDef, new b3Capsule(
-                new b3Vec3(-0.5f, 0.5f, 0.0f),
-                new b3Vec3(0.5f, 0.0f, 0.0f), 0.25f));
+                    new b3Vec3(-0.5f, 0.5f, 0.0f),
+                    new b3Vec3(0.5f, 0.0f, 0.0f), 0.25f));
 
             bodyDef.position = new b3Pos(12.0f, 15.0f, 0.0f);
             b3BodyId hullBody = b3CreateBody(world, bodyDef);
             shapeDef.baseMaterial.userMaterialId = 555;
             b3CreateHullShape(hullBody, shapeDef,
-                b3MakeBoxHull(0.25f, 0.5f, 0.75f).base);
+                    b3MakeBoxHull(0.25f, 0.5f, 0.75f).base);
 
             for (int i = 0; i < humans.length; ++i) {
                 humans[i] = new Human();
                 humans[i].create(world, new b3Pos(-14.0f + 1.5f * i, 8.0f, 0.0f),
-                    5.0f, 1.0f, 0.7f, i, null, false);
+                        5.0f, 1.0f, 0.7f, i, null, false);
             }
         }
 
@@ -123,7 +153,9 @@ public final class MeshReflection {
         }
 
         void close() {
-            for (Human human : humans) human.destroy();
+            for (Human human : humans) {
+                human.destroy();
+            }
             b3DestroyMesh(gridMesh);
             b3DestroyMesh(buildingMesh);
         }

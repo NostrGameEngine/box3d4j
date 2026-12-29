@@ -1,9 +1,23 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_SetTransform;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class ContactRecyclingDiagnosticsTest {
     @Test
@@ -29,7 +43,7 @@ final class ContactRecyclingDiagnosticsTest {
                     bodyDefinition = b3DefaultBodyDef();
                     bodyDefinition.type = b3_dynamicBody;
                     bodyDefinition.position = new b3Pos(2.5f * (x - .5f * (grid - 1)), 0.5f,
-                        2.5f * (z - .5f * (grid - 1)));
+                            2.5f * (z - .5f * (grid - 1)));
                     b3BodyId body = b3CreateBody(world, bodyDefinition);
                     bodies[z * grid + x] = body;
                     b3CreateHullShape(body, b3DefaultShapeDef(), b3MakeBoxHull(0.5f, 0.5f, 0.5f).base);

@@ -1,7 +1,7 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -9,13 +9,26 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.box3d4j.samples.BenchmarkChains;
+import org.box3d4j.samples.BenchmarkConvexPile;
+import org.box3d4j.samples.BenchmarkDestruction;
+import org.box3d4j.samples.BenchmarkFallingTrees;
+import org.box3d4j.samples.BenchmarkJointGrid;
+import org.box3d4j.samples.BenchmarkJunkyard;
+import org.box3d4j.samples.BenchmarkLargePyramid;
+import org.box3d4j.samples.BenchmarkLargeWorld;
+import org.box3d4j.samples.BenchmarkRain;
+import org.box3d4j.samples.BenchmarkSensor;
+import org.box3d4j.samples.BenchmarkWasher;
+import org.box3d4j.samples.SampleScene;
+import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.b3World_GetCounters;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-/** Pinned native release-constant oracle for the Benchmark sample fixtures. */
+/**
+ * Pinned native release-constant oracle for the Benchmark sample fixtures.
+ */
 final class BenchmarkSampleSetupParityTest {
-    @Test void benchmarkTopologiesMatchThePinnedNativeReleaseConfiguration() throws Exception {
+    @Test
+    void benchmarkTopologiesMatchThePinnedNativeReleaseConfiguration() throws Exception {
         List<String> lines = new ArrayList<>();
         try (SampleScene scene = BenchmarkLargePyramid.createScene()) {
             add(lines, "benchmark-large-pyramid", scene);
@@ -50,15 +63,15 @@ final class BenchmarkSampleSetupParityTest {
             add(lines, "benchmark-convex-pile", scene);
         }
         lines.add("benchmark-large-world "
-            + BenchmarkLargeWorld.GRID_COUNT * BenchmarkLargeWorld.GRID_COUNT + " "
-            + BenchmarkLargeWorld.GRID_COUNT * BenchmarkLargeWorld.GRID_COUNT + " 0");
+                + BenchmarkLargeWorld.GRID_COUNT * BenchmarkLargeWorld.GRID_COUNT + " "
+                + BenchmarkLargeWorld.GRID_COUNT * BenchmarkLargeWorld.GRID_COUNT + " 0");
         assertEquals(runProbe(), String.join("\n", lines));
     }
 
     private static void add(List<String> lines, String name, SampleScene scene) {
         b3Counters counters = b3World_GetCounters(scene.worldId());
         lines.add(name + " " + counters.bodyCount + " " + counters.shapeCount
-            + " " + counters.jointCount);
+                + " " + counters.jointCount);
     }
 
     private static String runProbe() throws Exception {
@@ -67,19 +80,19 @@ final class BenchmarkSampleSetupParityTest {
         Path executable = output.resolve("box3d_benchmark_sample_probe");
         Files.createDirectories(output);
         List<String> command = List.of("clang", "-std=c17", "-O2",
-            "-I" + root.resolve("vendor/box3d/include"),
-            "-I" + root.resolve("vendor/box3d/shared"),
-            root.resolve("tools/parity/box3d_benchmark_sample_probe.c").toString(),
-            "-o", executable.toString());
+                "-I" + root.resolve("vendor/box3d/include"),
+                "-I" + root.resolve("vendor/box3d/shared"),
+                root.resolve("tools/parity/box3d_benchmark_sample_probe.c").toString(),
+                "-o", executable.toString());
         Process compile = new ProcessBuilder(command).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         String text = new String(compile.getInputStream().readAllBytes(),
-            StandardCharsets.UTF_8);
+                StandardCharsets.UTF_8);
         assertEquals(0, compile.waitFor(), text);
         Process run = new ProcessBuilder(executable.toString()).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         text = new String(run.getInputStream().readAllBytes(),
-            StandardCharsets.UTF_8).trim();
+                StandardCharsets.UTF_8).trim();
         assertEquals(0, run.waitFor(), text);
         return text;
     }

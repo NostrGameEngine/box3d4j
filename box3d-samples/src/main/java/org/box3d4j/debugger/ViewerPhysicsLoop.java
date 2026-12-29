@@ -20,7 +20,7 @@ final class ViewerPhysicsLoop implements AutoCloseable {
     private boolean closed;
 
     ViewerPhysicsLoop() {
-        ThreadFactory factory = runnable -> {
+        ThreadFactory factory = (Runnable runnable) -> {
             Thread thread = new Thread(runnable, "box3d4j_viewer_physics");
             thread.setDaemon(true);
             return thread;
@@ -29,8 +29,12 @@ final class ViewerPhysicsLoop implements AutoCloseable {
     }
 
     void submit(Callable<BatchResult> batch) {
-        if (closed) throw new IllegalStateException("viewer physics loop is closed");
-        if (inFlight != null) throw new IllegalStateException("physics batch already in flight");
+        if (closed) {
+            throw new IllegalStateException("viewer physics loop is closed");
+        }
+        if (inFlight != null) {
+            throw new IllegalStateException("physics batch already in flight");
+        }
         inFlight = executor.submit(batch);
     }
 
@@ -38,30 +42,42 @@ final class ViewerPhysicsLoop implements AutoCloseable {
         return inFlight != null;
     }
 
-    /** Returns immediately, including while the current physics batch is still running. */
+    /**
+     * Returns immediately, including while the current physics batch is still running.
+     */
     BatchResult poll() {
         Future<BatchResult> current = inFlight;
-        if (current == null || !current.isDone()) return null;
+        if (current == null || !current.isDone()) {
+            return null;
+        }
         inFlight = null;
         return completed(current);
     }
 
-    /** Lifecycle-only barrier. Never called by the steady-state jME update loop. */
+    /**
+     * Lifecycle-only barrier. Never called by the steady-state jME update loop.
+     */
     BatchResult awaitIdle() {
         Future<BatchResult> current = inFlight;
-        if (current == null) return null;
+        if (current == null) {
+            return null;
+        }
         inFlight = null;
         return completed(current);
     }
 
     @Override
     public void close() {
-        if (closed) return;
+        if (closed) {
+            return;
+        }
         closed = true;
         awaitIdle();
         executor.shutdown();
         try {
-            if (!executor.awaitTermination(5, TimeUnit.SECONDS)) executor.shutdownNow();
+            if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                executor.shutdownNow();
+            }
         } catch (InterruptedException exception) {
             executor.shutdownNow();
             Thread.currentThread().interrupt();
@@ -76,8 +92,12 @@ final class ViewerPhysicsLoop implements AutoCloseable {
             throw new IllegalStateException("interrupted while joining viewer physics", exception);
         } catch (ExecutionException exception) {
             Throwable cause = exception.getCause();
-            if (cause instanceof RuntimeException) throw (RuntimeException)cause;
-            if (cause instanceof Error) throw (Error)cause;
+            if (cause instanceof RuntimeException) {
+                throw (RuntimeException) cause;
+            }
+            if (cause instanceof Error) {
+                throw (Error) cause;
+            }
             throw new IllegalStateException("viewer physics batch failed", cause);
         }
     }
@@ -90,7 +110,7 @@ final class ViewerPhysicsLoop implements AutoCloseable {
         final boolean hadCommands;
 
         BatchResult(int requestedSteps, int advancedSteps, boolean playback, boolean atEnd,
-                    boolean hadCommands) {
+                boolean hadCommands) {
             this.requestedSteps = requestedSteps;
             this.advancedSteps = advancedSteps;
             this.playback = playback;

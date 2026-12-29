@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** World-space rigid transform. Mirrors {@code b3WorldTransform}. */
+/**
+ * World-space rigid transform. Mirrors {@code b3WorldTransform}.
+ */
 public class b3WorldTransform {
     public b3Pos p = new b3Pos();
     public b3Quat q = new b3Quat();

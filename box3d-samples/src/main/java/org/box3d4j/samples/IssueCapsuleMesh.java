@@ -1,10 +1,32 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3_colorMagenta;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct port of Issues / Capsule Mesh. */
+/**
+ * Direct port of Issues / Capsule Mesh.
+ */
 public final class IssueCapsuleMesh {
     private IssueCapsuleMesh() {
     }
@@ -15,15 +37,17 @@ public final class IssueCapsuleMesh {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
 
         b3BodyId ground = b3CreateBody(world, b3DefaultBodyDef());
         b3CreateHullShape(ground, b3DefaultShapeDef(),
-            b3MakeBoxHull(50.0f, 0.1f, 50.0f).base);
+                b3MakeBoxHull(50.0f, 0.1f, 50.0f).base);
 
         b3MeshData building = ObjMeshLoader.createMeshData(
-            "data/meshes/building.obj", 1.0f, false, false, true, true);
+                "data/meshes/building.obj", 1.0f, false, false, true, true);
         b3BodyDef bodyDef = b3DefaultBodyDef();
         bodyDef.position = new b3Pos(0.0f, 0.1f, 0.0f);
         b3BodyId buildingBody = b3CreateBody(world, bodyDef);
@@ -42,15 +66,17 @@ public final class IssueCapsuleMesh {
         shapeDef.baseMaterial.friction = 0.3f;
         shapeDef.baseMaterial.customColor = b3_colorMagenta;
         b3CreateCapsuleShape(capsuleBody, shapeDef, new b3Capsule(
-            new b3Vec3(0.0f, -0.5f, 0.0f),
-            new b3Vec3(0.0f, 0.5f, 0.0f), 0.3f));
+                new b3Vec3(0.0f, -0.5f, 0.0f),
+                new b3Vec3(0.0f, 0.5f, 0.0f), 0.3f));
         return new SampleScene("issue-capsule-mesh", world, capsuleBody, null,
-            null, java.util.List.of(), true, () -> b3DestroyMesh(building));
+                null, java.util.List.of(), true, () -> b3DestroyMesh(building));
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

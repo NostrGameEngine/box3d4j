@@ -1,15 +1,20 @@
 package org.box3d4j.debugger;
 
-import org.box3d4j.b3WorldId;
-import org.junit.jupiter.api.Test;
-
-import static org.box3d4j.B3.*;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3World_IsValid;
+import static org.box3d4j.B3.b3World_Step;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.box3d4j.b3WorldId;
+import org.junit.jupiter.api.Test;
+
 final class RecordingPlaybackControllerTest {
-    @Test void captureCanBeSteppedSoughtAndClosedWithoutDestroyingTheLiveWorld() {
+    @Test
+    void captureCanBeSteppedSoughtAndClosedWithoutDestroyingTheLiveWorld() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         RecordingPlaybackController controller = new RecordingPlaybackController();
         try {

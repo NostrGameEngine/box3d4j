@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Closest hit returned by a body-local ray or shape cast. */
+/**
+ * Closest hit returned by a body-local ray or shape cast.
+ */
 public class b3BodyCastResult {
     public b3ShapeId shapeId = new b3ShapeId();
     public b3Pos point = new b3Pos();

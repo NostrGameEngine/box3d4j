@@ -1,14 +1,39 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Body_SetTargetTransform;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCylinder;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateRock;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeOffsetBoxHull;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_kinematicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-import static org.box3d4j.B3.*;
-
-/** Direct release-size port of Benchmark / Junkyard. */
+/**
+ * Direct release-size port of Benchmark / Junkyard.
+ */
 public final class BenchmarkJunkyard {
-    private BenchmarkJunkyard() { }
+    private BenchmarkJunkyard() {
+    }
 
     public static SampleScene createScene() {
         return createScene(null);
@@ -16,17 +41,21 @@ public final class BenchmarkJunkyard {
 
     public static SampleScene createScene(WorldDebugHooks hooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (hooks != null) hooks.applyTo(worldDef);
+        if (hooks != null) {
+            hooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(world);
         state.create();
         return new SampleScene("benchmark-junkyard", world, state.pusher,
-            state::beforeStep, null, List.of());
+                state::beforeStep, null, List.of());
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -47,15 +76,15 @@ public final class BenchmarkJunkyard {
             b3BodyId ground = b3CreateBody(world, bodyDef);
             b3ShapeDef shapeDef = b3DefaultShapeDef();
             b3CreateHullShape(ground, shapeDef,
-                b3MakeBoxHull(120.0f, 1.0f, 120.0f).base);
+                    b3MakeBoxHull(120.0f, 1.0f, 120.0f).base);
             b3CreateHullShape(ground, shapeDef, b3MakeOffsetBoxHull(
-                1.0f, 8.0f, 50.0f, new b3Vec3(-50.0f, 8.0f, 0.0f)).base);
+                    1.0f, 8.0f, 50.0f, new b3Vec3(-50.0f, 8.0f, 0.0f)).base);
             b3CreateHullShape(ground, shapeDef, b3MakeOffsetBoxHull(
-                1.0f, 8.0f, 50.0f, new b3Vec3(50.0f, 8.0f, 0.0f)).base);
+                    1.0f, 8.0f, 50.0f, new b3Vec3(50.0f, 8.0f, 0.0f)).base);
             b3CreateHullShape(ground, shapeDef, b3MakeOffsetBoxHull(
-                50.0f, 8.0f, 1.0f, new b3Vec3(0.0f, 8.0f, -50.0f)).base);
+                    50.0f, 8.0f, 1.0f, new b3Vec3(0.0f, 8.0f, -50.0f)).base);
             b3CreateHullShape(ground, shapeDef, b3MakeOffsetBoxHull(
-                50.0f, 8.0f, 1.0f, new b3Vec3(0.0f, 8.0f, 50.0f)).base);
+                    50.0f, 8.0f, 1.0f, new b3Vec3(0.0f, 8.0f, 50.0f)).base);
 
             b3HullData rock = b3CreateRock(1.5f);
             bodyDef = b3DefaultBodyDef();
@@ -65,7 +94,7 @@ public final class BenchmarkJunkyard {
                 for (int x = 0; x <= 20; ++x) {
                     for (int z = 0; z <= 20; ++z) {
                         bodyDef.position = new b3Pos(-40.0f + 4.0f * x,
-                            4.0f * y + 25.0f, -40.0f + 4.0f * z);
+                                4.0f * y + 25.0f, -40.0f + 4.0f * z);
                         b3BodyId body = b3CreateBody(world, bodyDef);
                         b3CreateHullShape(body, shapeDef, rock);
                     }
@@ -85,10 +114,10 @@ public final class BenchmarkJunkyard {
         void beforeStep(float timeStep) {
             degrees += -6.0f * timeStep;
             float radians = degrees * B3_PI / 180.0f;
-            b3Pos target = new b3Pos(radius * (float)StrictMath.cos(radians),
-                0.0f, radius * (float)StrictMath.sin(radians));
+            b3Pos target = new b3Pos(radius * (float) StrictMath.cos(radians),
+                    0.0f, radius * (float) StrictMath.sin(radians));
             b3Body_SetTargetTransform(pusher,
-                new b3WorldTransform(target, b3Quat_identity), timeStep, false);
+                    new b3WorldTransform(target, b3Quat_identity), timeStep, false);
         }
 
         private static void copy(b3BodyId target, b3BodyId source) {

@@ -1,15 +1,68 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3Body_ApplyLinearImpulseToCenter;
+import static org.box3d4j.B3.b3Body_GetInverseMass;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetLocalCenter;
+import static org.box3d4j.B3.b3Body_GetLocalCenterOfMass;
+import static org.box3d4j.B3.b3Body_GetLocalRotationalInertia;
+import static org.box3d4j.B3.b3Body_GetMass;
+import static org.box3d4j.B3.b3Body_GetName;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetShapes;
+import static org.box3d4j.B3.b3Body_GetWorldCenter;
+import static org.box3d4j.B3.b3Body_GetWorldCenterOfMass;
+import static org.box3d4j.B3.b3Body_GetWorldInverseRotationalInertia;
+import static org.box3d4j.B3.b3Body_SetAngularVelocity;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3Body_SetMassData;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateRecording;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyRecording;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3RecPlayer_Create;
+import static org.box3d4j.B3.b3RecPlayer_Destroy;
+import static org.box3d4j.B3.b3RecPlayer_GetBodyId;
+import static org.box3d4j.B3.b3RecPlayer_GetFrame;
+import static org.box3d4j.B3.b3RecPlayer_HasDiverged;
+import static org.box3d4j.B3.b3RecPlayer_IsAtEnd;
+import static org.box3d4j.B3.b3RecPlayer_IsAtPreStep;
+import static org.box3d4j.B3.b3RecPlayer_StepFrame;
+import static org.box3d4j.B3.b3RecPlayer_SubStepFrame;
+import static org.box3d4j.B3.b3Recording_GetData;
+import static org.box3d4j.B3.b3RotateVector;
+import static org.box3d4j.B3.b3Shape_GetName;
+import static org.box3d4j.B3.b3Shape_SetName;
+import static org.box3d4j.B3.b3ValidateReplay;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3World_StartRecording;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3World_StopRecording;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Focused executable ports for API additions on upstream main after v0.1.0. */
+/**
+ * Focused executable ports for API additions on upstream main after v0.1.0.
+ */
 final class CurrentUpstreamDeltaTest {
     private static b3Matrix3 diagonalInertia() {
         return new b3Matrix3(new b3Vec3(2.0f, 0.0f, 0.0f),
-            new b3Vec3(0.0f, 4.0f, 0.0f), new b3Vec3(0.0f, 0.0f, 8.0f));
+                new b3Vec3(0.0f, 4.0f, 0.0f), new b3Vec3(0.0f, 0.0f, 8.0f));
     }
 
     @Test
@@ -29,20 +82,20 @@ final class CurrentUpstreamDeltaTest {
             shapeDef.name = "shape_from_definition";
             shapeDef.enableSpeculativeContact = false;
             b3ShapeId shape = b3CreateSphereShape(body, shapeDef,
-                new b3Sphere(new b3Vec3(), 0.5f));
+                    new b3Sphere(new b3Vec3(), 0.5f));
 
             assertEquals(bodyDef.name, b3Body_GetName(body));
             assertEquals(shapeDef.name, b3Shape_GetName(shape));
             b3Shape_SetName(shape, "a_very_long_shape_name_that_is_not_truncated_anymore");
             assertEquals("a_very_long_shape_name_that_is_not_truncated_anymore",
-                b3Shape_GetName(shape));
+                    b3Shape_GetName(shape));
             b3Shape_SetName(shape, null);
             assertEquals("", b3Shape_GetName(shape));
 
             assertEquals(b3Body_GetLocalCenterOfMass(body).x,
-                b3Body_GetLocalCenter(body).x);
+                    b3Body_GetLocalCenter(body).x);
             assertEquals(b3Body_GetWorldCenterOfMass(body).x,
-                b3Body_GetWorldCenter(body).x);
+                    b3Body_GetWorldCenter(body).x);
         } finally {
             b3DestroyWorld(world);
         }
@@ -55,7 +108,7 @@ final class CurrentUpstreamDeltaTest {
         b3RecPlayer player = null;
         try {
             b3World_StartRecording(source, recording);
-            String[] expected = {"def", "set", "abcdefghijklmnopqrstuvwxyz"};
+            String[] expected = { "def", "set", "abcdefghijklmnopqrstuvwxyz" };
             for (int i = 0; i < expected.length; ++i) {
                 b3BodyDef bodyDef = b3DefaultBodyDef();
                 bodyDef.type = b3_dynamicBody;
@@ -63,10 +116,14 @@ final class CurrentUpstreamDeltaTest {
                 b3BodyId body = b3CreateBody(source, bodyDef);
                 b3ShapeDef shapeDef = b3DefaultShapeDef();
                 shapeDef.density = 1.0f;
-                if (i != 1) shapeDef.name = expected[i];
+                if (i != 1) {
+                    shapeDef.name = expected[i];
+                }
                 b3ShapeId shape = b3CreateSphereShape(body, shapeDef,
-                    new b3Sphere(new b3Vec3(), 0.5f));
-                if (i == 1) b3Shape_SetName(shape, expected[i]);
+                        new b3Sphere(new b3Vec3(), 0.5f));
+                if (i == 1) {
+                    b3Shape_SetName(shape, expected[i]);
+                }
             }
             b3World_Step(source, 1.0f / 60.0f, 4);
             b3World_StopRecording(source);
@@ -75,7 +132,8 @@ final class CurrentUpstreamDeltaTest {
             assertTrue(b3ValidateReplay(data, data.length, 1));
             player = b3RecPlayer_Create(data, data.length, 1);
             assertNotNull(player);
-            while (b3RecPlayer_StepFrame(player)) { }
+            while (b3RecPlayer_StepFrame(player)) {
+            }
             assertFalse(b3RecPlayer_HasDiverged(player));
             for (int i = 0; i < expected.length; ++i) {
                 b3BodyId body = b3RecPlayer_GetBodyId(player, i);
@@ -84,7 +142,9 @@ final class CurrentUpstreamDeltaTest {
                 assertEquals(expected[i], b3Shape_GetName(shapes[0]));
             }
         } finally {
-            if (player != null) b3RecPlayer_Destroy(player);
+            if (player != null) {
+                b3RecPlayer_Destroy(player);
+            }
             b3DestroyWorld(source);
             b3DestroyRecording(recording);
         }
@@ -97,7 +157,9 @@ final class CurrentUpstreamDeltaTest {
         b3RecPlayer player = null;
         try {
             b3World_StartRecording(source, recording);
-            for (int i = 0; i < 3; ++i) b3World_Step(source, 1.0f / 60.0f, 4);
+            for (int i = 0; i < 3; ++i) {
+                b3World_Step(source, 1.0f / 60.0f, 4);
+            }
 
             b3Pos spawn = new b3Pos(1.0f, 20.0f, -2.0f);
             b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -129,7 +191,9 @@ final class CurrentUpstreamDeltaTest {
             assertFalse(b3RecPlayer_IsAtPreStep(player));
             assertTrue(b3Body_GetPosition(b3RecPlayer_GetBodyId(player, 0)).x > spawn.x);
         } finally {
-            if (player != null) b3RecPlayer_Destroy(player);
+            if (player != null) {
+                b3RecPlayer_Destroy(player);
+            }
             b3DestroyWorld(source);
             b3DestroyRecording(recording);
         }
@@ -154,7 +218,7 @@ final class CurrentUpstreamDeltaTest {
 
             b3Vec3 worldDelta = b3RotateVector(bodyDef.rotation, massData.center);
             b3Vec3 expectedVelocity = b3Add(new b3Vec3(1.0f, -2.0f, 3.0f),
-                b3Cross(new b3Vec3(1.0f, 2.0f, 4.0f), worldDelta));
+                    b3Cross(new b3Vec3(1.0f, 2.0f, 4.0f), worldDelta));
             b3Vec3 velocity = b3Body_GetLinearVelocity(body);
             assertEquals(expectedVelocity.x, velocity.x, 1.0e-6f);
             assertEquals(expectedVelocity.y, velocity.y, 1.0e-6f);

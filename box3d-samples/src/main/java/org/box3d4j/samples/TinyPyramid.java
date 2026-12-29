@@ -1,10 +1,25 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Robustness / Tiny Pyramid from {@code sample_robustness.cpp}. */
+/**
+ * Direct setup port of Robustness / Tiny Pyramid from {@code sample_robustness.cpp}.
+ */
 public final class TinyPyramid {
     private static final float EXTENT = 0.025f;
     private static final int BASE_COUNT = 30;
@@ -18,7 +33,9 @@ public final class TinyPyramid {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
 
@@ -31,11 +48,13 @@ public final class TinyPyramid {
             float y = (2.0f * i + 1.0f) * EXTENT;
             for (int j = i; j < BASE_COUNT; ++j) {
                 float x = (i + 1.0f) * EXTENT
-                    + 2.0f * (j - i) * EXTENT - BASE_COUNT * EXTENT;
+                        + 2.0f * (j - i) * EXTENT - BASE_COUNT * EXTENT;
                 bodyDef.position = new b3Pos(x, y, 0.0f);
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateHullShape(body, shapeDef, box.base);
-                if (focus == null) focus = body;
+                if (focus == null) {
+                    focus = body;
+                }
             }
         }
         return new SampleScene("tiny-pyramid", world, focus);
@@ -43,7 +62,9 @@ public final class TinyPyramid {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

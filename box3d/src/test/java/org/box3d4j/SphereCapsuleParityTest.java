@@ -1,6 +1,14 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3ComputeCapsuleAABB;
+import static org.box3d4j.B3.b3ComputeCapsuleMass;
+import static org.box3d4j.B3.b3ComputeSphereAABB;
+import static org.box3d4j.B3.b3ComputeSphereMass;
+import static org.box3d4j.B3.b3RayCastCapsule;
+import static org.box3d4j.B3.b3RayCastSphere;
+import static org.box3d4j.B3.b3Transform_identity;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -9,9 +17,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 final class SphereCapsuleParityTest {
     @Test
@@ -22,9 +28,9 @@ final class SphereCapsuleParityTest {
         b3MassData sm = b3ComputeSphereMass(sphere, 1);
         b3MassData cm = b3ComputeCapsuleMass(capsule, 1);
         lines.add(format("sphereMass %08x %08x %08x %08x", bits(sm.mass), bits(sm.inertia.cx.x),
-            bits(sm.inertia.cy.y), bits(sm.inertia.cz.z)));
+                bits(sm.inertia.cy.y), bits(sm.inertia.cz.z)));
         lines.add(format("capsuleMass %08x %08x %08x %08x", bits(cm.mass), bits(cm.inertia.cx.x),
-            bits(cm.inertia.cy.y), bits(cm.inertia.cz.z)));
+                bits(cm.inertia.cy.y), bits(cm.inertia.cz.z)));
         b3AABB sa = b3ComputeSphereAABB(sphere, b3Transform_identity);
         b3AABB ca = b3ComputeCapsuleAABB(capsule, b3Transform_identity);
         addVec(lines, "sphereLower", sa.lowerBound);
@@ -46,9 +52,13 @@ final class SphereCapsuleParityTest {
         return new b3RayCastInput(new b3Vec3(ox, oy, oz), new b3Vec3(dx, dy, dz), 1.0f);
     }
 
-    private static int bits(float value) { return Float.floatToRawIntBits(value); }
+    private static int bits(float value) {
+        return Float.floatToRawIntBits(value);
+    }
 
-    private static String format(String pattern, Object... values) { return String.format(Locale.ROOT, pattern, values); }
+    private static String format(String pattern, Object... values) {
+        return String.format(Locale.ROOT, pattern, values);
+    }
 
     private static void addVec(List<String> lines, String label, b3Vec3 value) {
         lines.add(format("%s %08x %08x %08x", label, bits(value.x), bits(value.y), bits(value.z)));
@@ -56,8 +66,8 @@ final class SphereCapsuleParityTest {
 
     private static void addCast(List<String> lines, String label, b3CastOutput out) {
         lines.add(format("%s %d %08x %08x %08x %08x %08x %08x %08x", label, out.hit ? 1 : 0,
-            bits(out.fraction), bits(out.point.x), bits(out.point.y), bits(out.point.z),
-            bits(out.normal.x), bits(out.normal.y), bits(out.normal.z)));
+                bits(out.fraction), bits(out.point.x), bits(out.point.y), bits(out.point.z),
+                bits(out.normal.x), bits(out.normal.y), bits(out.normal.z)));
     }
 
     private static String runProbe() throws Exception {
@@ -74,18 +84,20 @@ final class SphereCapsuleParityTest {
         command.add("-I" + root.resolve("vendor/box3d/include"));
         command.add("-I" + root.resolve("vendor/box3d/src"));
         try (java.util.stream.Stream<Path> stream = Files.list(root.resolve("vendor/box3d/src"))) {
-            stream.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted().map(Path::toString).forEach(command::add);
+            stream.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted().map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_sphere_capsule_probe.c").toString());
         command.add("-pthread");
         command.add("-lm");
         command.add("-o");
         command.add(probe.toString());
-        Process compile = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
+        Process compile = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, compile.waitFor(), compileOutput);
-        Process run = new ProcessBuilder(probe.toString()).directory(root.toFile()).redirectErrorStream(true).start();
+        Process run = new ProcessBuilder(probe.toString()).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String output = new String(run.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, run.waitFor(), output);
         return output;

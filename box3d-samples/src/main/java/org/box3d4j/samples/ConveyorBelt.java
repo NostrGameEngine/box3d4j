@@ -1,19 +1,41 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Shapes / Conveyor Belt. */
+/**
+ * Direct setup port of Shapes / Conveyor Belt.
+ */
 public final class ConveyorBelt {
     private ConveyorBelt() {
     }
 
-    public static SampleScene createScene() { return createScene(null); }
+    public static SampleScene createScene() {
+        return createScene(null);
+    }
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
         b3BodyDef platformDef = b3DefaultBodyDef();
@@ -33,7 +55,9 @@ public final class ConveyorBelt {
             bodyDef.type = b3_dynamicBody;
             bodyDef.position = new b3Pos(-10.0f + 2.0f * i, 7.0f, 0.0f);
             b3BodyId body = b3CreateBody(world, bodyDef);
-            if (focus == null) focus = body;
+            if (focus == null) {
+                focus = body;
+            }
             b3CreateHullShape(body, shapeDef, cube.base);
         }
         return new SampleScene("conveyor-belt", world, focus);
@@ -41,13 +65,16 @@ public final class ConveyorBelt {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static void addGround(b3WorldId world, float extent) {
-        b3BodyDef def = b3DefaultBodyDef(); def.name = "ground";
+        b3BodyDef def = b3DefaultBodyDef();
+        def.name = "ground";
         def.position = new b3Pos(0.0f, -1.0f, 0.0f);
         b3BodyId ground = b3CreateBody(world, def);
         b3CreateHullShape(ground, b3DefaultShapeDef(), b3MakeBoxHull(extent, 1.0f, extent).base);

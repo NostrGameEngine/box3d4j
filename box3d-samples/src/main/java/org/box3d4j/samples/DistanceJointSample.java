@@ -1,10 +1,31 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_GetLocalPoint;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateDistanceJoint;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultDistanceJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3DistanceJointDef;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct initial-state port of Joints / Distance Joint from {@code sample_joint.cpp}. */
+/**
+ * Direct initial-state port of Joints / Distance Joint from {@code sample_joint.cpp}.
+ */
 public final class DistanceJointSample {
     private DistanceJointSample() {
     }
@@ -15,7 +36,9 @@ public final class DistanceJointSample {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
         b3BodyId jointGround = b3CreateBody(world, b3DefaultBodyDef());
@@ -45,16 +68,18 @@ public final class DistanceJointSample {
         jointDef.base.bodyIdA = jointGround;
         jointDef.base.bodyIdB = body;
         jointDef.base.localFrameA.p = b3Body_GetLocalPoint(jointGround,
-            new b3Pos(0.0f, yOffset, 0.0f));
+                new b3Pos(0.0f, yOffset, 0.0f));
         jointDef.base.localFrameB.p = b3Body_GetLocalPoint(body,
-            new b3Pos(length, yOffset, 0.0f));
+                new b3Pos(length, yOffset, 0.0f));
         b3CreateDistanceJoint(world, jointDef);
         return new SampleScene("distance-joint", world, body);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

@@ -4,7 +4,9 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-/** Opaque growable recording buffer. Create with {@link B3#b3CreateRecording(int)}. */
+/**
+ * Opaque growable recording buffer. Create with {@link B3#b3CreateRecording(int)}.
+ */
 public final class b3Recording {
     byte[] data;
     ByteBuffer allocation;
@@ -23,8 +25,8 @@ public final class b3Recording {
     final ArrayList<byte[]> tagNames = new ArrayList<>();
 
     b3Recording(int byteCapacity) {
-        int capacity=byteCapacity>0?byteCapacity:65536;
-        data=new byte[capacity];
-        allocation=B3.b3Alloc(capacity);
+        int capacity = byteCapacity > 0 ? byteCapacity : 65536;
+        data = new byte[capacity];
+        allocation = B3.b3Alloc(capacity);
     }
 }

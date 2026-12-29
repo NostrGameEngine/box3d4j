@@ -1,34 +1,72 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_COMPOUND_VERSION;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3CollideMoverAndCompound;
+import static org.box3d4j.B3.b3ComputeCompoundAABB;
+import static org.box3d4j.B3.b3ConvertBytesToCompound;
+import static org.box3d4j.B3.b3ConvertCompoundToBytes;
+import static org.box3d4j.B3.b3CreateBoxMesh;
+import static org.box3d4j.B3.b3CreateCompound;
+import static org.box3d4j.B3.b3DefaultSurfaceMaterial;
+import static org.box3d4j.B3.b3DestroyCompound;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3GetCompoundCapsule;
+import static org.box3d4j.B3.b3GetCompoundChild;
+import static org.box3d4j.B3.b3GetCompoundHull;
+import static org.box3d4j.B3.b3GetCompoundMaterials;
+import static org.box3d4j.B3.b3GetCompoundSphere;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3OverlapCompound;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3QueryCompound;
+import static org.box3d4j.B3.b3RayCastCompound;
+import static org.box3d4j.B3.b3ShapeCastCompound;
+import static org.box3d4j.B3.b3Transform_identity;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3_capsuleShape;
+import static org.box3d4j.B3.b3_hullShape;
+import static org.box3d4j.B3.b3_meshShape;
+import static org.box3d4j.B3.b3_sphereShape;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct translations of the creation, material, and blob-sharing block in test_compound.c. */
+/**
+ * Direct translations of the creation, material, and blob-sharing block in test_compound.c.
+ */
 final class CompoundUpstreamTest {
-    @Test void compoundCreateMixed() {
+    @Test
+    void compoundCreateMixed() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3CompoundCapsuleDef capsule = capsuleDef(0, material);
         capsule.capsule = new b3Capsule(new b3Vec3(-1, 0, 0),
-            new b3Vec3(1, 0, 0), 0.25f);
+                new b3Vec3(1, 0, 0), 0.25f);
 
         b3CompoundHullDef hull = hullDef(b3MakeBoxHull(0.5f, 0.5f, 0.5f).base,
-            0, material);
+                0, material);
         b3MeshData meshData = b3CreateBoxMesh(b3Vec3_zero,
-            new b3Vec3(0.5f, 0.5f, 0.5f), false);
+                new b3Vec3(0.5f, 0.5f, 0.5f), false);
         b3CompoundMeshDef mesh = meshDef(meshData, 0, material);
         b3CompoundSphereDef sphereA = sphereDef(5, material);
         b3CompoundSphereDef sphereB = sphereDef(-5, material);
 
         b3CompoundDef def = new b3CompoundDef();
-        def.capsules = new b3CompoundCapsuleDef[]{capsule};
+        def.capsules = new b3CompoundCapsuleDef[] { capsule };
         def.capsuleCount = 1;
-        def.hulls = new b3CompoundHullDef[]{hull};
+        def.hulls = new b3CompoundHullDef[] { hull };
         def.hullCount = 1;
-        def.meshes = new b3CompoundMeshDef[]{mesh};
+        def.meshes = new b3CompoundMeshDef[] { mesh };
         def.meshCount = 1;
-        def.spheres = new b3CompoundSphereDef[]{sphereA, sphereB};
+        def.spheres = new b3CompoundSphereDef[] { sphereA, sphereB };
         def.sphereCount = 2;
 
         b3CompoundData compound = b3CreateCompound(def);
@@ -44,7 +82,7 @@ final class CompoundUpstreamTest {
             assertEquals(1, compound.sharedHullCount);
             assertEquals(1, compound.sharedMeshCount);
             assertTrue(compound.nodeCount > 0);
-            assertEquals(compound.nodeCount,compound.tree.nodeEnd);
+            assertEquals(compound.nodeCount, compound.tree.nodeEnd);
             assertNotNull(compound.tree.nodes);
         } finally {
             b3DestroyCompound(compound);
@@ -52,11 +90,12 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundCreateSingleType() {
+    @Test
+    void compoundCreateSingleType() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
 
         b3CompoundDef capsuleOnly = new b3CompoundDef();
-        capsuleOnly.capsules = new b3CompoundCapsuleDef[]{capsuleDef(0, material)};
+        capsuleOnly.capsules = new b3CompoundCapsuleDef[] { capsuleDef(0, material) };
         capsuleOnly.capsuleCount = 1;
         b3CompoundData capsule = b3CreateCompound(capsuleOnly);
         assertEquals(1, capsule.capsuleCount);
@@ -66,8 +105,8 @@ final class CompoundUpstreamTest {
         b3DestroyCompound(capsule);
 
         b3CompoundDef hullOnly = new b3CompoundDef();
-        hullOnly.hulls = new b3CompoundHullDef[]{hullDef(
-            b3MakeBoxHull(1, 1, 1).base, 0, material)};
+        hullOnly.hulls = new b3CompoundHullDef[] { hullDef(
+                b3MakeBoxHull(1, 1, 1).base, 0, material) };
         hullOnly.hullCount = 1;
         b3CompoundData hull = b3CreateCompound(hullOnly);
         assertEquals(1, hull.hullCount);
@@ -77,7 +116,7 @@ final class CompoundUpstreamTest {
 
         b3MeshData meshData = b3CreateBoxMesh(b3Vec3_zero, b3Vec3_one, false);
         b3CompoundDef meshOnly = new b3CompoundDef();
-        meshOnly.meshes = new b3CompoundMeshDef[]{meshDef(meshData, 0, material)};
+        meshOnly.meshes = new b3CompoundMeshDef[] { meshDef(meshData, 0, material) };
         meshOnly.meshCount = 1;
         b3CompoundData mesh = b3CreateCompound(meshOnly);
         assertEquals(1, mesh.meshCount);
@@ -88,17 +127,20 @@ final class CompoundUpstreamTest {
         b3CompoundDef sphereOnly = new b3CompoundDef();
         b3CompoundSphereDef sphereDef = sphereDef(0, material);
         sphereDef.sphere.radius = 1.0f;
-        sphereOnly.spheres = new b3CompoundSphereDef[]{sphereDef};
+        sphereOnly.spheres = new b3CompoundSphereDef[] { sphereDef };
         sphereOnly.sphereCount = 1;
         b3CompoundData sphere = b3CreateCompound(sphereOnly);
         assertEquals(1, sphere.sphereCount);
         b3DestroyCompound(sphere);
     }
 
-    @Test void compoundMaterialDedup() {
+    @Test
+    void compoundMaterialDedup() {
         b3SurfaceMaterial material = material(0.4f, 7);
         b3CompoundCapsuleDef[] capsules = new b3CompoundCapsuleDef[3];
-        for (int i = 0; i < capsules.length; ++i) capsules[i] = capsuleDef(i, material);
+        for (int i = 0; i < capsules.length; ++i) {
+            capsules[i] = capsuleDef(i, material);
+        }
 
         b3CompoundData compound = createCapsuleCompound(capsules);
         try {
@@ -111,7 +153,8 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundMaterialDistinct() {
+    @Test
+    void compoundMaterialDistinct() {
         b3CompoundCapsuleDef[] capsules = new b3CompoundCapsuleDef[3];
         for (int i = 0; i < capsules.length; ++i) {
             capsules[i] = capsuleDef(i, material(0.1f * (i + 1), i + 1));
@@ -132,15 +175,16 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundMaterialCrossShape() {
+    @Test
+    void compoundMaterialCrossShape() {
         b3SurfaceMaterial material = material(0.5f, 99);
         b3CompoundDef def = new b3CompoundDef();
-        def.capsules = new b3CompoundCapsuleDef[]{capsuleDef(0, material)};
+        def.capsules = new b3CompoundCapsuleDef[] { capsuleDef(0, material) };
         def.capsuleCount = 1;
-        def.hulls = new b3CompoundHullDef[]{hullDef(
-            b3MakeBoxHull(0.5f, 0.5f, 0.5f).base, 0, material)};
+        def.hulls = new b3CompoundHullDef[] { hullDef(
+                b3MakeBoxHull(0.5f, 0.5f, 0.5f).base, 0, material) };
         def.hullCount = 1;
-        def.spheres = new b3CompoundSphereDef[]{sphereDef(5, material)};
+        def.spheres = new b3CompoundSphereDef[] { sphereDef(5, material) };
         def.sphereCount = 1;
 
         b3CompoundData compound = b3CreateCompound(def);
@@ -154,14 +198,15 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundMaterialMeshShared() {
+    @Test
+    void compoundMaterialMeshShared() {
         b3SurfaceMaterial material = material(0.3f, 11);
         b3MeshData meshData = b3CreateBoxMesh(b3Vec3_zero, b3Vec3_one, false);
         assertEquals(1, meshData.materialCount);
         b3CompoundDef def = new b3CompoundDef();
-        def.meshes = new b3CompoundMeshDef[]{meshDef(meshData, 0, material)};
+        def.meshes = new b3CompoundMeshDef[] { meshDef(meshData, 0, material) };
         def.meshCount = 1;
-        def.spheres = new b3CompoundSphereDef[]{sphereDef(5, material)};
+        def.spheres = new b3CompoundSphereDef[] { sphereDef(5, material) };
         def.sphereCount = 1;
 
         b3CompoundData compound = b3CreateCompound(def);
@@ -173,11 +218,14 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundHullSharingPointer() {
+    @Test
+    void compoundHullSharingPointer() {
         b3HullData hullData = b3MakeBoxHull(1, 1, 1).base;
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3CompoundHullDef[] hulls = new b3CompoundHullDef[3];
-        for (int i = 0; i < hulls.length; ++i) hulls[i] = hullDef(hullData, 4 * i, material);
+        for (int i = 0; i < hulls.length; ++i) {
+            hulls[i] = hullDef(hullData, 4 * i, material);
+        }
 
         b3CompoundData compound = createHullCompound(hulls);
         try {
@@ -188,14 +236,15 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundHullSharingContent() {
+    @Test
+    void compoundHullSharingContent() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3HullData hullA = b3MakeBoxHull(1, 1, 1).base;
         b3HullData hullB = b3MakeBoxHull(1, 1, 1).base;
         assertNotSame(hullA, hullB);
 
-        b3CompoundData compound = createHullCompound(new b3CompoundHullDef[]{
-            hullDef(hullA, 0, material), hullDef(hullB, 5, material)
+        b3CompoundData compound = createHullCompound(new b3CompoundHullDef[] {
+                hullDef(hullA, 0, material), hullDef(hullB, 5, material)
         });
         try {
             assertEquals(1, compound.sharedHullCount);
@@ -204,11 +253,12 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundHullDistinct() {
+    @Test
+    void compoundHullDistinct() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
-        b3CompoundData compound = createHullCompound(new b3CompoundHullDef[]{
-            hullDef(b3MakeBoxHull(1, 1, 1).base, 0, material),
-            hullDef(b3MakeBoxHull(2, 1, 1).base, 5, material)
+        b3CompoundData compound = createHullCompound(new b3CompoundHullDef[] {
+                hullDef(b3MakeBoxHull(1, 1, 1).base, 0, material),
+                hullDef(b3MakeBoxHull(2, 1, 1).base, 5, material)
         });
         try {
             assertEquals(2, compound.sharedHullCount);
@@ -217,11 +267,14 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundMeshSharingPointer() {
+    @Test
+    void compoundMeshSharingPointer() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3MeshData meshData = b3CreateBoxMesh(b3Vec3_zero, b3Vec3_one, false);
         b3CompoundMeshDef[] meshes = new b3CompoundMeshDef[3];
-        for (int i = 0; i < meshes.length; ++i) meshes[i] = meshDef(meshData, 4 * i, material);
+        for (int i = 0; i < meshes.length; ++i) {
+            meshes[i] = meshDef(meshData, 4 * i, material);
+        }
 
         b3CompoundData compound = createMeshCompound(meshes);
         try {
@@ -233,14 +286,15 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundMeshSharingContent() {
+    @Test
+    void compoundMeshSharingContent() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3MeshData meshA = b3CreateBoxMesh(b3Vec3_zero, b3Vec3_one, false);
         b3MeshData meshB = b3CreateBoxMesh(b3Vec3_zero, b3Vec3_one, false);
         assertNotSame(meshA, meshB);
 
-        b3CompoundData compound = createMeshCompound(new b3CompoundMeshDef[]{
-            meshDef(meshA, 0, material), meshDef(meshB, 5, material)
+        b3CompoundData compound = createMeshCompound(new b3CompoundMeshDef[] {
+                meshDef(meshA, 0, material), meshDef(meshB, 5, material)
         });
         try {
             assertEquals(1, compound.sharedMeshCount);
@@ -251,12 +305,13 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundMeshDistinct() {
+    @Test
+    void compoundMeshDistinct() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3MeshData meshA = b3CreateBoxMesh(b3Vec3_zero, b3Vec3_one, false);
         b3MeshData meshB = b3CreateBoxMesh(b3Vec3_zero, new b3Vec3(2, 1, 1), false);
-        b3CompoundData compound = createMeshCompound(new b3CompoundMeshDef[]{
-            meshDef(meshA, 0, material), meshDef(meshB, 5, material)
+        b3CompoundData compound = createMeshCompound(new b3CompoundMeshDef[] {
+                meshDef(meshA, 0, material), meshDef(meshB, 5, material)
         });
         try {
             assertEquals(2, compound.sharedMeshCount);
@@ -267,29 +322,30 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundChildDispatch() {
+    @Test
+    void compoundChildDispatch() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3MeshData meshData = b3CreateBoxMesh(b3Vec3_zero,
-            new b3Vec3(0.5f, 0.5f, 0.5f), false);
+                new b3Vec3(0.5f, 0.5f, 0.5f), false);
         b3CompoundCapsuleDef capsuleA = capsuleDef(0, material);
         capsuleA.capsule.radius = 0.2f;
         b3CompoundCapsuleDef capsuleB = capsuleDef(0, material);
         capsuleB.capsule = new b3Capsule(new b3Vec3(0, 2, 0),
-            new b3Vec3(1, 2, 0), 0.2f);
+                new b3Vec3(1, 2, 0), 0.2f);
         b3CompoundHullDef hull = hullDef(b3MakeBoxHull(0.5f, 0.5f, 0.5f).base,
-            5, material);
+                5, material);
         b3CompoundMeshDef mesh = meshDef(meshData, 0, material);
         mesh.transform.p.z = 5;
         b3CompoundSphereDef sphere = sphereDef(-5, material);
 
         b3CompoundDef def = new b3CompoundDef();
-        def.capsules = new b3CompoundCapsuleDef[]{capsuleA, capsuleB};
+        def.capsules = new b3CompoundCapsuleDef[] { capsuleA, capsuleB };
         def.capsuleCount = 2;
-        def.hulls = new b3CompoundHullDef[]{hull};
+        def.hulls = new b3CompoundHullDef[] { hull };
         def.hullCount = 1;
-        def.meshes = new b3CompoundMeshDef[]{mesh};
+        def.meshes = new b3CompoundMeshDef[] { mesh };
         def.meshCount = 1;
-        def.spheres = new b3CompoundSphereDef[]{sphere};
+        def.spheres = new b3CompoundSphereDef[] { sphere };
         def.sphereCount = 1;
 
         b3CompoundData compound = b3CreateCompound(def);
@@ -307,7 +363,7 @@ final class CompoundUpstreamTest {
             assertEquals(0.0f, sphereChild.transform.p.x, Math.ulp(1.0f));
             assertEquals(-5.0f, sphereChild.sphere.center.x, Math.ulp(1.0f));
             assertEquals(5.0f, b3GetCompoundChild(compound, 2).transform.p.x,
-                Math.ulp(1.0f));
+                    Math.ulp(1.0f));
             b3ChildShape meshChild = b3GetCompoundChild(compound, 3);
             assertEquals(5.0f, meshChild.transform.p.z, Math.ulp(1.0f));
             assertNotNull(meshChild.mesh.data);
@@ -317,7 +373,8 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundAabbContainsChildren() {
+    @Test
+    void compoundAabbContainsChildren() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3CompoundSphereDef sphereA = sphereDef(-3, material);
         sphereA.sphere.radius = 1.0f;
@@ -332,7 +389,7 @@ final class CompoundUpstreamTest {
             assertTrue(local.upperBound.y >= 1.0f - 1e-5f);
 
             b3Transform transform = new b3Transform(new b3Vec3(10, 20, 30),
-                b3Quat_identity);
+                    b3Quat_identity);
             b3AABB world = b3ComputeCompoundAABB(compound, transform);
             assertEquals(local.lowerBound.x + 10, world.lowerBound.x, 1e-4f);
             assertEquals(local.upperBound.y + 20, world.upperBound.y, 1e-4f);
@@ -342,19 +399,21 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundRayCastMiss() {
+    @Test
+    void compoundRayCastMiss() {
         b3CompoundData compound = createSphereCompound(
-            sphereDef(0, b3DefaultSurfaceMaterial()));
+                sphereDef(0, b3DefaultSurfaceMaterial()));
         try {
             b3CastOutput output = b3RayCastCompound(compound,
-                new b3RayCastInput(new b3Vec3(-5, 5, 0), new b3Vec3(10, 0, 0), 1));
+                    new b3RayCastInput(new b3Vec3(-5, 5, 0), new b3Vec3(10, 0, 0), 1));
             assertFalse(output.hit);
         } finally {
             b3DestroyCompound(compound);
         }
     }
 
-    @Test void compoundRayCastClosest() {
+    @Test
+    void compoundRayCastClosest() {
         b3CompoundSphereDef near = sphereDef(5, material(0.4f, 100));
         near.sphere.radius = 1.0f;
         b3CompoundSphereDef far = sphereDef(10, material(0.4f, 200));
@@ -362,26 +421,27 @@ final class CompoundUpstreamTest {
         b3CompoundData compound = createSphereCompound(near, far);
         try {
             b3CastOutput output = b3RayCastCompound(compound,
-                new b3RayCastInput(new b3Vec3(), new b3Vec3(20, 0, 0), 1));
+                    new b3RayCastInput(new b3Vec3(), new b3Vec3(20, 0, 0), 1));
             assertTrue(output.hit);
             assertEquals(0.2f, output.fraction, 1e-4f);
             assertEquals(-1.0f, output.normal.x, 1e-4f);
             assertEquals(0, output.childIndex);
             assertEquals(100L,
-                b3GetCompoundMaterials(compound)[output.materialIndex].userMaterialId);
+                    b3GetCompoundMaterials(compound)[output.materialIndex].userMaterialId);
         } finally {
             b3DestroyCompound(compound);
         }
     }
 
-    @Test void compoundRayCastHullNormalRotation() {
+    @Test
+    void compoundRayCastHullNormalRotation() {
         b3CompoundHullDef hull = hullDef(b3MakeBoxHull(1, 1, 1).base, 5,
-            b3DefaultSurfaceMaterial());
+                b3DefaultSurfaceMaterial());
         hull.transform.q = b3MakeQuatFromAxisAngle(b3Vec3_axisZ, 0.5f * B3_PI);
-        b3CompoundData compound = createHullCompound(new b3CompoundHullDef[]{hull});
+        b3CompoundData compound = createHullCompound(new b3CompoundHullDef[] { hull });
         try {
             b3CastOutput output = b3RayCastCompound(compound,
-                new b3RayCastInput(new b3Vec3(), new b3Vec3(20, 0, 0), 1));
+                    new b3RayCastInput(new b3Vec3(), new b3Vec3(20, 0, 0), 1));
             assertTrue(output.hit);
             assertEquals(0.2f, output.fraction, 1e-4f);
             assertVec(new b3Vec3(-1, 0, 0), output.normal, 1e-3f);
@@ -390,7 +450,8 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundShapeCastClosest() {
+    @Test
+    void compoundShapeCastClosest() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3CompoundSphereDef sphereA = sphereDef(5, material);
         sphereA.sphere.radius = 1.0f;
@@ -399,7 +460,7 @@ final class CompoundUpstreamTest {
         b3CompoundData compound = createSphereCompound(sphereA, sphereB);
         try {
             b3ShapeCastInput input = new b3ShapeCastInput();
-            input.proxy = new b3ShapeProxy(new b3Vec3[]{new b3Vec3()}, 1, 0.25f);
+            input.proxy = new b3ShapeProxy(new b3Vec3[] { new b3Vec3() }, 1, 0.25f);
             input.translation = new b3Vec3(20, 0, 0);
             input.maxFraction = 1.0f;
             input.canEncroach = false;
@@ -412,49 +473,51 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundOverlap() {
+    @Test
+    void compoundOverlap() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3CompoundData compound = createSphereCompound(
-            sphereDef(-3, material), sphereDef(3, material));
+                sphereDef(-3, material), sphereDef(3, material));
         try {
-            b3ShapeProxy gap = new b3ShapeProxy(new b3Vec3[]{new b3Vec3()}, 1, 0.25f);
+            b3ShapeProxy gap = new b3ShapeProxy(new b3Vec3[] { new b3Vec3() }, 1, 0.25f);
             assertFalse(b3OverlapCompound(compound, b3Transform_identity, gap));
-            b3ShapeProxy hit = new b3ShapeProxy(new b3Vec3[]{new b3Vec3(3, 0, 0)},
-                1, 0.1f);
+            b3ShapeProxy hit = new b3ShapeProxy(new b3Vec3[] { new b3Vec3(3, 0, 0) },
+                    1, 0.1f);
             assertTrue(b3OverlapCompound(compound, b3Transform_identity, hit));
         } finally {
             b3DestroyCompound(compound);
         }
     }
 
-    @Test void compoundQuery() {
+    @Test
+    void compoundQuery() {
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
         b3CompoundData compound = createSphereCompound(
-            sphereDef(-10, material), sphereDef(0, material), sphereDef(10, material));
+                sphereDef(-10, material), sphereDef(0, material), sphereDef(10, material));
         try {
-            int[] middleCount = {0};
-            int[] middleIndex = {-1};
+            int[] middleCount = { 0 };
+            int[] middleIndex = { -1 };
             b3QueryCompound(compound,
-                new b3AABB(new b3Vec3(-1, -1, -1), new b3Vec3(1, 1, 1)),
-                (shape, childIndex, context) -> {
-                    middleIndex[0] = childIndex;
-                    middleCount[0] += 1;
-                    return true;
-                }, null);
+                    new b3AABB(new b3Vec3(-1, -1, -1), new b3Vec3(1, 1, 1)),
+                    (b3CompoundData shape, int childIndex, Object context) -> {
+                        middleIndex[0] = childIndex;
+                        middleCount[0] += 1;
+                        return true;
+                    }, null);
             assertEquals(1, middleCount[0]);
             assertEquals(1, middleIndex[0]);
 
             b3AABB wide = new b3AABB(new b3Vec3(-20, -1, -1),
-                new b3Vec3(20, 1, 1));
-            int[] stopped = {0};
-            b3QueryCompound(compound, wide, (shape, childIndex, context) -> {
+                    new b3Vec3(20, 1, 1));
+            int[] stopped = { 0 };
+            b3QueryCompound(compound, wide, (b3CompoundData shape, int childIndex, Object context) -> {
                 stopped[0] += 1;
                 return false;
             }, null);
             assertEquals(1, stopped[0]);
 
-            int[] all = {0};
-            b3QueryCompound(compound, wide, (shape, childIndex, context) -> {
+            int[] all = { 0 };
+            b3QueryCompound(compound, wide, (b3CompoundData shape, int childIndex, Object context) -> {
                 all[0] += 1;
                 return true;
             }, null);
@@ -464,38 +527,42 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundMover() {
+    @Test
+    void compoundMover() {
         b3HullData box = b3MakeBoxHull(0.5f, 0.5f, 0.5f).base;
         b3SurfaceMaterial material = b3DefaultSurfaceMaterial();
-        b3CompoundData compound = createHullCompound(new b3CompoundHullDef[]{
-            hullDef(box, -1, material), hullDef(box, 1, material)
+        b3CompoundData compound = createHullCompound(new b3CompoundHullDef[] {
+                hullDef(box, -1, material), hullDef(box, 1, material)
         });
         try {
             b3Capsule mover = new b3Capsule(new b3Vec3(-1, 0.6f, 0),
-                new b3Vec3(1, 0.6f, 0), 0.2f);
+                    new b3Vec3(1, 0.6f, 0), 0.2f);
             b3PlaneResult[] planes = new b3PlaneResult[8];
             int planeCount = b3CollideMoverAndCompound(planes, planes.length,
-                compound, mover);
+                    compound, mover);
             assertTrue(planeCount >= 2);
             int upPlanes = 0;
             for (int i = 0; i < planeCount; ++i) {
-                if (planes[i].plane.normal.y > 0.9f) upPlanes += 1;
+                if (planes[i].plane.normal.y > 0.9f) {
+                    upPlanes += 1;
+                }
             }
             assertTrue(upPlanes >= 2);
             assertTrue(b3CollideMoverAndCompound(new b3PlaneResult[1], 1,
-                compound, mover) <= 1);
+                    compound, mover) <= 1);
         } finally {
             b3DestroyCompound(compound);
         }
     }
 
-    @Test void compoundSerializeRoundtrip() {
+    @Test
+    void compoundSerializeRoundtrip() {
         b3MeshData meshData = b3CreateBoxMesh(b3Vec3_zero,
-            new b3Vec3(0.5f, 0.5f, 0.5f), false);
+                new b3Vec3(0.5f, 0.5f, 0.5f), false);
         b3CompoundData original = buildSerializableCompound(meshData);
         b3AABB aabbA = b3ComputeCompoundAABB(original, b3Transform_identity);
         b3RayCastInput rayInput = new b3RayCastInput(new b3Vec3(),
-            new b3Vec3(20, 0, 0), 1);
+                new b3Vec3(20, 0, 0), 1);
         b3CastOutput rayA = b3RayCastCompound(original, rayInput);
         assertTrue(rayA.hit);
         int byteCount = original.byteCount;
@@ -524,9 +591,10 @@ final class CompoundUpstreamTest {
         }
     }
 
-    @Test void compoundSerializeBadVersion() {
+    @Test
+    void compoundSerializeBadVersion() {
         b3MeshData meshData = b3CreateBoxMesh(b3Vec3_zero,
-            new b3Vec3(0.5f, 0.5f, 0.5f), false);
+                new b3Vec3(0.5f, 0.5f, 0.5f), false);
         b3CompoundData compound = buildSerializableCompound(meshData);
         byte[] bytes = b3ConvertCompoundToBytes(compound).clone();
         b3DestroyCompound(compound);
@@ -535,9 +603,10 @@ final class CompoundUpstreamTest {
         b3DestroyMesh(meshData);
     }
 
-    @Test void compoundSerializeWrongByteCount() {
+    @Test
+    void compoundSerializeWrongByteCount() {
         b3MeshData meshData = b3CreateBoxMesh(b3Vec3_zero,
-            new b3Vec3(0.5f, 0.5f, 0.5f), false);
+                new b3Vec3(0.5f, 0.5f, 0.5f), false);
         b3CompoundData compound = buildSerializableCompound(meshData);
         byte[] bytes = b3ConvertCompoundToBytes(compound).clone();
         b3DestroyCompound(compound);
@@ -555,7 +624,7 @@ final class CompoundUpstreamTest {
     private static b3CompoundCapsuleDef capsuleDef(float x, b3SurfaceMaterial material) {
         b3CompoundCapsuleDef capsule = new b3CompoundCapsuleDef();
         capsule.capsule = new b3Capsule(new b3Vec3(x, 0, 0),
-            new b3Vec3(x + 1, 0, 0), 0.25f);
+                new b3Vec3(x + 1, 0, 0), 0.25f);
         capsule.material = material;
         return capsule;
     }
@@ -568,7 +637,7 @@ final class CompoundUpstreamTest {
     }
 
     private static b3CompoundHullDef hullDef(b3HullData hullData, float x,
-                                              b3SurfaceMaterial material) {
+            b3SurfaceMaterial material) {
         b3CompoundHullDef hull = new b3CompoundHullDef();
         hull.hull = hullData;
         hull.transform.p.x = x;
@@ -577,11 +646,11 @@ final class CompoundUpstreamTest {
     }
 
     private static b3CompoundMeshDef meshDef(b3MeshData meshData, float x,
-                                              b3SurfaceMaterial material) {
+            b3SurfaceMaterial material) {
         b3CompoundMeshDef mesh = new b3CompoundMeshDef();
         mesh.meshData = meshData;
         mesh.transform.p.x = x;
-        mesh.materials = new b3SurfaceMaterial[]{material};
+        mesh.materials = new b3SurfaceMaterial[] { material };
         mesh.materialCount = 1;
         return mesh;
     }
@@ -619,17 +688,17 @@ final class CompoundUpstreamTest {
         b3CompoundCapsuleDef capsule = capsuleDef(-2, material);
         capsule.capsule.radius = 0.2f;
         b3CompoundHullDef hull = hullDef(b3MakeBoxHull(0.5f, 0.5f, 0.5f).base,
-            5, material);
+                5, material);
         b3CompoundMeshDef mesh = meshDef(meshData, 0, material);
         mesh.transform.p.z = 5;
         b3CompoundDef def = new b3CompoundDef();
-        def.capsules = new b3CompoundCapsuleDef[]{capsule};
+        def.capsules = new b3CompoundCapsuleDef[] { capsule };
         def.capsuleCount = 1;
-        def.hulls = new b3CompoundHullDef[]{hull};
+        def.hulls = new b3CompoundHullDef[] { hull };
         def.hullCount = 1;
-        def.meshes = new b3CompoundMeshDef[]{mesh};
+        def.meshes = new b3CompoundMeshDef[] { mesh };
         def.meshCount = 1;
-        def.spheres = new b3CompoundSphereDef[]{sphereDef(-5, material)};
+        def.spheres = new b3CompoundSphereDef[] { sphereDef(-5, material) };
         def.sphereCount = 1;
         return b3CreateCompound(def);
     }

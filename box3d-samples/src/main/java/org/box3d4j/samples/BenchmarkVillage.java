@@ -7,7 +7,10 @@ public final class BenchmarkVillage {
     private BenchmarkVillage() {
     }
 
-    public static SampleScene createScene() { return createScene(null); }
+    public static SampleScene createScene() {
+        return createScene(null);
+    }
+
     public static SampleScene createScene(WorldDebugHooks hooks) {
         return CurrentBenchmarkSupport.create(CurrentBenchmarkSupport.Kind.VILLAGE, hooks);
     }

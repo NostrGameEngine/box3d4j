@@ -1,19 +1,56 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3MakeCubeHull;
+import static org.box3d4j.B3.b3MakeDebugColor;
+import static org.box3d4j.B3.b3Shape_GetBody;
+import static org.box3d4j.B3.b3Shape_GetSurfaceMaterial;
+import static org.box3d4j.B3.b3Shape_GetUserData;
+import static org.box3d4j.B3.b3Shape_IsSensor;
+import static org.box3d4j.B3.b3Shape_IsValid;
+import static org.box3d4j.B3.b3Shape_SetSurfaceMaterial;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3World_GetSensorEvents;
+import static org.box3d4j.B3.b3World_SetCustomFilterCallback;
+import static org.box3d4j.B3.b3_colorFuchsia;
+import static org.box3d4j.B3.b3_colorLime;
+import static org.box3d4j.B3.b3_debugMaterialMetallic;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3SensorBeginTouchEvent;
+import org.box3d4j.b3SensorEvents;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3ShapeId;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3SurfaceMaterial;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct release-size port of Benchmark / Sensor. */
+/**
+ * Direct release-size port of Benchmark / Sensor.
+ */
 public final class BenchmarkSensor {
     private static final int COLUMN_COUNT = 40;
     private static final int ROW_COUNT = 40;
 
-    private BenchmarkSensor() { }
+    private BenchmarkSensor() {
+    }
 
     public static SampleScene createScene() {
         return createScene(null);
@@ -21,18 +58,22 @@ public final class BenchmarkSensor {
 
     public static SampleScene createScene(WorldDebugHooks hooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (hooks != null) hooks.applyTo(worldDef);
+        if (hooks != null) {
+            hooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(world);
         b3World_SetCustomFilterCallback(world, State::filter, state);
         state.create();
         return new SampleScene("benchmark-sensor", world, state.focus,
-            null, timeStep -> state.afterStep(), List.of());
+                null, (float timeStep) -> state.afterStep(), List.of());
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -70,8 +111,7 @@ public final class BenchmarkSensor {
             shapeDef.isSensor = true;
             shapeDef.enableSensorEvents = true;
             shapeDef.userData = activeSensor;
-            shapeDef.baseMaterial.customColor =
-                b3MakeDebugColor(0x505050, b3_debugMaterialMetallic);
+            shapeDef.baseMaterial.customColor = b3MakeDebugColor(0x505050, b3_debugMaterialMetallic);
             float x = -40.0f * gridSize;
             for (int i = 0; i < 81; ++i) {
                 bodyDef.position = new b3Pos(x, 0.0f, 0.0f);
@@ -127,13 +167,14 @@ public final class BenchmarkSensor {
             Map<Long, b3BodyId> zombies = new LinkedHashMap<>();
             for (int i = 0; i < events.beginCount; ++i) {
                 b3SensorBeginTouchEvent event = events.beginEvents[i];
-                ShapeData data = (ShapeData)b3Shape_GetUserData(event.sensorShapeId);
+                ShapeData data = (ShapeData) b3Shape_GetUserData(event.sensorShapeId);
                 if (data.active) {
                     b3BodyId body = b3Shape_GetBody(event.visitorShapeId);
                     zombies.put(bodyKey(body), body);
                 } else {
-                    if (data.row == filterRow)
+                    if (data.row == filterRow) {
                         throw new IllegalStateException("custom sensor filter admitted the filtered row");
+                    }
                     b3SurfaceMaterial material = b3Shape_GetSurfaceMaterial(event.visitorShapeId);
                     material.customColor = b3_colorLime;
                     b3Shape_SetSurfaceMaterial(event.visitorShapeId, material);
@@ -141,29 +182,39 @@ public final class BenchmarkSensor {
             }
             for (int i = 0; i < events.endCount; ++i) {
                 b3ShapeId visitor = events.endEvents[i].visitorShapeId;
-                if (!b3Shape_IsValid(visitor)) continue;
+                if (!b3Shape_IsValid(visitor)) {
+                    continue;
+                }
                 b3SurfaceMaterial material = b3Shape_GetSurfaceMaterial(visitor);
                 material.customColor = 0;
                 b3Shape_SetSurfaceMaterial(visitor, material);
             }
-            for (b3BodyId body : zombies.values())
-                if (b3Body_IsValid(body)) b3DestroyBody(body);
-            if ((stepCount & 0x1F) == 0) createRow(10.0f + ROW_COUNT * 5.0f);
+            for (b3BodyId body : zombies.values()) {
+                if (b3Body_IsValid(body)) {
+                    b3DestroyBody(body);
+                }
+            }
+            if ((stepCount & 0x1F) == 0) {
+                createRow(10.0f + ROW_COUNT * 5.0f);
+            }
             maxBeginCount = Math.max(maxBeginCount, events.beginCount);
             maxEndCount = Math.max(maxEndCount, events.endCount);
         }
 
         static boolean filter(b3ShapeId idA, b3ShapeId idB, Object context) {
-            State state = (State)context;
+            State state = (State) context;
             ShapeData data = null;
-            if (b3Shape_IsSensor(idA)) data = (ShapeData)b3Shape_GetUserData(idA);
-            else if (b3Shape_IsSensor(idB)) data = (ShapeData)b3Shape_GetUserData(idB);
+            if (b3Shape_IsSensor(idA)) {
+                data = (ShapeData) b3Shape_GetUserData(idA);
+            } else if (b3Shape_IsSensor(idB)) {
+                data = (ShapeData) b3Shape_GetUserData(idB);
+            }
             return data == null || data.active || data.row != state.filterRow;
         }
 
         private static long bodyKey(b3BodyId body) {
-            return ((long)body.world0 << 48) ^ ((long)body.generation << 32)
-                ^ (body.index1 & 0xFFFFFFFFL);
+            return ((long) body.world0 << 48) ^ ((long) body.generation << 32)
+                    ^ (body.index1 & 0xFFFFFFFFL);
         }
 
         private static void copy(b3BodyId target, b3BodyId source) {

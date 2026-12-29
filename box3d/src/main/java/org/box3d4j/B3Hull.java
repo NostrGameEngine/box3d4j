@@ -1,11 +1,35 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_HULL_LIMIT;
+import static org.box3d4j.B3.B3_HULL_VERSION;
+import static org.box3d4j.B3.B3_MAX_HULL_EDGES;
+import static org.box3d4j.B3.B3_MAX_HULL_FACES;
+import static org.box3d4j.B3.B3_MAX_HULL_VERTICES;
+import static org.box3d4j.B3.b3Abs;
+import static org.box3d4j.B3.b3AbsFloat;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3ClampInt;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3Dot;
+import static org.box3d4j.B3.b3IsValidHull;
+import static org.box3d4j.B3.b3Length;
+import static org.box3d4j.B3.b3MakePlaneFromNormalAndPoint;
+import static org.box3d4j.B3.b3Max;
+import static org.box3d4j.B3.b3MaxFloat;
+import static org.box3d4j.B3.b3Min;
+import static org.box3d4j.B3.b3MinFloat;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3Normalize;
+import static org.box3d4j.B3.b3PlaneSeparation;
+import static org.box3d4j.B3.b3ScalarTripleProduct;
+import static org.box3d4j.B3.b3Sub;
+
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.box3d4j.B3.*;
-
-/** Direct Java translation of the upstream QuickHull builder in hull.c. */
+/**
+ * Direct Java translation of the upstream QuickHull builder in hull.c.
+ */
 final class B3Hull {
     private static final int VISIBLE = 0;
     private static final int DELETE = 1;
@@ -104,7 +128,7 @@ final class B3Hull {
             return null;
         }
         if (builder.finalVertexCount > B3_MAX_HULL_VERTICES || builder.finalFaceCount > B3_MAX_HULL_FACES
-            || builder.finalHalfEdgeCount > 2*B3_MAX_HULL_EDGES) {
+                || builder.finalHalfEdgeCount > 2 * B3_MAX_HULL_EDGES) {
             return null;
         }
         return emit(builder);
@@ -185,12 +209,13 @@ final class B3Hull {
         face.edge = null;
     }
 
-    private static void findFarthestCardinal(int[] output, float tolerance, int vertexCount, b3Vec3[] points) {
+    private static void findFarthestCardinal(int[] output, float tolerance, int vertexCount,
+            b3Vec3[] points) {
         b3Vec3 v0 = points[0];
-        b3Vec3[] minPt = {v0, v0, v0};
-        b3Vec3[] maxPt = {v0, v0, v0};
-        int[] minIndex = {0, 0, 0};
-        int[] maxIndex = {0, 0, 0};
+        b3Vec3[] minPt = { v0, v0, v0 };
+        b3Vec3[] maxPt = { v0, v0, v0 };
+        int[] minIndex = { 0, 0, 0 };
+        int[] maxIndex = { 0, 0, 0 };
         for (int i = 1; i < vertexCount; ++i) {
             b3Vec3 v = points[i];
             if (v.x < minPt[0].x) {
@@ -215,9 +240,9 @@ final class B3Hull {
                 maxIndex[2] = i;
             }
         }
-        float[] distances = {maxPt[0].x - minPt[0].x, maxPt[1].y - minPt[1].y, maxPt[2].z - minPt[2].z};
+        float[] distances = { maxPt[0].x - minPt[0].x, maxPt[1].y - minPt[1].y, maxPt[2].z - minPt[2].z };
         int axis = distances[0] < distances[1] ? (distances[1] < distances[2] ? 2 : 1)
-            : (distances[0] < distances[2] ? 2 : 0);
+                : (distances[0] < distances[2] ? 2 : 0);
         output[0] = -1;
         output[1] = -1;
         if (distances[axis] > 2.0f * tolerance) {
@@ -226,7 +251,8 @@ final class B3Hull {
         }
     }
 
-    private static int findFarthestFromLine(int index1, int index2, float tolerance, int count, b3Vec3[] points) {
+    private static int findFarthestFromLine(int index1, int index2, float tolerance, int count,
+            b3Vec3[] points) {
         b3Vec3 a = points[index1];
         b3Vec3 ab = b3Sub(points[index2], a);
         float invAbLengthSqr = 1.0f / b3Dot(ab, ab);
@@ -246,7 +272,8 @@ final class B3Hull {
         return maxIndex;
     }
 
-    private static int findFarthestFromPlane(int i1, int i2, int i3, float tolerance, int count, b3Vec3[] points) {
+    private static int findFarthestFromPlane(int i1, int i2, int i3, float tolerance, int count,
+            b3Vec3[] points) {
         b3Vec3 normal = b3Normalize(b3Cross(b3Sub(points[i2], points[i1]), b3Sub(points[i3], points[i1])));
         b3Plane plane = b3MakePlaneFromNormalAndPoint(normal, points[i1]);
         float maxDistance = 2.0f * tolerance;
@@ -313,7 +340,7 @@ final class B3Hull {
             normal.z += (v1.x - v2.x) * (v1.y + v2.y);
             edge = edge.next;
         } while (edge != face.edge);
-        centroid = b3MulSV(1.0f / (float)count, centroid);
+        centroid = b3MulSV(1.0f / (float) count, centroid);
         centroid = b3Add(centroid, origin);
         float length = b3Length(normal);
         normal = b3MulSV(1.0f / length, normal);
@@ -400,7 +427,7 @@ final class B3Hull {
             float maxDistance = b.minOutside;
             Face maxFace = null;
             for (Node node = b.faceHead.next; node != b.faceHead; node = node.next) {
-                Face face = (Face)node.owner;
+                Face face = (Face) node.owner;
                 float distance = b3PlaneSeparation(face.plane, points[index]);
                 if (distance > maxDistance) {
                     maxDistance = distance;
@@ -424,7 +451,7 @@ final class B3Hull {
         Vertex maxVertex = null;
         float maxDistance = minOutside;
         for (Node node = face.conflictHead.next; node != face.conflictHead; node = node.next) {
-            Vertex vertex = (Vertex)node.owner;
+            Vertex vertex = (Vertex) node.owner;
             float distance = b3PlaneSeparation(face.plane, vertex.position);
             if (distance > maxDistance) {
                 maxDistance = distance;
@@ -439,7 +466,7 @@ final class B3Hull {
         Vertex maxVertex = null;
         float maxDistance = b.minOutside;
         for (Node node = b.faceHead.next; node != b.faceHead; node = node.next) {
-            Face face = (Face)node.owner;
+            Face face = (Face) node.owner;
             if (face.maxConflict != null && face.maxConflictDistance > maxDistance) {
                 maxDistance = face.maxConflictDistance;
                 maxVertex = face.maxConflict;
@@ -451,7 +478,7 @@ final class B3Hull {
     private static void drainConflictList(Builder b, Face face) {
         Node node = face.conflictHead.next;
         while (node != face.conflictHead) {
-            Vertex orphan = (Vertex)node.owner;
+            Vertex orphan = (Vertex) node.owner;
             node = node.next;
             orphan.conflictFace = null;
             remove(orphan.link);
@@ -554,7 +581,7 @@ final class B3Hull {
         for (Face merged : b.mergedFaces) {
             Node node = merged.conflictHead.next;
             while (node != merged.conflictHead) {
-                Vertex vertex = (Vertex)node.owner;
+                Vertex vertex = (Vertex) node.owner;
                 node = node.next;
                 remove(vertex.link);
                 float distance = b3PlaneSeparation(face.plane, vertex.position);
@@ -675,7 +702,7 @@ final class B3Hull {
     private static void resolveVertices(Builder b) {
         Node node = b.orphanedHead.next;
         while (node != b.orphanedHead) {
-            Vertex vertex = (Vertex)node.owner;
+            Vertex vertex = (Vertex) node.owner;
             node = node.next;
             remove(vertex.link);
             float maxDistance = b.minOutside;
@@ -703,7 +730,7 @@ final class B3Hull {
     private static void resolveFaces(Builder b) {
         Node node = b.faceHead.next;
         while (node != b.faceHead) {
-            Face face = (Face)node.owner;
+            Face face = (Face) node.owner;
             node = node.next;
             if (face.mark == DELETE && contains(face.link)) {
                 remove(face.link);
@@ -734,7 +761,7 @@ final class B3Hull {
         int faceCount = 0;
         int halfEdgeCount = 0;
         for (Node faceNode = b.faceHead.next; faceNode != b.faceHead; faceNode = faceNode.next) {
-            Face face = (Face)faceNode.owner;
+            Face face = (Face) faceNode.owner;
             Edge edge = face.edge;
             do {
                 edge.origin.reachable = true;
@@ -748,7 +775,7 @@ final class B3Hull {
         int vertexCount = 0;
         Node node = b.vertexHead.next;
         while (node != b.vertexHead) {
-            Vertex vertex = (Vertex)node.owner;
+            Vertex vertex = (Vertex) node.owner;
             node = node.next;
             if (!vertex.reachable) {
                 remove(vertex.link);
@@ -764,7 +791,7 @@ final class B3Hull {
     }
 
     private static boolean construct(Builder b, b3Vec3[] points, int pointCount, int maxVertexCount,
-                                     b3Vec3 origin, b3Vec3[] shiftedPoints) {
+            b3Vec3 origin, b3Vec3[] shiftedPoints) {
         for (int i = 0; i < pointCount; ++i) {
             shiftedPoints[i] = b3Sub(points[i], origin);
         }
@@ -789,14 +816,14 @@ final class B3Hull {
     private static b3HullData emit(Builder b) {
         List<Vertex> tempVertices = new ArrayList<>();
         for (Node node = b.vertexHead.next; node != b.vertexHead; node = node.next) {
-            Vertex vertex = (Vertex)node.owner;
+            Vertex vertex = (Vertex) node.owner;
             vertex.finalIndex = tempVertices.size();
             tempVertices.add(vertex);
         }
         List<Face> tempFaces = new ArrayList<>();
         List<Edge> tempEdges = new ArrayList<>();
         for (Node node = b.faceHead.next; node != b.faceHead; node = node.next) {
-            Face face = (Face)node.owner;
+            Face face = (Face) node.owner;
             face.finalIndex = tempFaces.size();
             tempFaces.add(face);
             Edge edge = face.edge;
@@ -843,7 +870,7 @@ final class B3Hull {
         for (int i = 0; i < edgeCount; ++i) {
             Edge edge = tempEdges.get(i);
             hull.edges[i] = new b3HullHalfEdge(edge.next.finalIndex, edge.twin.finalIndex,
-                edge.origin.finalIndex, edge.face.finalIndex);
+                    edge.origin.finalIndex, edge.face.finalIndex);
             hull.vertices[edge.origin.finalIndex].edge = i;
         }
         for (int i = 0; i < faceCount; ++i) {

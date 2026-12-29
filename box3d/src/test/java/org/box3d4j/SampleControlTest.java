@@ -1,40 +1,61 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.BodyType;
-import org.box3d4j.samples.DisableBody;
-import org.box3d4j.samples.SampleControl;
-import org.box3d4j.samples.SampleScene;
-import org.box3d4j.samples.Weeble;
-import org.box3d4j.samples.MotorJointSample;
-import org.box3d4j.samples.PrismaticJointSample;
-import org.box3d4j.samples.SphericalJointSample;
-import org.box3d4j.samples.ParallelJointSample;
-import org.box3d4j.samples.RevoluteJointSample;
-import org.box3d4j.samples.WeldJointSample;
-import org.box3d4j.samples.WheelJointSample;
-import org.box3d4j.samples.BallAndChain;
-import org.box3d4j.samples.Bridge;
-import org.box3d4j.samples.Door;
-import org.box3d4j.samples.MotionLocksSample;
-import org.box3d4j.samples.TopDownFriction;
-import org.box3d4j.samples.Driving;
-import org.box3d4j.samples.GearLift;
-import org.box3d4j.samples.StaticInvoke;
-import org.box3d4j.samples.Wind;
-import org.box3d4j.samples.BodyCast;
-import org.box3d4j.samples.JengaStack;
-import org.box3d4j.samples.OverlapRecovery;
-import org.box3d4j.samples.OverflowColorPile;
-import org.box3d4j.samples.SensorHits;
-import org.junit.jupiter.api.Test;
-
-import static org.box3d4j.B3.*;
+import static org.box3d4j.B3.B3_GRAPH_COLOR_COUNT;
+import static org.box3d4j.B3.b3Body_GetJoints;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetRotation;
+import static org.box3d4j.B3.b3Body_GetType;
+import static org.box3d4j.B3.b3Body_IsBullet;
+import static org.box3d4j.B3.b3Body_IsEnabled;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3Joint_GetType;
+import static org.box3d4j.B3.b3LengthSquared;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.box3d4j.B3.b3_distanceJoint;
+import static org.box3d4j.B3.b3_kinematicBody;
+import static org.box3d4j.B3.b3_motorJoint;
+import static org.box3d4j.B3.b3_parallelJoint;
+import static org.box3d4j.B3.b3_prismaticJoint;
+import static org.box3d4j.B3.b3_revoluteJoint;
+import static org.box3d4j.B3.b3_sphericalJoint;
+import static org.box3d4j.B3.b3_weldJoint;
+import static org.box3d4j.B3.b3_wheelJoint;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.box3d4j.samples.BallAndChain;
+import org.box3d4j.samples.BodyCast;
+import org.box3d4j.samples.BodyType;
+import org.box3d4j.samples.Bridge;
+import org.box3d4j.samples.DisableBody;
+import org.box3d4j.samples.Door;
+import org.box3d4j.samples.Driving;
+import org.box3d4j.samples.GearLift;
+import org.box3d4j.samples.JengaStack;
+import org.box3d4j.samples.MotionLocksSample;
+import org.box3d4j.samples.MotorJointSample;
+import org.box3d4j.samples.OverflowColorPile;
+import org.box3d4j.samples.OverlapRecovery;
+import org.box3d4j.samples.ParallelJointSample;
+import org.box3d4j.samples.PrismaticJointSample;
+import org.box3d4j.samples.RevoluteJointSample;
+import org.box3d4j.samples.SampleControl;
+import org.box3d4j.samples.SampleScene;
+import org.box3d4j.samples.SensorHits;
+import org.box3d4j.samples.SphericalJointSample;
+import org.box3d4j.samples.StaticInvoke;
+import org.box3d4j.samples.TopDownFriction;
+import org.box3d4j.samples.Weeble;
+import org.box3d4j.samples.WeldJointSample;
+import org.box3d4j.samples.WheelJointSample;
+import org.box3d4j.samples.Wind;
+import org.junit.jupiter.api.Test;
+
 final class SampleControlTest {
-    @Test void bodyTypeChoiceAppliesTheUpstreamKinematicTransition() {
+    @Test
+    void bodyTypeChoiceAppliesTheUpstreamKinematicTransition() {
         try (SampleScene scene = BodyType.createScene()) {
             SampleControl type = scene.controls().get(0);
             assertEquals("Dynamic", type.valueLabel());
@@ -50,7 +71,8 @@ final class SampleControlTest {
         }
     }
 
-    @Test void weebleActionsAndMagnitudeMutateTheLiveWorld() {
+    @Test
+    void weebleActionsAndMagnitudeMutateTheLiveWorld() {
         try (SampleScene scene = Weeble.createScene()) {
             SampleControl teleport = scene.controls().get(0);
             SampleControl explode = scene.controls().get(1);
@@ -64,7 +86,8 @@ final class SampleControlTest {
         }
     }
 
-    @Test void disableToggleControlsTheSameLinkDrivenByTheStepHook() {
+    @Test
+    void disableToggleControlsTheSameLinkDrivenByTheStepHook() {
         try (SampleScene scene = DisableBody.createScene()) {
             SampleControl link = scene.controls().get(0);
             assertTrue(b3Body_IsEnabled(scene.focusBody()));
@@ -76,7 +99,8 @@ final class SampleControlTest {
         }
     }
 
-    @Test void jointSamplesExposeLiveUpstreamControls() {
+    @Test
+    void jointSamplesExposeLiveUpstreamControls() {
         try (SampleScene scene = MotorJointSample.createScene()) {
             assertJoint(scene, b3_motorJoint, 4);
             scene.controls().get(0).adjust(1);
@@ -169,13 +193,16 @@ final class SampleControlTest {
         }
     }
 
-    @Test void staticInvokeControlsAndDelayedCreationFollowTheUpstreamStep() {
+    @Test
+    void staticInvokeControlsAndDelayedCreationFollowTheUpstreamStep() {
         try (SampleScene scene = StaticInvoke.createScene()) {
             assertEquals(2, scene.controls().size());
             assertEquals(2, b3World_GetCounters(scene.worldId()).bodyCount);
             scene.controls().get(0).activate();
             assertTrue(scene.controls().get(0).isEnabled());
-            for (int i = 0; i < 20; ++i) scene.step();
+            for (int i = 0; i < 20; ++i) {
+                scene.step();
+            }
             assertEquals(3, b3World_GetCounters(scene.worldId()).bodyCount);
             scene.controls().get(1).activate();
             assertEquals(2, b3World_GetCounters(scene.worldId()).bodyCount);
@@ -184,14 +211,17 @@ final class SampleControlTest {
         }
     }
 
-    @Test void windControlsRebuildTheLiveChainAndPreserveAValidFocusBody() {
+    @Test
+    void windControlsRebuildTheLiveChainAndPreserveAValidFocusBody() {
         try (SampleScene scene = Wind.createScene()) {
             assertEquals(5, scene.controls().size());
             assertEquals(12, b3World_GetCounters(scene.worldId()).bodyCount);
             scene.controls().get(0).adjust(-1);
             assertEquals("Capsule", scene.controls().get(0).valueLabel());
             assertTrue(b3Body_IsValid(scene.focusBody()));
-            for (int i = 0; i < 5; ++i) scene.controls().get(4).adjust(-1);
+            for (int i = 0; i < 5; ++i) {
+                scene.controls().get(4).adjust(-1);
+            }
             assertEquals("5", scene.controls().get(4).valueLabel());
             assertEquals(7, b3World_GetCounters(scene.worldId()).bodyCount);
             assertTrue(b3Body_IsValid(scene.focusBody()));
@@ -202,7 +232,8 @@ final class SampleControlTest {
         }
     }
 
-    @Test void bodyCastRunsQueriesWithoutAdvancingItsKinematicBody() {
+    @Test
+    void bodyCastRunsQueriesWithoutAdvancingItsKinematicBody() {
         try (SampleScene scene = BodyCast.createScene()) {
             b3Quat rotation = b3Body_GetRotation(scene.focusBody());
             BodyCast.QueryResult result = BodyCast.query(scene.focusBody());
@@ -219,7 +250,8 @@ final class SampleControlTest {
         }
     }
 
-    @Test void jengaShapeChoiceRebuildsTheStackAndPreservesFocus() {
+    @Test
+    void jengaShapeChoiceRebuildsTheStackAndPreservesFocus() {
         try (SampleScene scene = JengaStack.createScene()) {
             assertEquals(1, scene.controls().size());
             assertEquals("Hull", scene.controls().get(0).valueLabel());
@@ -234,7 +266,8 @@ final class SampleControlTest {
         }
     }
 
-    @Test void overlapRecoveryControlsRebuildBodiesAndRetuneTheWorld() {
+    @Test
+    void overlapRecoveryControlsRebuildBodiesAndRetuneTheWorld() {
         try (SampleScene scene = OverlapRecovery.createScene()) {
             assertEquals(7, scene.controls().size());
             assertEquals(11, b3World_GetCounters(scene.worldId()).bodyCount);
@@ -253,11 +286,16 @@ final class SampleControlTest {
         }
     }
 
-    /** Direct behavioral port of upstream WorldTest / TestOverflowColorPile. */
-    @Test void overflowColorPileExercisesTheOverflowSolverColor() {
+    /**
+     * Direct behavioral port of upstream WorldTest / TestOverflowColorPile.
+     */
+    @Test
+    void overflowColorPileExercisesTheOverflowSolverColor() {
         try (SampleScene scene = OverflowColorPile.createScene()) {
             assertEquals(27, b3World_GetCounters(scene.worldId()).bodyCount);
-            for (int i = 0; i < 10; ++i) scene.step();
+            for (int i = 0; i < 10; ++i) {
+                scene.step();
+            }
             b3Counters counters = b3World_GetCounters(scene.worldId());
             assertTrue(counters.contactCount > 0);
             assertTrue(counters.colorCounts[B3_GRAPH_COLOR_COUNT - 1] > 0);
@@ -265,7 +303,8 @@ final class SampleControlTest {
         }
     }
 
-    @Test void sensorHitsControlsRelaunchTheVisitorWithTheSelectedBulletMode() {
+    @Test
+    void sensorHitsControlsRelaunchTheVisitorWithTheSelectedBulletMode() {
         try (SampleScene scene = SensorHits.createScene()) {
             assertEquals(2, scene.controls().size());
             assertTrue(scene.controls().get(0).isEnabled());
@@ -287,7 +326,9 @@ final class SampleControlTest {
         int count = b3Body_GetJoints(scene.focusBody(), joints, joints.length);
         assertTrue(count > 0);
         boolean found = false;
-        for (int i = 0; i < count; ++i) found |= b3Joint_GetType(joints[i]) == expectedType;
+        for (int i = 0; i < count; ++i) {
+            found |= b3Joint_GetType(joints[i]) == expectedType;
+        }
         assertTrue(found, "expected joint type " + expectedType);
     }
 }

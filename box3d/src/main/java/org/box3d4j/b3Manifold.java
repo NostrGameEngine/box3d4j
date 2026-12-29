@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** World-space contact manifold with up to four solver points. */
+/**
+ * World-space contact manifold with up to four solver points.
+ */
 public class b3Manifold {
     public b3ManifoldPoint[] points = new b3ManifoldPoint[B3.B3_MAX_MANIFOLD_POINTS];
     public b3Vec3 normal = new b3Vec3();

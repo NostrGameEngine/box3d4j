@@ -1,6 +1,6 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -12,25 +12,27 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-/** Executable inventory of the remaining public-header gap. */
+/**
+ * Executable inventory of the remaining public-header gap.
+ */
 final class PublicApiSurfaceTest {
     private static final Pattern EXPORTED_FUNCTION = Pattern.compile(
-        "B3_API\\s+[^;{}]*?\\b(b3[A-Za-z0-9_]+)\\s*\\(", Pattern.DOTALL);
+            "B3_API\\s+[^;{}]*?\\b(b3[A-Za-z0-9_]+)\\s*\\(", Pattern.DOTALL);
     private static final Pattern INLINE_FUNCTION = Pattern.compile(
-        "B3_(?:ID_|FORCE_)?INLINE\\s+[^;{}]*?\\b(b3[A-Za-z0-9_]+)\\s*\\(", Pattern.DOTALL);
+            "B3_(?:ID_|FORCE_)?INLINE\\s+[^;{}]*?\\b(b3[A-Za-z0-9_]+)\\s*\\(", Pattern.DOTALL);
 
     private static final Set<String> EXPECTED_MISSING_EXPORTS = Set.of();
 
     private static final Set<String> EXPECTED_MISSING_INLINE = Set.of();
 
-    @Test void publicFunctionGapMatchesTheDocumentedPortingInventory() throws Exception {
+    @Test
+    void publicFunctionGapMatchesTheDocumentedPortingInventory() throws Exception {
         Set<String> javaApi = new TreeSet<>();
         for (Method method : B3.class.getDeclaredMethods()) {
             if (Modifier.isPublic(method.getModifiers()) && Modifier.isStatic(method.getModifiers())
-                && method.getName().startsWith("b3")) {
+                    && method.getName().startsWith("b3")) {
                 javaApi.add(method.getName());
             }
         }
@@ -52,9 +54,12 @@ final class PublicApiSurfaceTest {
         Set<String> result = new TreeSet<>();
         Path includeDirectory = Path.of("vendor", "box3d", "include", "box3d");
         try (Stream<Path> headers = Files.list(includeDirectory)) {
-            for (Path header : (Iterable<Path>) headers.filter(path -> path.toString().endsWith(".h"))::iterator) {
+            for (Path header : (Iterable<Path>) headers
+                    .filter((java.nio.file.Path path) -> path.toString().endsWith(".h"))::iterator) {
                 Matcher matcher = pattern.matcher(Files.readString(header, StandardCharsets.UTF_8));
-                while (matcher.find()) result.add(matcher.group(1));
+                while (matcher.find()) {
+                    result.add(matcher.group(1));
+                }
             }
         }
         return result;

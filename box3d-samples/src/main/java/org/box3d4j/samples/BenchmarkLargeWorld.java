@@ -1,19 +1,39 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-import static org.box3d4j.B3.*;
-
-/** Direct release-size port of Benchmark / Large World (1000 by 1000 static floor). */
+/**
+ * Direct release-size port of Benchmark / Large World (1000 by 1000 static floor).
+ */
 public final class BenchmarkLargeWorld {
     public static final int GRID_COUNT = 1000;
     public static final int SPHERE_COUNT = 100;
     public static final int DROP_INTERVAL = 5;
     public static final float CELL_SIZE = 10.0f;
 
-    private BenchmarkLargeWorld() { }
+    private BenchmarkLargeWorld() {
+    }
 
     public static SampleScene createScene() {
         return createScene(null);
@@ -27,19 +47,23 @@ public final class BenchmarkLargeWorld {
         worldDef.capacity.dynamicShapeCount = SPHERE_COUNT;
         worldDef.capacity.dynamicBodyCount = SPHERE_COUNT;
         worldDef.capacity.contactCount = Math.max(1024, 8 * SPHERE_COUNT);
-        if (hooks != null) hooks.applyTo(worldDef);
+        if (hooks != null) {
+            hooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(world);
         state.createFloor();
         return new SampleScene("benchmark-large-world", world, state.focus,
-            timeStep -> state.beforeStep(), null, List.of(), true, null,
-            SampleOverlaySupport.axes(
-                new b3WorldTransform(new b3Pos(0.0f, 0.1f, 0.0f), b3Quat_identity), 2.0f));
+                (float timeStep) -> state.beforeStep(), null, List.of(), true, null,
+                SampleOverlaySupport.axes(
+                        new b3WorldTransform(new b3Pos(0.0f, 0.1f, 0.0f), b3Quat_identity), 2.0f));
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -57,7 +81,7 @@ public final class BenchmarkLargeWorld {
         void createFloor() {
             float halfSpan = 0.5f * CELL_SIZE * GRID_COUNT;
             b3BoxHull box = b3MakeBoxHull(0.5f * CELL_SIZE, 0.25f,
-                0.5f * CELL_SIZE);
+                    0.5f * CELL_SIZE);
             b3BodyDef bodyDef = b3DefaultBodyDef();
             b3ShapeDef shapeDef = b3DefaultShapeDef();
             shapeDef.invokeContactCreation = true;
@@ -74,9 +98,11 @@ public final class BenchmarkLargeWorld {
 
         void beforeStep() {
             if (spheresDropped < SPHERE_COUNT && stepCount != 0
-                && stepCount % DROP_INTERVAL == 0) {
+                    && stepCount % DROP_INTERVAL == 0) {
                 int side = 1;
-                while (side * side < SPHERE_COUNT) ++side;
+                while (side * side < SPHERE_COUNT) {
+                    ++side;
+                }
                 int index = spheresDropped;
                 int gridX = index % side;
                 int gridZ = index / side;
@@ -90,7 +116,7 @@ public final class BenchmarkLargeWorld {
                 bodyDef.position = new b3Pos(x, 1.5f, z);
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateSphereShape(body, b3DefaultShapeDef(),
-                    new b3Sphere(b3Vec3_zero, 0.5f));
+                        new b3Sphere(b3Vec3_zero, 0.5f));
                 copy(focus, body);
                 ++spheresDropped;
             }

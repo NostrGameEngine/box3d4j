@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Fully owned compound geometry and its immutable child AABB tree. */
+/**
+ * Fully owned compound geometry and its immutable child AABB tree.
+ */
 public class b3CompoundData {
     public long version;
     public int byteCount;

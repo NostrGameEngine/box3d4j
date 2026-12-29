@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Convex point-cloud proxy used by GJK and shape casting. */
+/**
+ * Convex point-cloud proxy used by GJK and shape casting.
+ */
 public class b3ShapeProxy {
     public b3Vec3[] points;
     public int count;

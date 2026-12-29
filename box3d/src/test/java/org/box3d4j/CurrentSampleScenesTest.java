@@ -1,7 +1,15 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_GetMassData;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3World_GetAwakeBodyCount;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.box3d4j.B3.b3World_SetWorkerCount;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -9,19 +17,41 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.zip.GZIPInputStream;
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.box3d4j.samples.ClassRing;
+import org.box3d4j.samples.EdgeCrossing;
+import org.box3d4j.samples.FoldOut;
+import org.box3d4j.samples.IssueHeightfield;
+import org.box3d4j.samples.IssueHugeBox;
+import org.box3d4j.samples.IssueRestitutionOvershoot;
+import org.box3d4j.samples.IssueSlideTwistOffCenterShape;
+import org.box3d4j.samples.IssueThinWallPushOut;
+import org.box3d4j.samples.IssueWheelStack;
+import org.box3d4j.samples.OffsetKinematic;
+import org.box3d4j.samples.RestitutionScenes;
+import org.box3d4j.samples.SafetyFactor;
+import org.box3d4j.samples.SampleControl;
+import org.box3d4j.samples.SampleScene;
+import org.box3d4j.samples.SpinningCapsule;
+import org.junit.jupiter.api.Test;
 
 /**
  * Full 61-frame body, mass and counter traces from twenty-two current native sample setups.
  */
 final class CurrentSampleScenesTest {
-    @Test void nativeSampleTracesMatchWithOneWorker() throws Exception { verify(1); }
-    @Test void nativeSampleTracesMatchWithFourWorkers() throws Exception { verify(4); }
+    @Test
+    void nativeSampleTracesMatchWithOneWorker() throws Exception {
+        verify(1);
+    }
+
+    @Test
+    void nativeSampleTracesMatchWithFourWorkers() throws Exception {
+        verify(4);
+    }
 
     private static void verify(int workers) throws Exception {
         ByteBuffer bytes;
-        try (InputStream input = CurrentSampleScenesTest.class.getResourceAsStream("current-samples-f36d061.bin.gz")) {
+        try (InputStream input = CurrentSampleScenesTest.class
+                .getResourceAsStream("current-samples-f36d061.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
@@ -77,14 +107,15 @@ final class CurrentSampleScenesTest {
         assertFalse(bytes.hasRemaining());
     }
 
-    @Test void restitutionControlsRebuildBodiesWithinTheSameWorld() {
+    @Test
+    void restitutionControlsRebuildBodiesWithinTheSameWorld() {
         for (RestitutionScenes.Kind kind : RestitutionScenes.Kind.values()) {
             try (SampleScene scene = RestitutionScenes.createScene(kind, null)) {
                 b3BodyId focus = scene.focusBody();
                 b3BodyId previous = new b3BodyId(focus.index1, focus.world0, focus.generation);
                 int count = b3World_GetCounters(scene.worldId()).bodyCount;
                 SampleControl reset = scene.controls().stream().filter(control -> control.id.equals("reset"))
-                    .findFirst().orElseThrow();
+                        .findFirst().orElseThrow();
                 scene.step();
                 reset.activate();
                 assertFalse(b3Body_IsValid(previous), kind.toString());
@@ -95,7 +126,9 @@ final class CurrentSampleScenesTest {
     }
 
     private static void vector(ByteBuffer bytes, b3Vec3 value, String context) {
-        scalar(bytes, value.x, context); scalar(bytes, value.y, context); scalar(bytes, value.z, context);
+        scalar(bytes, value.x, context);
+        scalar(bytes, value.y, context);
+        scalar(bytes, value.z, context);
     }
 
     private static void scalar(ByteBuffer bytes, float value, String context) {
@@ -104,7 +137,9 @@ final class CurrentSampleScenesTest {
 
     private static void integer(ByteBuffer bytes, int actual, String context) {
         int expected = bytes.getInt();
-        if (expected != actual) throw new AssertionError(context + " expected="
-            + Integer.toHexString(expected) + " actual=" + Integer.toHexString(actual));
+        if (expected != actual) {
+            throw new AssertionError(context + " expected="
+                    + Integer.toHexString(expected) + " actual=" + Integer.toHexString(actual));
+        }
     }
 }

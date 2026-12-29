@@ -1,12 +1,43 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_IS_NULL;
+import static org.box3d4j.B3.B3_MAX_WORLD_IDS;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetWorld;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateDistanceJoint;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultDistanceJointDef;
+import static org.box3d4j.B3.b3DefaultQueryFilter;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3GetWorldCount;
+import static org.box3d4j.B3.b3LoadWorldId;
+import static org.box3d4j.B3.b3Shape_GetWorld;
+import static org.box3d4j.B3.b3Shape_IsValid;
+import static org.box3d4j.B3.b3StoreShapeId;
+import static org.box3d4j.B3.b3StoreWorldId;
+import static org.box3d4j.B3.b3World_GetGravity;
+import static org.box3d4j.B3.b3World_GetUserData;
+import static org.box3d4j.B3.b3World_IsValid;
+import static org.box3d4j.B3.b3World_OverlapAABB;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Public world lifecycle and boundary tests of the production metadata allocator.
@@ -15,10 +46,15 @@ final class WorldRegistryTest {
     private static final class Slot {
         final int index;
         final int generation;
-        Slot(int index, int generation) { this.index = index; this.generation = generation; }
+
+        Slot(int index, int generation) {
+            this.index = index;
+            this.generation = generation;
+        }
     }
 
-    @Test void oneHundredTwentyNineRealWorldsHaveIndependentBodiesShapesQueriesAndCleanup() {
+    @Test
+    void oneHundredTwentyNineRealWorldsHaveIndependentBodiesShapesQueriesAndCleanup() {
         synchronized (B3WorldPort.class) {
             int originalCount = b3GetWorldCount();
             List<b3WorldId> worlds = new ArrayList<>();
@@ -54,11 +90,12 @@ final class WorldRegistryTest {
                     b3ShapeId expectedShape = shapes.get(index);
                     AtomicInteger hits = new AtomicInteger();
                     assertEquals("world-" + index, b3World_GetUserData(world));
-                    b3World_OverlapAABB(world, bounds, b3DefaultQueryFilter(), (shape, context) -> {
-                        assertEquals(b3StoreShapeId(expectedShape), b3StoreShapeId(shape));
-                        hits.incrementAndGet();
-                        return true;
-                    }, null);
+                    b3World_OverlapAABB(world, bounds, b3DefaultQueryFilter(),
+                            (b3ShapeId shape, Object context) -> {
+                                assertEquals(b3StoreShapeId(expectedShape), b3StoreShapeId(shape));
+                                hits.incrementAndGet();
+                                return true;
+                            }, null);
                     assertEquals(1, hits.get(), "A query must see only its own world's shape");
                 }
                 b3Pos untouched = b3Body_GetPosition(bodies.get(1));
@@ -71,16 +108,25 @@ final class WorldRegistryTest {
                 assertThrows(IllegalArgumentException.class,
                         () -> b3CreateDistanceJoint(worlds.get(0), foreignJoint));
             } finally {
-                for (int index = worlds.size() - 1; index >= 0; index--) b3DestroyWorld(worlds.get(index));
+                for (int index = worlds.size() - 1; index >= 0; index--) {
+                    b3DestroyWorld(worlds.get(index));
+                }
             }
             assertEquals(originalCount, b3GetWorldCount());
-            for (b3WorldId world : worlds) assertFalse(b3World_IsValid(world));
-            for (b3BodyId body : bodies) assertFalse(b3Body_IsValid(body));
-            for (b3ShapeId shape : shapes) assertFalse(b3Shape_IsValid(shape));
+            for (b3WorldId world : worlds) {
+                assertFalse(b3World_IsValid(world));
+            }
+            for (b3BodyId body : bodies) {
+                assertFalse(b3Body_IsValid(body));
+            }
+            for (b3ShapeId shape : shapes) {
+                assertFalse(b3Shape_IsValid(shape));
+            }
         }
     }
 
-    @Test void destroyedWorldSlotReusesWithFreshGenerationAndStaleDestroyCannotCloseReplacement() {
+    @Test
+    void destroyedWorldSlotReusesWithFreshGenerationAndStaleDestroyCannotCloseReplacement() {
         synchronized (B3WorldPort.class) {
             b3WorldId old = b3CreateWorld(b3DefaultWorldDef());
             int stored = b3StoreWorldId(old);
@@ -100,7 +146,8 @@ final class WorldRegistryTest {
         }
     }
 
-    @Test void actualReplayReplacementKeepsTheWorldBindingAndLiveCount() {
+    @Test
+    void actualReplayReplacementKeepsTheWorldBindingAndLiveCount() {
         synchronized (B3WorldPort.class) {
             b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
             int stored = b3StoreWorldId(world);
@@ -108,7 +155,8 @@ final class WorldRegistryTest {
             try {
                 b3WorldDef resetDefinition = b3DefaultWorldDef();
                 resetDefinition.gravity = new b3Vec3(0, -3, 0);
-                B3WorldPort.DebugShapeRestore detached = B3WorldPort.resetWorldForReplay(world, resetDefinition);
+                B3WorldPort.DebugShapeRestore detached = B3WorldPort.resetWorldForReplay(world,
+                        resetDefinition);
                 B3WorldPort.finishWorldReplayReset(world, detached, true);
                 assertTrue(b3World_IsValid(world));
                 assertTrue(b3World_IsValid(b3LoadWorldId(stored)));
@@ -120,7 +168,8 @@ final class WorldRegistryTest {
         }
     }
 
-    @Test void actualAllocatorGrowsLazilyAndExhaustsTheUnsignedWorldIndexSpaceWithoutMintingIds() {
+    @Test
+    void actualAllocatorGrowsLazilyAndExhaustsTheUnsignedWorldIndexSpaceWithoutMintingIds() {
         B3WorldRegistry<Slot> registry = new B3WorldRegistry<>(2, B3_MAX_WORLD_IDS);
         assertEquals(2, registry.capacity());
         List<Slot> slots = new ArrayList<>();
@@ -137,10 +186,11 @@ final class WorldRegistryTest {
         assertEquals(0xFFFF, encodedLast.index1);
         assertFalse(B3_IS_NULL(encodedLast));
         AtomicInteger unexpectedFactories = new AtomicInteger();
-        assertThrows(IllegalStateException.class, () -> registry.create((index, generation) -> {
-            unexpectedFactories.incrementAndGet();
-            return new Slot(index, generation);
-        }));
+        assertThrows(IllegalStateException.class,
+                () -> registry.create((Integer index, Integer generation) -> {
+                    unexpectedFactories.incrementAndGet();
+                    return new Slot(index, generation);
+                }));
         assertEquals(0, unexpectedFactories.get());
         assertEquals(B3_MAX_WORLD_IDS, registry.size());
         Slot removed = slots.get(129);
@@ -153,7 +203,8 @@ final class WorldRegistryTest {
         assertSame(reused, registry.get(129));
     }
 
-    @Test void exhaustedGenerationRetiresTheSlotInsteadOfMakingAnAncientWorldIdValidAgain() {
+    @Test
+    void exhaustedGenerationRetiresTheSlotInsteadOfMakingAnAncientWorldIdValidAgain() {
         B3WorldRegistry<Slot> registry = new B3WorldRegistry<>(1, 1);
         for (int generation = 0; generation <= 0xFFFF; generation++) {
             Slot slot = registry.create(Slot::new);
@@ -167,11 +218,14 @@ final class WorldRegistryTest {
         assertEquals(1, registry.capacity());
     }
 
-    @Test void failedPhysicalFactoryAndWrongOwnerCannotPublishRefundOrReplaceAnotherWorld() {
+    @Test
+    void failedPhysicalFactoryAndWrongOwnerCannotPublishRefundOrReplaceAnotherWorld() {
         B3WorldRegistry<Slot> registry = new B3WorldRegistry<>(1, 2);
         RuntimeException physicalRefusal = new IllegalStateException("controlled allocation refusal");
         assertSame(physicalRefusal, assertThrows(RuntimeException.class,
-                () -> registry.create((index, generation) -> { throw physicalRefusal; })));
+                () -> registry.create((Integer index, Integer generation) -> {
+                    throw physicalRefusal;
+                })));
         assertEquals(0, registry.size());
         assertNull(registry.get(0));
         Slot live = registry.create(Slot::new);
@@ -184,10 +238,12 @@ final class WorldRegistryTest {
         registry.replace(0, live, replacement);
         assertSame(replacement, registry.get(0));
         assertEquals(1, registry.size());
-        assertThrows(NullPointerException.class, () -> registry.create((index, generation) -> null));
+        assertThrows(NullPointerException.class,
+                () -> registry.create((Integer index, Integer generation) -> null));
         assertEquals(1, registry.size());
         assertSame(replacement, registry.get(0));
-        assertEquals(2, registry.capacity(), "A failed factory may grow bounded metadata but cannot publish a world");
+        assertEquals(2, registry.capacity(),
+                "A failed factory may grow bounded metadata but cannot publish a world");
         Slot recovered = registry.create(Slot::new);
         assertEquals(1, recovered.index);
         assertEquals(0, recovered.generation, "Failed construction must not consume a generation");

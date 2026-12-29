@@ -1,10 +1,34 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_DEG_TO_RAD;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Vec3_axisX;
+import static org.box3d4j.B3.b3Vec3_zero;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Continuous / Thin Wall from {@code sample_continuous.cpp}. */
+/**
+ * Direct setup port of Continuous / Thin Wall from {@code sample_continuous.cpp}.
+ */
 public final class ThinWall {
     private ThinWall() {
     }
@@ -15,7 +39,9 @@ public final class ThinWall {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 40.0f);
 
@@ -40,7 +66,7 @@ public final class ThinWall {
         bodyDef.angularVelocity = new b3Vec3(20.0f, -5.0f, 0.0f);
         b3BodyId capsuleBody = b3CreateBody(world, bodyDef);
         b3Capsule capsule = new b3Capsule(new b3Vec3(-0.3f, 0.0f, 0.0f),
-            new b3Vec3(0.3f, 0.0f, 0.0f), 0.1f);
+                new b3Vec3(0.3f, 0.0f, 0.0f), 0.1f);
         b3CreateCapsuleShape(capsuleBody, shapeDef, capsule);
 
         bodyDef.position = new b3Pos(5.0f, 10.0f, 20.0f);
@@ -53,7 +79,9 @@ public final class ThinWall {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

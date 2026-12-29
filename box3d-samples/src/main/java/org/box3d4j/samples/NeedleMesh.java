@@ -1,10 +1,35 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3ComputeCosSin;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMesh;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3CosSin;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3MeshDef;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Continuous / Needle Mesh from {@code sample_continuous.cpp}. */
+/**
+ * Direct setup port of Continuous / Needle Mesh from {@code sample_continuous.cpp}.
+ */
 public final class NeedleMesh {
     private NeedleMesh() {
     }
@@ -15,14 +40,16 @@ public final class NeedleMesh {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
 
         b3MeshData[] needles = {
-            createNeedle(0.99f, 0.1f, new b3Vec3(0.2f, 0.0f, 0.2f), 8),
-            createNeedle(1.01f, 0.1f, new b3Vec3(0.2f, 0.0f, -0.2f), 8),
-            createNeedle(0.98f, 0.1f, new b3Vec3(-0.2f, 0.0f, -0.2f), 8),
-            createNeedle(1.02f, 0.1f, new b3Vec3(-0.2f, 0.0f, 0.2f), 8)
+                createNeedle(0.99f, 0.1f, new b3Vec3(0.2f, 0.0f, 0.2f), 8),
+                createNeedle(1.01f, 0.1f, new b3Vec3(0.2f, 0.0f, -0.2f), 8),
+                createNeedle(0.98f, 0.1f, new b3Vec3(-0.2f, 0.0f, -0.2f), 8),
+                createNeedle(1.02f, 0.1f, new b3Vec3(-0.2f, 0.0f, 0.2f), 8)
         };
         b3BodyId ground = b3CreateBody(world, b3DefaultBodyDef());
         b3ShapeDef shapeDef = b3DefaultShapeDef();
@@ -48,7 +75,7 @@ public final class NeedleMesh {
         for (int index = 1; index < vertices.length; ++index) {
             b3CosSin cs = b3ComputeCosSin(alpha);
             vertices[index] = b3Add(new b3Vec3(radius * cs.cosine, 0.0f,
-                radius * cs.sine), center);
+                    radius * cs.sine), center);
             alpha += deltaAlpha;
         }
 
@@ -72,7 +99,9 @@ public final class NeedleMesh {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

@@ -1,39 +1,70 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMesh;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MaxFloat;
+import static org.box3d4j.B3.b3MinFloat;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3_colorRed;
+import static org.box3d4j.B3.b3_colorWhite;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3MeshDef;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct port of Issues / s&amp;box Ghost Collisions. */
+/**
+ * Direct port of Issues / s&amp;box Ghost Collisions.
+ */
 public final class IssueSBoxGhostCollisions {
     public static final float SRC = 0.0254f;
     public static final float BODY_HALF_WIDTH = 16.0f * SRC;
     public static final float BODY_HALF_HEIGHT = 36.0f * SRC;
 
-    private IssueSBoxGhostCollisions() { }
+    private IssueSBoxGhostCollisions() {
+    }
 
-    public static SampleScene createScene() { return createScene(null); }
+    public static SampleScene createScene() {
+        return createScene(null);
+    }
 
     public static SampleScene createScene(WorldDebugHooks hooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (hooks != null) hooks.applyTo(worldDef);
+        if (hooks != null) {
+            hooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(world);
         state.createFloorChunk(0, -256.0f, 0.0f);
         state.createFloorChunk(1, 0.0f, 256.0f);
         state.createCharacter();
         List<SampleControl> controls = List.of(
-            SampleControl.decimal("walk-speed-x", "Walk Speed X (inch/s)",
-                () -> state.walkSpeedX / SRC, value -> state.walkSpeedX = value * SRC,
-                100, 400, 10, 0),
-            SampleControl.decimal("walk-speed-z", "Walk Speed Z (inch/s)",
-                () -> state.walkSpeedZ / SRC, value -> state.walkSpeedZ = value * SRC,
-                10, 100, 5, 0),
-            SampleControl.action("reset-counters", "Reset Counters", state::resetCounters)
-        );
+                SampleControl.decimal("walk-speed-x", "Walk Speed X (inch/s)",
+                        () -> state.walkSpeedX / SRC, (Float value) -> state.walkSpeedX = value * SRC,
+                        100, 400, 10, 0),
+                SampleControl.decimal("walk-speed-z", "Walk Speed Z (inch/s)",
+                        () -> state.walkSpeedZ / SRC, (Float value) -> state.walkSpeedZ = value * SRC,
+                        10, 100, 5, 0),
+                SampleControl.action("reset-counters", "Reset Counters", state::resetCounters));
         SampleOverlay overlay = sink -> {
             for (int i = 0; i < state.launchMarkerCount; ++i) {
                 sink.point(state.launchMarkers[i], 8.0f, b3_colorRed);
@@ -41,16 +72,18 @@ public final class IssueSBoxGhostCollisions {
             b3Pos position = b3Body_GetPosition(state.character);
             b3Vec3 velocity = b3Body_GetLinearVelocity(state.character);
             sink.text(position, String.format(java.util.Locale.ROOT,
-                "ghost launches: %d, worst: %.2f m/s; vertical: %.2f m/s",
-                state.launchCount, state.maxLaunchSpeed, velocity.y), b3_colorWhite);
+                    "ghost launches: %d, worst: %.2f m/s; vertical: %.2f m/s",
+                    state.launchCount, state.maxLaunchSpeed, velocity.y), b3_colorWhite);
         };
         return new SampleScene("issue-sbox-ghost-collisions", world, state.character,
-            state::beforeStep, state::afterStep, controls, true, state::close, overlay);
+                state::beforeStep, state::afterStep, controls, true, state::close, overlay);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -83,7 +116,9 @@ public final class IssueSBoxGhostCollisions {
         boolean wasLaunched;
         int launchMarkerCount;
 
-        State(b3WorldId world) { this.world = world; }
+        State(b3WorldId world) {
+            this.world = world;
+        }
 
         void createCharacter() {
             b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -104,15 +139,21 @@ public final class IssueSBoxGhostCollisions {
             shapeDef.density = 500.0f / volume;
             shapeDef.enableSpeculativeContact = false;
             b3CreateHullShape(character, shapeDef,
-                b3MakeBoxHull(BODY_HALF_WIDTH, BODY_HALF_HEIGHT, BODY_HALF_WIDTH).base);
+                    b3MakeBoxHull(BODY_HALF_WIDTH, BODY_HALF_HEIGHT, BODY_HALF_WIDTH).base);
         }
 
         void beforeStep(float timeStep) {
             b3Pos position = b3Body_GetPosition(character);
-            if (position.x > WALK_RANGE_X) walkDirectionX = -1.0f;
-            else if (position.x < -WALK_RANGE_X) walkDirectionX = 1.0f;
-            if (position.z > WALK_RANGE_Z) walkDirectionZ = -1.0f;
-            else if (position.z < -WALK_RANGE_Z) walkDirectionZ = 1.0f;
+            if (position.x > WALK_RANGE_X) {
+                walkDirectionX = -1.0f;
+            } else if (position.x < -WALK_RANGE_X) {
+                walkDirectionX = 1.0f;
+            }
+            if (position.z > WALK_RANGE_Z) {
+                walkDirectionZ = -1.0f;
+            } else if (position.z < -WALK_RANGE_Z) {
+                walkDirectionZ = 1.0f;
+            }
             b3Vec3 velocity = b3Body_GetLinearVelocity(character);
             velocity.x = walkDirectionX * walkSpeedX;
             velocity.z = walkDirectionZ * walkSpeedZ;
@@ -141,24 +182,30 @@ public final class IssueSBoxGhostCollisions {
         }
 
         void close() {
-            for (b3MeshData mesh : meshes) if (mesh != null) b3DestroyMesh(mesh);
+            for (b3MeshData mesh : meshes) {
+                if (mesh != null) {
+                    b3DestroyMesh(mesh);
+                }
+            }
         }
 
         void createFloorChunk(int chunk, float x0, float x1) {
             ArrayList<b3Vec3> vertices = new ArrayList<>();
             ArrayList<Integer> indices = new ArrayList<>();
-            float[][] slabSpans = {{-256.0f, BEAM_REGION_0}, {BEAM_REGION_1, 256.0f}};
+            float[][] slabSpans = { { -256.0f, BEAM_REGION_0 }, { BEAM_REGION_1, 256.0f } };
             for (float[] slab : slabSpans) {
                 float[] span = clipSpan(slab[0], slab[1], x0, x1);
-                if (span == null) continue;
+                if (span == null) {
+                    continue;
+                }
                 for (float tileX = span[0]; tileX < span[1]; tileX += TILE_SIZE_U) {
                     float tileX1 = b3MinFloat(tileX + TILE_SIZE_U, span[1]);
                     for (int tileZ = -HALF_WIDTH_U; tileZ < HALF_WIDTH_U; tileZ += TILE_SIZE_U) {
-                        int hash = hash(((int)tileX * 73856093) ^ (tileZ * 19349663)
-                            ^ (chunk * (int)2654435761L));
-                        float[] cells = {4.0f, 8.0f, 16.0f};
+                        int hash = hash(((int) tileX * 73856093) ^ (tileZ * 19349663)
+                                ^ (chunk * (int) 2654435761L));
+                        float[] cells = { 4.0f, 8.0f, 16.0f };
                         emitPatch(vertices, indices, tileX, tileX1, tileZ, tileZ + TILE_SIZE_U,
-                            0.0f, cells[Integer.remainderUnsigned(hash, 3)]);
+                                0.0f, cells[Integer.remainderUnsigned(hash, 3)]);
                     }
                 }
             }
@@ -172,14 +219,16 @@ public final class IssueSBoxGhostCollisions {
                 float top0 = pitLeft ? beamX + CHAMFER_WIDTH_U : beamX;
                 float top1 = pitRight ? beamX + BEAM_WIDTH_U - CHAMFER_WIDTH_U : beamX + BEAM_WIDTH_U;
                 float[] span = clipSpan(top0, top1, x0, x1);
-                if (span != null) emitPatch(vertices, indices, span[0], span[1], -HALF_WIDTH_U,
-                    HALF_WIDTH_U, 0.0f, 8.0f);
+                if (span != null) {
+                    emitPatch(vertices, indices, span[0], span[1], -HALF_WIDTH_U,
+                            HALF_WIDTH_U, 0.0f, 8.0f);
+                }
                 if (pitLeft && beamX >= x0 && beamX < x1) {
                     emitSlope(vertices, indices, beamX, pitTop, beamX + CHAMFER_WIDTH_U, 0.0f, 8.0f);
                 }
                 if (pitRight && beamX + BEAM_WIDTH_U > x0 && beamX + BEAM_WIDTH_U <= x1) {
                     emitSlope(vertices, indices, beamX + BEAM_WIDTH_U, pitTop,
-                        beamX + BEAM_WIDTH_U - CHAMFER_WIDTH_U, 0.0f, 8.0f);
+                            beamX + BEAM_WIDTH_U - CHAMFER_WIDTH_U, 0.0f, 8.0f);
                 }
                 if (pitRight) {
                     float pitLeftX = beamX + BEAM_WIDTH_U;
@@ -191,8 +240,10 @@ public final class IssueSBoxGhostCollisions {
                         emitWall(vertices, indices, pitRightX, pitBottom, pitTop, -1, 16.0f);
                     }
                     span = clipSpan(pitLeftX, pitRightX, x0, x1);
-                    if (span != null) emitPatch(vertices, indices, span[0], span[1],
-                        -HALF_WIDTH_U, HALF_WIDTH_U, pitBottom, 16.0f);
+                    if (span != null) {
+                        emitPatch(vertices, indices, span[0], span[1],
+                                -HALF_WIDTH_U, HALF_WIDTH_U, pitBottom, 16.0f);
+                    }
                 }
             }
 
@@ -221,21 +272,27 @@ public final class IssueSBoxGhostCollisions {
         private static float[] clipSpan(float a0, float a1, float c0, float c1) {
             float out0 = b3MaxFloat(a0, c0);
             float out1 = b3MinFloat(a1, c1);
-            return out1 - out0 > 0.01f ? new float[] {out0, out1} : null;
+            return out1 - out0 > 0.01f ? new float[] { out0, out1 } : null;
         }
 
         private static void emitTriangle(ArrayList<b3Vec3> vertices, ArrayList<Integer> indices,
-                                         b3Vec3 a, b3Vec3 b, b3Vec3 c) {
+                b3Vec3 a, b3Vec3 b, b3Vec3 c) {
             int base = vertices.size();
-            vertices.add(a); vertices.add(b); vertices.add(c);
-            indices.add(base); indices.add(base + 1); indices.add(base + 2);
+            vertices.add(a);
+            vertices.add(b);
+            vertices.add(c);
+            indices.add(base);
+            indices.add(base + 1);
+            indices.add(base + 2);
         }
 
         private static void emitPatch(ArrayList<b3Vec3> vertices, ArrayList<Integer> indices,
-                                      float x0, float x1, float z0, float z1, float y, float cell) {
-            if (x1 - x0 < 0.01f) return;
-            int countX = (int)((x1 - x0) / cell + 0.99f);
-            int countZ = (int)((z1 - z0) / cell + 0.99f);
+                float x0, float x1, float z0, float z1, float y, float cell) {
+            if (x1 - x0 < 0.01f) {
+                return;
+            }
+            int countX = (int) ((x1 - x0) / cell + 0.99f);
+            int countZ = (int) ((z1 - z0) / cell + 0.99f);
             for (int x = 0; x < countX; ++x) {
                 for (int z = 0; z < countZ; ++z) {
                     float cellX0 = x0 + (x1 - x0) * x / countX;
@@ -258,8 +315,8 @@ public final class IssueSBoxGhostCollisions {
         }
 
         private static void emitSlope(ArrayList<b3Vec3> vertices, ArrayList<Integer> indices,
-                                      float xLow, float yLow, float xHigh, float yHigh, float zCell) {
-            int countZ = (int)(2.0f * HALF_WIDTH_U / zCell + 0.99f);
+                float xLow, float yLow, float xHigh, float yHigh, float zCell) {
+            int countZ = (int) (2.0f * HALF_WIDTH_U / zCell + 0.99f);
             for (int z = 0; z < countZ; ++z) {
                 float z0 = -HALF_WIDTH_U + 2.0f * HALF_WIDTH_U * z / countZ;
                 float z1 = -HALF_WIDTH_U + 2.0f * HALF_WIDTH_U * (z + 1) / countZ;
@@ -273,8 +330,8 @@ public final class IssueSBoxGhostCollisions {
         }
 
         private static void emitWall(ArrayList<b3Vec3> vertices, ArrayList<Integer> indices,
-                                     float x, float y0, float y1, int facing, float zCell) {
-            int countZ = (int)(2.0f * HALF_WIDTH_U / zCell + 0.99f);
+                float x, float y0, float y1, int facing, float zCell) {
+            int countZ = (int) (2.0f * HALF_WIDTH_U / zCell + 0.99f);
             for (int z = 0; z < countZ; ++z) {
                 float z0 = -HALF_WIDTH_U + 2.0f * HALF_WIDTH_U * z / countZ;
                 float z1 = -HALF_WIDTH_U + 2.0f * HALF_WIDTH_U * (z + 1) / countZ;

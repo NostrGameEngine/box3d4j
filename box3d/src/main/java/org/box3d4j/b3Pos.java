@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** World position. The pinned single-precision build aliases this to {@code b3Vec3}. */
+/**
+ * World position. The pinned single-precision build aliases this to {@code b3Vec3}.
+ */
 public class b3Pos extends b3Vec3 {
     public b3Pos() {
     }

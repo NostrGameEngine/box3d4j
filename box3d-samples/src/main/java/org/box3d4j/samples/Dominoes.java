@@ -1,10 +1,32 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_DEG_TO_RAD;
+import static org.box3d4j.B3.b3Body_ApplyLinearImpulse;
+import static org.box3d4j.B3.b3ComputeCosSin;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3CosSin;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct full-size setup port of Stacking / Dominoes from {@code sample_stacking.cpp}. */
+/**
+ * Direct full-size setup port of Stacking / Dominoes from {@code sample_stacking.cpp}.
+ */
 public final class Dominoes {
     private static final int RING_COUNT = 30;
 
@@ -17,11 +39,13 @@ public final class Dominoes {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 80.0f);
         b3BoxHull box = b3MakeBoxHull(0.2f, 0.8f, 0.05f);
-        b3BodyId[] focus = {null};
+        b3BodyId[] focus = { null };
         for (int ring = 0; ring < RING_COUNT; ++ring) {
             createRing(world, 7.0f + 1.1f * ring, box, focus);
         }
@@ -30,13 +54,15 @@ public final class Dominoes {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static void createRing(b3WorldId world, float radius, b3BoxHull box,
-                                   b3BodyId[] focus) {
+            b3BodyId[] focus) {
         b3BodyDef bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
         b3ShapeDef shapeDef = b3DefaultShapeDef();
@@ -44,18 +70,20 @@ public final class Dominoes {
             b3CosSin cs = b3ComputeCosSin(B3_DEG_TO_RAD * alpha);
             float offset = alpha / 630.0f;
             b3Pos position = new b3Pos(
-                radius * cs.cosine - offset * cs.cosine,
-                0.8f,
-                radius * cs.sine - offset * cs.sine);
+                    radius * cs.cosine - offset * cs.cosine,
+                    0.8f,
+                    radius * cs.sine - offset * cs.sine);
             bodyDef.position = position;
             bodyDef.rotation = b3MakeQuatFromAxisAngle(b3Vec3_axisY,
-                -B3_DEG_TO_RAD * alpha);
+                    -B3_DEG_TO_RAD * alpha);
             b3BodyId body = b3CreateBody(world, bodyDef);
             b3CreateHullShape(body, shapeDef, box.base);
-            if (focus[0] == null) focus[0] = body;
+            if (focus[0] == null) {
+                focus[0] = body;
+            }
             if (alpha == 0.0f) {
                 b3Body_ApplyLinearImpulse(body, new b3Vec3(0.0f, 0.0f, 25.0f),
-                    new b3Pos(position.x, position.y + 0.8f, position.z), true);
+                        new b3Pos(position.x, position.y + 0.8f, position.z), true);
             }
         }
     }

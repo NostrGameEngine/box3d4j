@@ -1,10 +1,28 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_DEG_TO_RAD;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Vec3_axisX;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Port of Shapes / Inclined Plane from {@code sample_shapes.cpp}. */
+/**
+ * Port of Shapes / Inclined Plane from {@code sample_shapes.cpp}.
+ */
 public final class InclinedPlane {
     private InclinedPlane() {
     }
@@ -15,7 +33,9 @@ public final class InclinedPlane {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         b3BodyDef groundDef = b3DefaultBodyDef();
         groundDef.position = new b3Pos(0.0f, -1.0f, 0.0f);
@@ -39,14 +59,18 @@ public final class InclinedPlane {
             b3BodyId body = b3CreateBody(world, bodyDef);
             shapeDef.baseMaterial.friction = (i + 1) * (i + 1) * 0.04f;
             b3CreateHullShape(body, shapeDef, box);
-            if (i == 0) focus = body;
+            if (i == 0) {
+                focus = body;
+            }
         }
         return new SampleScene("inclined-plane", world, focus);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

@@ -1,6 +1,13 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Alloc;
+import static org.box3d4j.B3.b3Free;
+import static org.box3d4j.B3.b3GetByteCount;
+import static org.box3d4j.B3.b3SetAllocator;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.ByteBuffer;
@@ -11,13 +18,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntFunction;
+import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Native allocator contract and JVM convenience-overload parity, matching Box2D4J policy. */
+/**
+ * Native allocator contract and JVM convenience-overload parity, matching Box2D4J policy.
+ */
 final class AllocatorParityTest {
-    @Test void allocatorHookMatchesUpstreamC() throws Exception {
+    @Test
+    void allocatorHookMatchesUpstreamC() throws Exception {
         String[] lines = runProbe().split("\\R");
         AtomicInteger allocationCount = new AtomicInteger();
         AtomicInteger freeCount = new AtomicInteger();
@@ -26,31 +34,31 @@ final class AllocatorParityTest {
         long baseByteCount = b3GetByteCount();
 
         try {
-            b3SetAllocator((b3AllocFcn)(size, alignment) -> {
+            b3SetAllocator((b3AllocFcn) (int size, int alignment) -> {
                 allocationCount.incrementAndGet();
                 lastSize.set(size);
                 lastAlignment.set(alignment);
                 return ByteBuffer.allocate(size);
-            }, memory -> freeCount.incrementAndGet());
+            }, (java.nio.ByteBuffer memory) -> freeCount.incrementAndGet());
 
             assertZeroLine(lines[0], allocationCount.get(), b3GetByteCount() - baseByteCount);
 
             ByteBuffer buffer = b3Alloc(65);
             assertNotNull(buffer);
             assertAllocLine(lines[1], buffer.capacity(), lastSize.get(), lastAlignment.get(),
-                allocationCount.get(), b3GetByteCount() - baseByteCount);
+                    allocationCount.get(), b3GetByteCount() - baseByteCount);
             b3Free(buffer, 65);
             assertFreeLine(lines[2], freeCount.get(), b3GetByteCount() - baseByteCount);
 
             buffer = b3Alloc(32);
             assertNotNull(buffer);
             assertAllocLine(lines[3], buffer.capacity(), lastSize.get(), lastAlignment.get(),
-                allocationCount.get(), b3GetByteCount() - baseByteCount);
+                    allocationCount.get(), b3GetByteCount() - baseByteCount);
             b3Free(buffer, 32);
             assertFreeLine(lines[4], freeCount.get(), b3GetByteCount() - baseByteCount);
 
             AtomicInteger intFunctionSize = new AtomicInteger();
-            IntFunction<ByteBuffer> intFunctionAllocator = size -> {
+            IntFunction<ByteBuffer> intFunctionAllocator = (int size) -> {
                 intFunctionSize.set(size);
                 return ByteBuffer.allocate(size);
             };
@@ -61,10 +69,10 @@ final class AllocatorParityTest {
             b3Free(buffer, 33);
             assertEquals(baseByteCount, b3GetByteCount());
             assertEquals(2, freeCount.get(),
-                "JVM convenience allocator must detach the previous free callback");
+                    "JVM convenience allocator must detach the previous free callback");
 
             AtomicInteger convenienceSize = new AtomicInteger();
-            b3SetAllocator((B3Allocator)(size, alignment) -> {
+            b3SetAllocator((B3Allocator) (int size, int alignment) -> {
                 convenienceSize.set(size);
                 return ByteBuffer.allocate(size);
             });
@@ -72,15 +80,15 @@ final class AllocatorParityTest {
             assertEquals(32, convenienceSize.get());
             b3Free(buffer, 17);
             assertEquals(2, freeCount.get(),
-                "B3Allocator convenience overload must also detach the previous free callback");
+                    "B3Allocator convenience overload must also detach the previous free callback");
 
-            b3SetAllocator((b3AllocFcn)null, null);
+            b3SetAllocator((b3AllocFcn) null, null);
             buffer = b3Alloc(1);
             assertTrue(buffer.isDirect());
             b3Free(buffer, 1);
             assertEquals(baseByteCount, b3GetByteCount());
         } finally {
-            b3SetAllocator((b3AllocFcn)null, null);
+            b3SetAllocator((b3AllocFcn) null, null);
             assertEquals(baseByteCount, b3GetByteCount());
         }
     }
@@ -95,7 +103,7 @@ final class AllocatorParityTest {
     }
 
     private static void assertAllocLine(String line, int capacity, int size, int alignment,
-                                        int allocationCount, long byteCount) {
+            int allocationCount, long byteCount) {
         String[] parts = line.split("\\s+");
         assertEquals(1, Integer.parseInt(parts[1]));
         assertEquals(Integer.parseInt(parts[2]), capacity);
@@ -126,8 +134,8 @@ final class AllocatorParityTest {
         command.add("-I" + root.resolve("vendor/box3d/include"));
         command.add("-I" + root.resolve("vendor/box3d/src"));
         try (java.util.stream.Stream<Path> sources = Files.list(root.resolve("vendor/box3d/src"))) {
-            sources.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted().map(Path::toString).forEach(command::add);
+            sources.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted().map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_allocator_probe.c").toString());
         command.add("-pthread");
@@ -136,12 +144,12 @@ final class AllocatorParityTest {
         command.add(executable.toString());
 
         Process compile = new ProcessBuilder(command).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         String output = new String(compile.getInputStream().readAllBytes(),
-            StandardCharsets.UTF_8);
+                StandardCharsets.UTF_8);
         assertEquals(0, compile.waitFor(), output);
         Process run = new ProcessBuilder(executable.toString()).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         output = new String(run.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, run.waitFor(), output);
         return output;

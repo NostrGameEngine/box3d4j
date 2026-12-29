@@ -1,13 +1,73 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_DEG_TO_RAD;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3CollideCapsuleAndSphere;
+import static org.box3d4j.B3.b3CollideCapsules;
+import static org.box3d4j.B3.b3CollideHullAndCapsule;
+import static org.box3d4j.B3.b3CollideHullAndSphere;
+import static org.box3d4j.B3.b3CollideHulls;
+import static org.box3d4j.B3.b3CollideSpheres;
+import static org.box3d4j.B3.b3CollideTriangleAndCapsule;
+import static org.box3d4j.B3.b3CollideTriangleAndHull;
+import static org.box3d4j.B3.b3CollideTriangleAndSphere;
+import static org.box3d4j.B3.b3CreateCylinder;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3GetLengthUnitsPerMeter;
+import static org.box3d4j.B3.b3InvMulWorldTransforms;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3MakeTransformedBoxHull;
+import static org.box3d4j.B3.b3MulQuat;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3Normalize;
+import static org.box3d4j.B3.b3NormalizeQuat;
+import static org.box3d4j.B3.b3OffsetPos;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3RotateVector;
+import static org.box3d4j.B3.b3SubPos;
+import static org.box3d4j.B3.b3TransformPoint;
+import static org.box3d4j.B3.b3TransformWorldPoint;
+import static org.box3d4j.B3.b3Vec3_axisX;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3WorldTransform_identity;
+import static org.box3d4j.B3.b3_colorCyan;
+import static org.box3d4j.B3.b3_colorGreen;
+import static org.box3d4j.B3.b3_colorMediumPurple;
+import static org.box3d4j.B3.b3_colorWhite;
+import static org.box3d4j.B3.b3_colorYellow;
+import static org.box3d4j.B3.b3_manualEdgePairAxis;
+import static org.box3d4j.B3.b3_manualFaceAxisA;
+import static org.box3d4j.B3.b3_manualFaceAxisB;
 
 import java.util.Arrays;
 import java.util.List;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3LocalManifold;
+import org.box3d4j.b3LocalManifoldPoint;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3Quat;
+import org.box3d4j.b3SATCache;
+import org.box3d4j.b3SimplexCache;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Triangle;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-import static org.box3d4j.B3.*;
-
-/** Shared renderer-neutral port of the upstream Manifold and TriangleManifold bases. */
+/**
+ * Shared renderer-neutral port of the upstream Manifold and TriangleManifold bases.
+ */
 final class ManifoldSampleSupport {
     enum Kind {
         SPHERE_SPHERE("sphere-vs-sphere", false),
@@ -34,60 +94,63 @@ final class ManifoldSampleSupport {
 
     static SampleScene createScene(Kind kind, WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(kind);
         List<SampleControl> controls = List.of(
-            SampleControl.toggle("use-cache", "Use cache", () -> state.useCache,
-                state::setUseCache),
-            SampleControl.choice("feature", "Feature",
-                new String[]{"auto", "faceA", "faceB", "edgePair"},
-                () -> state.manualFeature, state::setManualFeature),
-            slider("bx", "Shape B X", () -> state.transformB.p.x,
-                value -> state.setPosition(value, state.transformB.p.y, state.transformB.p.z),
-                -6.0f, 6.0f, 0.1f),
-            slider("by", "Shape B Y", () -> state.transformB.p.y,
-                value -> state.setPosition(state.transformB.p.x, value, state.transformB.p.z),
-                -3.0f, 6.0f, 0.1f),
-            slider("bz", "Shape B Z", () -> state.transformB.p.z,
-                value -> state.setPosition(state.transformB.p.x, state.transformB.p.y, value),
-                -6.0f, 6.0f, 0.1f),
-            slider("rx", "Shape B rotation X", () -> state.rotation.x,
-                value -> state.setRotation(value, state.rotation.y, state.rotation.z),
-                -180.0f, 180.0f, 5.0f),
-            slider("ry", "Shape B rotation Y", () -> state.rotation.y,
-                value -> state.setRotation(state.rotation.x, value, state.rotation.z),
-                -180.0f, 180.0f, 5.0f),
-            slider("rz", "Shape B rotation Z", () -> state.rotation.z,
-                value -> state.setRotation(state.rotation.x, state.rotation.y, value),
-                -180.0f, 180.0f, 5.0f),
-            SampleControl.action("reset", "Reset transform", state::reset)
-        );
+                SampleControl.toggle("use-cache", "Use cache", () -> state.useCache,
+                        state::setUseCache),
+                SampleControl.choice("feature", "Feature",
+                        new String[] { "auto", "faceA", "faceB", "edgePair" },
+                        () -> state.manualFeature, state::setManualFeature),
+                slider("bx", "Shape B X", () -> state.transformB.p.x,
+                        (Float value) -> state.setPosition(value, state.transformB.p.y, state.transformB.p.z),
+                        -6.0f, 6.0f, 0.1f),
+                slider("by", "Shape B Y", () -> state.transformB.p.y,
+                        (Float value) -> state.setPosition(state.transformB.p.x, value, state.transformB.p.z),
+                        -3.0f, 6.0f, 0.1f),
+                slider("bz", "Shape B Z", () -> state.transformB.p.z,
+                        (Float value) -> state.setPosition(state.transformB.p.x, state.transformB.p.y, value),
+                        -6.0f, 6.0f, 0.1f),
+                slider("rx", "Shape B rotation X", () -> state.rotation.x,
+                        (Float value) -> state.setRotation(value, state.rotation.y, state.rotation.z),
+                        -180.0f, 180.0f, 5.0f),
+                slider("ry", "Shape B rotation Y", () -> state.rotation.y,
+                        (Float value) -> state.setRotation(state.rotation.x, value, state.rotation.z),
+                        -180.0f, 180.0f, 5.0f),
+                slider("rz", "Shape B rotation Z", () -> state.rotation.z,
+                        (Float value) -> state.setRotation(state.rotation.x, state.rotation.y, value),
+                        -180.0f, 180.0f, 5.0f),
+                SampleControl.action("reset", "Reset transform", state::reset));
         SampleOverlay overlay = state::draw;
         return new SampleScene(kind.slug, world, new b3BodyId(),
-            timeStep -> state.compute(), null, controls, false, state::close, overlay);
+                (float timeStep) -> state.compute(), null, controls, false, state::close, overlay);
     }
 
     static ManifoldResult run(Kind kind, int steps) {
         State state = new State(kind);
         try {
-            for (int i = 0; i < Math.max(1, steps); ++i) state.compute();
+            for (int i = 0; i < Math.max(1, steps); ++i) {
+                state.compute();
+            }
             float separation = state.manifold.pointCount == 0 ? 0.0f
-                : state.manifold.points[0].separation;
+                    : state.manifold.points[0].separation;
             return new ManifoldResult(kind.slug, state.manifold.pointCount,
-                state.manifold.normal.copy(), separation, state.manifold.feature,
-                state.satCache.type, state.satCache.hit);
+                    state.manifold.normal.copy(), separation, state.manifold.feature,
+                    state.satCache.type, state.satCache.hit);
         } finally {
             state.close();
         }
     }
 
     private static SampleControl slider(String id, String label,
-                                        java.util.function.Supplier<Float> value,
-                                        java.util.function.Consumer<Float> setter,
-                                        float minimum, float maximum, float step) {
+            java.util.function.Supplier<Float> value,
+            java.util.function.Consumer<Float> setter,
+            float minimum, float maximum, float step) {
         return SampleControl.decimal(id, label, value, setter, minimum, maximum,
-            step, 2);
+                step, 2);
     }
 
     static final class State {
@@ -116,9 +179,9 @@ final class ManifoldSampleSupport {
             this.kind = kind;
             manifold = new b3LocalManifold(kind.triangleFrame ? 8 : 64);
             transformA = new b3WorldTransform(new b3Pos(3.5f, 0.5f, 0.0f),
-                b3MakeQuatFromAxisAngle(b3Vec3_axisY, 0.5f * B3_PI));
+                    b3MakeQuatFromAxisAngle(b3Vec3_axisY, 0.5f * B3_PI));
             transformB = new b3WorldTransform(new b3Pos(0.0f, 1.5f, 3.5f),
-                b3Quat_identity);
+                    b3Quat_identity);
             initializeGeometry();
             initialTransformB = transformB.copy();
             baseRotation = transformB.q.copy();
@@ -132,11 +195,11 @@ final class ManifoldSampleSupport {
                     break;
                 case CAPSULE_SPHERE:
                     capsule = new b3Capsule(new b3Vec3(-2.0f, 0.0f, 0.0f),
-                        new b3Vec3(2.0f, 0.0f, 0.0f), 1.0f);
+                            new b3Vec3(2.0f, 0.0f, 0.0f), 1.0f);
                     sphere = new b3Sphere(new b3Vec3(), 2.0f);
                     transformA = b3WorldTransform_identity.copy();
                     transformB = new b3WorldTransform(new b3Pos(-4.0f, 0.0f, 0.0f),
-                        b3Quat_identity);
+                            b3Quat_identity);
                     break;
                 case HULL_SPHERE:
                     sphere = new b3Sphere(new b3Vec3(), 1.0f);
@@ -144,51 +207,51 @@ final class ManifoldSampleSupport {
                     hullA = boxA.base;
                     transformA = b3WorldTransform_identity.copy();
                     transformB = new b3WorldTransform(new b3Pos(1.5f, 0.0f, 0.0f),
-                        b3Quat_identity);
+                            b3Quat_identity);
                     break;
                 case TRIANGLE_SPHERE:
                     sphere = new b3Sphere(new b3Vec3(), 0.25f);
                     setTriangle(new b3Vec3(0.0f, 0.0f, 0.0f),
-                        new b3Vec3(4.0f, 0.0f, 4.0f),
-                        new b3Vec3(4.0f, 0.0f, 0.0f));
+                            new b3Vec3(4.0f, 0.0f, 4.0f),
+                            new b3Vec3(4.0f, 0.0f, 0.0f));
                     transformA = b3WorldTransform_identity.copy();
                     transformB = new b3WorldTransform(new b3Pos(2.0f, 0.5f, 1.0f),
-                        b3Quat_identity);
+                            b3Quat_identity);
                     break;
                 case CAPSULE_CAPSULE:
                     capsule = new b3Capsule(new b3Vec3(-2.0f, 0.0f, 0.0f),
-                        new b3Vec3(2.0f, 0.0f, 0.0f), 1.0f);
+                            new b3Vec3(2.0f, 0.0f, 0.0f), 1.0f);
                     transformA = new b3WorldTransform(new b3Pos(1.0f, 1.0f, 0.0f),
-                        b3Quat_identity);
+                            b3Quat_identity);
                     transformB = new b3WorldTransform(new b3Pos(-4.0f, 1.0f, 0.0f),
-                        b3Quat_identity);
+                            b3Quat_identity);
                     break;
                 case CAPSULE_HULL:
                     capsule = new b3Capsule(new b3Vec3(-1.0f, 0.0f, 0.0f),
-                        new b3Vec3(1.0f, 0.0f, 0.0f), 0.5f);
+                            new b3Vec3(1.0f, 0.0f, 0.0f), 0.5f);
                     boxA = b3MakeBoxHull(1.0f, 0.5f, 0.5f);
                     hullA = boxA.base;
                     transformA = b3WorldTransform_identity.copy();
                     transformB = new b3WorldTransform(
-                        new b3Pos(1.58523774f, 0.729615569f, 0.451690674f),
-                        new b3Quat(new b3Vec3(-0.00256555085f, -0.0201825816f,
-                            0.126076236f), 0.991811991f));
+                            new b3Pos(1.58523774f, 0.729615569f, 0.451690674f),
+                            new b3Quat(new b3Vec3(-0.00256555085f, -0.0201825816f,
+                                    0.126076236f), 0.991811991f));
                     break;
                 case TRIANGLE_CAPSULE:
                     capsule = new b3Capsule(new b3Vec3(0.0f, -0.2f, 0.0f),
-                        new b3Vec3(0.0f, 0.2f, 0.0f), 0.05f);
+                            new b3Vec3(0.0f, 0.2f, 0.0f), 0.05f);
                     setTriangle(new b3Vec3(-4.0f, 0.0f, -4.0f),
-                        new b3Vec3(-4.0f, 0.0f, 0.0f), new b3Vec3());
+                            new b3Vec3(-4.0f, 0.0f, 0.0f), new b3Vec3());
                     transformA = b3WorldTransform_identity.copy();
                     transformB = new b3WorldTransform(
-                        new b3Pos(-0.5f, 0.123778239f, -0.5f),
-                        new b3Quat(new b3Vec3(-0.157559350f, 0.294042289f,
-                            0.821513653f), -0.462417006f));
+                            new b3Pos(-0.5f, 0.123778239f, -0.5f),
+                            new b3Quat(new b3Vec3(-0.157559350f, 0.294042289f,
+                                    0.821513653f), -0.462417006f));
                     break;
                 case HULL_HULL:
                     boxA = b3MakeTransformedBoxHull(0.5f, 1.0f, 1.0f,
-                        new b3Transform(new b3Vec3(1.0f, 0.5f, 0.0f),
-                            b3Quat_identity));
+                            new b3Transform(new b3Vec3(1.0f, 0.5f, 0.0f),
+                                    b3Quat_identity));
                     boxB = b3MakeBoxHull(0.5f, 0.5f, 0.5f);
                     hullA = boxA.base;
                     hullB = boxB.base;
@@ -197,13 +260,13 @@ final class ManifoldSampleSupport {
                     break;
                 case TRIANGLE_HULL:
                     setTriangle(new b3Vec3(1.0f, 0.0f, 1.0f),
-                        new b3Vec3(1.0f, 0.0f, 0.0f), new b3Vec3());
+                            new b3Vec3(1.0f, 0.0f, 0.0f), new b3Vec3());
                     boxA = b3MakeBoxHull(0.5f, 0.5f, 0.5f);
                     cylinder = b3CreateCylinder(0.4f, 0.05f, 0.0f, 6);
                     hullB = boxA.base;
                     transformA = b3WorldTransform_identity.copy();
                     transformB = new b3WorldTransform(new b3Pos(0.0f, 0.45f, 0.1f),
-                        b3Quat_identity);
+                            b3Quat_identity);
                     flags = 0;
                     break;
                 default:
@@ -238,7 +301,7 @@ final class ManifoldSampleSupport {
             b3Quat qy = b3MakeQuatFromAxisAngle(b3Vec3_axisY, y * B3_DEG_TO_RAD);
             b3Quat qz = b3MakeQuatFromAxisAngle(b3Vec3_axisZ, z * B3_DEG_TO_RAD);
             transformB.q = b3NormalizeQuat(b3MulQuat(baseRotation,
-                b3MulQuat(qz, b3MulQuat(qy, qx))));
+                    b3MulQuat(qz, b3MulQuat(qy, qx))));
             compute();
         }
 
@@ -263,46 +326,55 @@ final class ManifoldSampleSupport {
                 case CAPSULE_SPHERE:
                     bToA = b3InvMulWorldTransforms(transformA, transformB);
                     b3CollideCapsuleAndSphere(manifold, manifold.points.length,
-                        capsule, sphere, bToA);
+                            capsule, sphere, bToA);
                     break;
                 case HULL_SPHERE:
-                    if (!useCache) clearSimplex();
+                    if (!useCache) {
+                        clearSimplex();
+                    }
                     bToA = b3InvMulWorldTransforms(transformA, transformB);
                     b3CollideHullAndSphere(manifold, manifold.points.length,
-                        hullA, sphere, bToA, simplexCache);
+                            hullA, sphere, bToA, simplexCache);
                     break;
                 case TRIANGLE_SPHERE:
                     b3Transform triangleToShape = b3InvMulWorldTransforms(transformB,
-                        transformA);
-                    b3CollideTriangleAndSphere(manifold, manifold.points.length, transformedTriangle(triangleToShape), sphere);
+                            transformA);
+                    b3CollideTriangleAndSphere(manifold, manifold.points.length,
+                            transformedTriangle(triangleToShape), sphere);
                     break;
                 case CAPSULE_CAPSULE:
                     bToA = b3InvMulWorldTransforms(transformA, transformB);
                     b3CollideCapsules(manifold, manifold.points.length, capsule,
-                        capsule, bToA);
+                            capsule, bToA);
                     break;
                 case CAPSULE_HULL:
-                    if (!useCache) clearSimplex();
+                    if (!useCache) {
+                        clearSimplex();
+                    }
                     bToA = b3InvMulWorldTransforms(transformA, transformB);
                     b3CollideHullAndCapsule(manifold, manifold.points.length,
-                        hullA, capsule, bToA, simplexCache);
+                            hullA, capsule, bToA, simplexCache);
                     break;
                 case TRIANGLE_CAPSULE:
-                    if (!useCache) clearSimplex();
+                    if (!useCache) {
+                        clearSimplex();
+                    }
                     triangleToShape = b3InvMulWorldTransforms(transformB, transformA);
-                    b3CollideTriangleAndCapsule(manifold, manifold.points.length, transformedTriangle(triangleToShape), capsule, simplexCache);
+                    b3CollideTriangleAndCapsule(manifold, manifold.points.length,
+                            transformedTriangle(triangleToShape), capsule, simplexCache);
                     break;
                 case HULL_HULL:
                     prepareSat();
                     bToA = b3InvMulWorldTransforms(transformA, transformB);
                     b3CollideHulls(manifold, manifold.points.length, hullA, hullB,
-                        bToA, satCache);
+                            bToA, satCache);
                     break;
                 case TRIANGLE_HULL:
                     prepareSat();
                     triangleToShape = b3InvMulWorldTransforms(transformB, transformA);
                     b3Vec3[] local = transformedTriangle(triangleToShape);
-                    b3CollideTriangleAndHull(manifold, manifold.points.length, local[0], local[1], local[2], flags, hullB, satCache, true);
+                    b3CollideTriangleAndHull(manifold, manifold.points.length, local[0], local[1], local[2],
+                            flags, hullB, satCache, true);
                     break;
                 default:
                     throw new AssertionError(kind);
@@ -310,9 +382,9 @@ final class ManifoldSampleSupport {
         }
 
         private b3Vec3[] transformedTriangle(b3Transform transform) {
-            return new b3Vec3[]{b3TransformPoint(transform, triangle[0]),
-                b3TransformPoint(transform, triangle[1]),
-                b3TransformPoint(transform, triangle[2])};
+            return new b3Vec3[] { b3TransformPoint(transform, triangle[0]),
+                    b3TransformPoint(transform, triangle[1]),
+                    b3TransformPoint(transform, triangle[2]) };
         }
 
         private void prepareSat() {
@@ -337,8 +409,12 @@ final class ManifoldSampleSupport {
         void draw(SampleOverlay.Sink sink) {
             drawShapes(sink);
             BoxHullSample.axes(sink);
-            if (kind.triangleFrame) drawTriangleNormal(sink);
-            if (manifold.pointCount == 0) return;
+            if (kind.triangleFrame) {
+                drawTriangleNormal(sink);
+            }
+            if (manifold.pointCount == 0) {
+                return;
+            }
             b3WorldTransform frame = kind.triangleFrame ? transformB : transformA;
             b3Vec3 normal = b3RotateVector(frame.q, manifold.normal);
             float length = 0.5f * b3GetLengthUnitsPerMeter();
@@ -346,9 +422,10 @@ final class ManifoldSampleSupport {
                 b3LocalManifoldPoint contact = manifold.points[i];
                 b3Pos point = b3TransformWorldPoint(frame, contact.point);
                 sink.line(point, b3OffsetPos(point, b3MulSV(length, normal)),
-                    b3_colorWhite);
+                        b3_colorWhite);
                 sink.point(point, 10.0f, contact.separation > 0.0f
-                    ? b3_colorWhite : b3_colorYellow);
+                        ? b3_colorWhite
+                        : b3_colorYellow);
             }
         }
 
@@ -397,7 +474,9 @@ final class ManifoldSampleSupport {
 
         private b3Triangle triangleShape() {
             b3Triangle shape = new b3Triangle();
-            for (int i = 0; i < 3; ++i) shape.vertices[i] = triangle[i].copy();
+            for (int i = 0; i < 3; ++i) {
+                shape.vertices[i] = triangle[i].copy();
+            }
             return shape;
         }
 
@@ -409,13 +488,15 @@ final class ManifoldSampleSupport {
             b3Vec3 e2 = b3SubPos(p3, p1);
             b3Vec3 normal = b3Normalize(b3Cross(e1, e2));
             b3Pos center = b3OffsetPos(p1, b3MulSV(1.0f / 3.0f,
-                b3Add(e1, e2)));
+                    b3Add(e1, e2)));
             sink.line(center, b3OffsetPos(center, b3MulSV(0.5f, normal)),
-                b3_colorMediumPurple);
+                    b3_colorMediumPurple);
         }
 
         void close() {
-            if (cylinder != null) b3DestroyHull(cylinder);
+            if (cylinder != null) {
+                b3DestroyHull(cylinder);
+            }
         }
     }
 }

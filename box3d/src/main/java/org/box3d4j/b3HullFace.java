@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** A convex-hull face, represented by an arbitrary half-edge on its boundary. */
+/**
+ * A convex-hull face, represented by an arbitrary half-edge on its boundary.
+ */
 public class b3HullFace {
     public int edge;
 

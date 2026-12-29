@@ -1,14 +1,61 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.B3_DEG_TO_RAD;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3Body_ApplyMassFromShapes;
+import static org.box3d4j.B3.b3Body_GetWorldCenterOfMass;
+import static org.box3d4j.B3.b3Body_SetAngularVelocity;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCylinder;
+import static org.box3d4j.B3.b3CreateGridMesh;
+import static org.box3d4j.B3.b3CreateHull;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateTorusMesh;
+import static org.box3d4j.B3.b3CreateWaveMesh;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3InvRotateVector;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3MulAdd;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3RotateVector;
+import static org.box3d4j.B3.b3SubPos;
+import static org.box3d4j.B3.b3Vec3_axisX;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_kinematicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3Quat;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
+import org.box3d4j.b3WorldTransform;
 
-import static org.box3d4j.B3.*;
-
-/** Direct release-size ports of the shared Rain, Trees, and Washer benchmarks. */
+/**
+ * Direct release-size ports of the shared Rain, Trees, and Washer benchmarks.
+ */
 final class BenchmarkWorldSupport {
-    enum Kind { RAIN, FALLING_TREES, WASHER }
+    enum Kind {
+        RAIN, FALLING_TREES, WASHER
+    }
 
     private BenchmarkWorldSupport() {
     }
@@ -28,14 +75,18 @@ final class BenchmarkWorldSupport {
 
     static SampleResult run(Kind kind, int steps) {
         try (SampleScene scene = createScene(kind, null)) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
 
     private static b3WorldId createWorld(WorldDebugHooks hooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (hooks != null) hooks.applyTo(worldDef);
+        if (hooks != null) {
+            hooks.applyTo(worldDef);
+        }
         return b3CreateWorld(worldDef);
     }
 
@@ -44,9 +95,9 @@ final class BenchmarkWorldSupport {
         RainState state = new RainState(world);
         state.create();
         return new SampleScene("benchmark-rain", world, state.focus,
-            timeStep -> state.update(), null, List.of(), true, state::close,
-            SampleOverlaySupport.axes(
-                new b3WorldTransform(new b3Pos(0.0f, 0.1f, 0.0f), b3Quat_identity), 2.0f));
+                (float timeStep) -> state.update(), null, List.of(), true, state::close,
+                SampleOverlaySupport.axes(
+                        new b3WorldTransform(new b3Pos(0.0f, 0.1f, 0.0f), b3Quat_identity), 2.0f));
     }
 
     private static SampleScene fallingTrees(WorldDebugHooks hooks) {
@@ -54,13 +105,12 @@ final class BenchmarkWorldSupport {
         TreeState state = new TreeState(world, hooks);
         state.create(1);
         List<SampleControl> controls = List.of(
-            SampleControl.choice("grid-size", "Grid size",
-                new String[]{"100cm", "50cm", "25cm"},
-                () -> state.gridIndex,
-                value -> state.rebuild(value == 0 ? 1 : value == 1 ? 2 : 4, value))
-        );
+                SampleControl.choice("grid-size", "Grid size",
+                        new String[] { "100cm", "50cm", "25cm" },
+                        () -> state.gridIndex,
+                        (int value) -> state.rebuild(value == 0 ? 1 : value == 1 ? 2 : 4, value)));
         return new SampleScene("benchmark-falling-trees", world, state.focus,
-            null, null, controls, true, state::close);
+                null, null, controls, true, state::close);
     }
 
     private static SampleScene washer(WorldDebugHooks hooks) {
@@ -69,17 +119,19 @@ final class BenchmarkWorldSupport {
         bodyDef.position.y = -1.0f;
         b3BodyId ground = b3CreateBody(world, bodyDef);
         b3CreateHullShape(ground, b3DefaultShapeDef(),
-            b3MakeBoxHull(60.0f, 1.0f, 60.0f).base);
+                b3MakeBoxHull(60.0f, 1.0f, 60.0f).base);
 
         bodyDef = b3DefaultBodyDef();
         bodyDef.position = new b3Pos(0.0f, 21.0f, 0.0f);
         bodyDef.type = b3_kinematicBody;
         bodyDef.angularVelocity = new b3Vec3(0.0f, 0.0f,
-            B3_DEG_TO_RAD * 25.0f);
+                B3_DEG_TO_RAD * 25.0f);
         bodyDef.linearVelocity = new b3Vec3(0.001f, -0.002f, 0.0f);
         b3BodyId washer = b3CreateBody(world, bodyDef);
         b3ShapeDef shapeDef = b3DefaultShapeDef();
-        float r0 = 14.0f, r1 = 16.0f, r2 = 18.0f;
+        float r0 = 14.0f;
+        float r1 = 16.0f;
+        float r2 = 18.0f;
         b3Vec3 negativeDepth = new b3Vec3(0.0f, 0.0f, -10.0f);
         b3Vec3 positiveDepth = new b3Vec3(0.0f, 0.0f, 10.0f);
         float angle = B3_PI / 18.0f;
@@ -91,10 +143,11 @@ final class BenchmarkWorldSupport {
             b3Vec3 a1 = b3InvRotateVector(offsetRotation, u1);
             b3Vec3 a2 = b3RotateVector(offsetRotation, u2);
             createWasherSection(washer, shapeDef, negativeDepth, positiveDepth,
-                r1, r2, a1, a2);
-            if (i % 9 == 0)
+                    r1, r2, a1, a2);
+            if (i % 9 == 0) {
                 createWasherSection(washer, shapeDef, negativeDepth, positiveDepth,
-                    r0, r1, u1, u2);
+                        r0, r1, u1, u2);
+            }
             u1 = u2;
         }
 
@@ -125,18 +178,18 @@ final class BenchmarkWorldSupport {
     }
 
     private static void createWasherSection(b3BodyId body, b3ShapeDef shapeDef,
-                                             b3Vec3 negativeDepth, b3Vec3 positiveDepth,
-                                             float innerRadius, float outerRadius,
-                                             b3Vec3 a1, b3Vec3 a2) {
+            b3Vec3 negativeDepth, b3Vec3 positiveDepth,
+            float innerRadius, float outerRadius,
+            b3Vec3 a1, b3Vec3 a2) {
         b3Vec3[] points = {
-            b3MulAdd(negativeDepth, innerRadius, a1),
-            b3MulAdd(negativeDepth, outerRadius, a1),
-            b3MulAdd(negativeDepth, innerRadius, a2),
-            b3MulAdd(negativeDepth, outerRadius, a2),
-            b3MulAdd(positiveDepth, innerRadius, a1),
-            b3MulAdd(positiveDepth, outerRadius, a1),
-            b3MulAdd(positiveDepth, innerRadius, a2),
-            b3MulAdd(positiveDepth, outerRadius, a2)
+                b3MulAdd(negativeDepth, innerRadius, a1),
+                b3MulAdd(negativeDepth, outerRadius, a1),
+                b3MulAdd(negativeDepth, innerRadius, a2),
+                b3MulAdd(negativeDepth, outerRadius, a2),
+                b3MulAdd(positiveDepth, innerRadius, a1),
+                b3MulAdd(positiveDepth, outerRadius, a1),
+                b3MulAdd(positiveDepth, innerRadius, a2),
+                b3MulAdd(positiveDepth, outerRadius, a2)
         };
         b3HullData hull = b3CreateHull(points, points.length, points.length);
         b3CreateHullShape(body, shapeDef, hull);
@@ -156,7 +209,9 @@ final class BenchmarkWorldSupport {
         int columnIndex;
         int stepCount;
 
-        RainState(b3WorldId world) { this.world = world; }
+        RainState(b3WorldId world) {
+            this.world = world;
+        }
 
         void create() {
             int halfRows = 4;
@@ -184,7 +239,9 @@ final class BenchmarkWorldSupport {
             int delay = 0x2F;
             if ((stepCount & delay) == 0) {
                 if (columnCount < GRID_COUNT) {
-                    for (int i = 0; i < GRID_COUNT; ++i) createGroup(i, columnCount);
+                    for (int i = 0; i < GRID_COUNT; ++i) {
+                        createGroup(i, columnCount);
+                    }
                     columnCount = Math.min(columnCount + 1, GRID_COUNT);
                 } else {
                     for (int i = 0; i < GRID_COUNT; ++i) {
@@ -202,12 +259,12 @@ final class BenchmarkWorldSupport {
             float span = GRID_COUNT * GRID_SIZE;
             float distance = span / GRID_COUNT;
             b3Pos position = new b3Pos(-0.5f * span + distance * (column + 0.5f),
-                20.0f, -0.5f * span + distance * (row + 0.5f));
+                    20.0f, -0.5f * span + distance * (row + 0.5f));
             for (int i = 0; i < GROUP_SIZE; ++i) {
                 Human human = new Human();
                 groups[groupIndex][i] = human;
                 human.create(world, position, 5.0f, 1.0f, 0.7f,
-                    groupIndex, null, false);
+                        groupIndex, null, false);
                 position.x += 0.75f;
             }
         }
@@ -215,7 +272,9 @@ final class BenchmarkWorldSupport {
         void destroyGroup(int row, int column) {
             int groupIndex = row * GRID_COUNT + column;
             for (int i = 0; i < GROUP_SIZE; ++i) {
-                if (groups[groupIndex][i] != null) groups[groupIndex][i].destroy();
+                if (groups[groupIndex][i] != null) {
+                    groups[groupIndex][i].destroy();
+                }
                 groups[groupIndex][i] = null;
             }
         }
@@ -240,9 +299,13 @@ final class BenchmarkWorldSupport {
 
         void rebuild(int scale, int index) {
             b3DestroyWorld(world);
-            if (mesh != null) b3DestroyMesh(mesh);
+            if (mesh != null) {
+                b3DestroyMesh(mesh);
+            }
             b3WorldDef worldDef = b3DefaultWorldDef();
-            if (hooks != null) hooks.applyTo(worldDef);
+            if (hooks != null) {
+                hooks.applyTo(worldDef);
+            }
             copy(world, b3CreateWorld(worldDef));
             gridIndex = index;
             create(scale);
@@ -253,7 +316,7 @@ final class BenchmarkWorldSupport {
             bodyDef.rotation = b3MakeQuatFromAxisAngle(b3Vec3_axisX, 0.0f);
             b3BodyId ground = b3CreateBody(world, bodyDef);
             mesh = b3CreateWaveMesh(scale * 150, scale * 200, 1.0f / scale,
-                0.4f, 0.05f, 0.1f);
+                    0.4f, 0.05f, 0.1f);
             b3ShapeDef shapeDef = b3DefaultShapeDef();
             b3CreateMeshShape(ground, shapeDef, mesh, b3Vec3_one);
             bodyDef.type = b3_dynamicBody;
@@ -264,10 +327,12 @@ final class BenchmarkWorldSupport {
             shapeDef.updateBodyMass = false;
             shapeDef.density = 1.0f;
             b3HullData[] hulls = new b3HullData[22];
-            float y = 1.0f, radius = 0.75f, length = 1.5f;
+            float y = 1.0f;
+            float radius = 0.75f;
+            float length = 1.5f;
             for (int i = 0; i < hulls.length; ++i) {
                 hulls[i] = b3CreateCylinder(length + 2.0f * radius, radius,
-                    y - radius, 6);
+                        y - radius, 6);
                 y += length + 2.0f * radius;
                 radius *= 0.95f;
             }
@@ -276,24 +341,30 @@ final class BenchmarkWorldSupport {
             for (int bodyIndex = 0; bodyIndex < 50; ++bodyIndex) {
                 bodyDef.position = new b3Pos(0.0f, 1.0f, z);
                 b3BodyId body = b3CreateBody(world, bodyDef);
-                for (b3HullData hull : hulls) b3CreateHullShape(body, shapeDef, hull);
+                for (b3HullData hull : hulls) {
+                    b3CreateHullShape(body, shapeDef, hull);
+                }
                 float velocityScale = 0.5f + (0.5f * bodyIndex) / 50.0f;
                 b3Body_ApplyMassFromShapes(body);
                 b3Pos center = b3Body_GetWorldCenterOfMass(body);
                 b3Vec3 omega = new b3Vec3(0.0f, 0.0f,
-                    velocityScale * angularVelocity);
+                        velocityScale * angularVelocity);
                 b3Body_SetAngularVelocity(body, omega);
                 b3Body_SetLinearVelocity(body,
-                    b3Cross(omega, b3SubPos(center, bodyDef.position)));
+                        b3Cross(omega, b3SubPos(center, bodyDef.position)));
                 copy(focus, body);
                 z += 3.0f;
                 angularVelocity = -angularVelocity;
             }
-            for (b3HullData hull : hulls) b3DestroyHull(hull);
+            for (b3HullData hull : hulls) {
+                b3DestroyHull(hull);
+            }
         }
 
         void close() {
-            if (mesh != null) b3DestroyMesh(mesh);
+            if (mesh != null) {
+                b3DestroyMesh(mesh);
+            }
         }
     }
 

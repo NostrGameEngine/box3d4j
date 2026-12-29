@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Callback bundle and options passed to {@link B3#b3World_Draw}. */
+/**
+ * Callback bundle and options passed to {@link B3#b3World_Draw}.
+ */
 public class b3DebugDraw {
     public b3DrawShapeFcn DrawShapeFcn;
     public b3DrawSegmentFcn DrawSegmentFcn;

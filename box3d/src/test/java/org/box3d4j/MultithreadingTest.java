@@ -1,6 +1,24 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.B3_MAX_WORKERS;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateDistanceJoint;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultDistanceJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyJoint;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.box3d4j.B3.b3World_GetWorkerCount;
+import static org.box3d4j.B3.b3World_SetWorkerCount;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -15,44 +33,48 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class MultithreadingTest {
-    @Test void adapterRejectsInvalidWorkerCounts() {
+    @Test
+    void adapterRejectsInvalidWorkerCounts() {
         b3WorldDef worldDef = b3DefaultWorldDef();
         assertThrows(NullPointerException.class, () -> worldDef.setTaskScheduler(null));
         assertThrows(IllegalArgumentException.class,
-            () -> worldDef.setTaskScheduler(new InvalidScheduler(0)));
+                () -> worldDef.setTaskScheduler(new InvalidScheduler(0)));
         assertThrows(IllegalArgumentException.class,
-            () -> worldDef.setTaskScheduler(new InvalidScheduler(B3_MAX_WORKERS + 1)));
+                () -> worldDef.setTaskScheduler(new InvalidScheduler(B3_MAX_WORKERS + 1)));
     }
 
-    @Test void builtInSchedulerReusesFixedSlotsAndPropagatesTaskFailures() {
-        AtomicInteger calls=new AtomicInteger();
-        try(B3BuiltInTaskScheduler scheduler=new B3BuiltInTaskScheduler(4)){
-            for(int round=0;round<300;++round){
-                Object[]handles=new Object[4];
-                for(int i=0;i<handles.length;++i){
-                    handles[i]=scheduler.enqueue(context->calls.incrementAndGet(),null,"reuse");
+    @Test
+    void builtInSchedulerReusesFixedSlotsAndPropagatesTaskFailures() {
+        AtomicInteger calls = new AtomicInteger();
+        try (B3BuiltInTaskScheduler scheduler = new B3BuiltInTaskScheduler(4)) {
+            for (int round = 0; round < 300; ++round) {
+                Object[] handles = new Object[4];
+                for (int i = 0; i < handles.length; ++i) {
+                    handles[i] = scheduler.enqueue((Object context) -> calls.incrementAndGet(), null,
+                            "reuse");
                 }
-                for(Object handle:handles)scheduler.finish(handle);
+                for (Object handle : handles) {
+                    scheduler.finish(handle);
+                }
                 scheduler.reset();
             }
-            assertEquals(1200,calls.get());
+            assertEquals(1200, calls.get());
 
-            Object failed=scheduler.enqueue(context->{
+            Object failed = scheduler.enqueue((Object context) -> {
                 throw new IllegalStateException("expected scheduler failure");
-            },null,"failure");
-            IllegalStateException exception=assertThrows(IllegalStateException.class,
-                ()->scheduler.finish(failed));
-            assertEquals("expected scheduler failure",exception.getMessage());
+            }, null, "failure");
+            IllegalStateException exception = assertThrows(IllegalStateException.class,
+                    () -> scheduler.finish(failed));
+            assertEquals("expected scheduler failure", exception.getMessage());
             scheduler.reset();
         }
     }
 
-    @Test void customSchedulerRunsAndJoinsNativeShapedTasks() throws Exception {
+    @Test
+    void customSchedulerRunsAndJoinsNativeShapedTasks() throws Exception {
         ExecutorService executor = Executors.newFixedThreadPool(3);
         TrackingScheduler scheduler = new TrackingScheduler(executor, 3);
         try {
@@ -62,7 +84,7 @@ final class MultithreadingTest {
             assertEquals(76, scheduler.enqueueCount.get());
             assertEquals(76, scheduler.finishCount.get());
             assertEquals(Set.of("self pairs", "rebuild tree", "solve[0]", "solve[1]", "solve[2]", "ccd"),
-                scheduler.taskNames);
+                    scheduler.taskNames);
             assertTrue(scheduler.threadNames.size() > 1, scheduler.threadNames.toString());
         } finally {
             executor.shutdownNow();
@@ -70,21 +92,24 @@ final class MultithreadingTest {
         }
     }
 
-    @Test void builtInSchedulerIsBitwiseDeterministicAcrossWorkerCounts() {
+    @Test
+    void builtInSchedulerIsBitwiseDeterministicAcrossWorkerCounts() {
         long serial = simulate(1, null, 2);
         assertEquals(serial, simulate(2, null, 2));
         assertEquals(serial, simulate(4, null, 2));
         assertEquals(serial, simulate(8, null, 2));
     }
 
-    @Test void denseSubstepSchedulerIsBitwiseDeterministicAcrossWorkerCounts() {
+    @Test
+    void denseSubstepSchedulerIsBitwiseDeterministicAcrossWorkerCounts() {
         long serial = simulate(1, null, 32);
         assertEquals(serial, simulate(2, null, 32));
         assertEquals(serial, simulate(4, null, 32));
         assertEquals(serial, simulate(8, null, 32));
     }
 
-    @Test void bulletStageIsBitwiseDeterministicAndUsesItsNativeTaskName() throws Exception {
+    @Test
+    void bulletStageIsBitwiseDeterministicAndUsesItsNativeTaskName() throws Exception {
         long serial = simulateBullets(1, null);
         assertEquals(serial, simulateBullets(2, null));
         assertEquals(serial, simulateBullets(4, null));
@@ -103,7 +128,8 @@ final class MultithreadingTest {
         }
     }
 
-    @Test void deferredIslandSplitRunsAsAJoinedNativeTask() throws Exception {
+    @Test
+    void deferredIslandSplitRunsAsAJoinedNativeTask() throws Exception {
         ExecutorService executor = Executors.newFixedThreadPool(3);
         TrackingScheduler scheduler = new TrackingScheduler(executor, 3);
         b3WorldDef worldDef = b3DefaultWorldDef();
@@ -141,7 +167,7 @@ final class MultithreadingTest {
             assertEquals(5, scheduler.enqueueCount.get());
             assertEquals(5, scheduler.finishCount.get());
             assertEquals(Set.of("split", "solve[0]", "solve[1]", "solve[2]", "ccd"),
-                scheduler.taskNames);
+                    scheduler.taskNames);
         } finally {
             b3DestroyWorld(world);
             executor.shutdownNow();
@@ -149,38 +175,52 @@ final class MultithreadingTest {
         }
     }
 
-    @Test void builtInSchedulerMatchesPinnedNativeAcrossWorkerCounts() throws Exception {
+    @Test
+    void builtInSchedulerMatchesPinnedNativeAcrossWorkerCounts() throws Exception {
         StringBuilder actual = new StringBuilder();
-        for (int workerCount : new int[] {1, 2, 3, 4, 8}) {
-            if (actual.length() > 0) actual.append('\n');
+        for (int workerCount : new int[] { 1, 2, 3, 4, 8 }) {
+            if (actual.length() > 0) {
+                actual.append('\n');
+            }
             actual.append(String.format("pair tasks workers %d %d", workerCount,
-                pairTaskCount(workerCount)));
+                    pairTaskCount(workerCount)));
         }
-        for (int workerCount : new int[] {1, 2, 3, 4, 8}) {
-            if (actual.length() > 0) actual.append('\n');
+        for (int workerCount : new int[] { 1, 2, 3, 4, 8 }) {
+            if (actual.length() > 0) {
+                actual.append('\n');
+            }
             actual.append(String.format("sensor tasks workers %d %d", workerCount,
-                sensorTaskCount(workerCount)));
+                    sensorTaskCount(workerCount)));
         }
-        for (int workerCount : new int[] {1, 2, 3, 4, 8}) {
-            if (actual.length() > 0) actual.append('\n');
+        for (int workerCount : new int[] { 1, 2, 3, 4, 8 }) {
+            if (actual.length() > 0) {
+                actual.append('\n');
+            }
             actual.append(String.format("collide tasks workers %d %d", workerCount,
-                collideTaskCount(workerCount)));
+                    collideTaskCount(workerCount)));
         }
-        for (int workerCount : new int[] {1, 2, 3, 4, 8}) {
-            if (actual.length() > 0) actual.append('\n');
+        for (int workerCount : new int[] { 1, 2, 3, 4, 8 }) {
+            if (actual.length() > 0) {
+                actual.append('\n');
+            }
             actual.append(String.format("workers %d %016x", workerCount,
-                simulate(workerCount, null, 2)));
+                    simulate(workerCount, null, 2)));
         }
-        for (int workerCount : new int[] {1, 2, 3, 4, 8}) {
-            if (actual.length() > 0) actual.append('\n');
+        for (int workerCount : new int[] { 1, 2, 3, 4, 8 }) {
+            if (actual.length() > 0) {
+                actual.append('\n');
+            }
             actual.append(String.format("colored contacts workers %d %016x", workerCount,
-                simulateColoredContacts(workerCount)));
+                    simulateColoredContacts(workerCount)));
         }
         assertEquals(runNativeProbe(), actual.toString());
     }
 
-    /** Direct API sequence from upstream WorldTest / TestSetWorkerCount. */
-    @Test void workerCountCanRebuildClampAndReuseTheOwnedScheduler() {
+    /**
+     * Direct API sequence from upstream WorldTest / TestSetWorkerCount.
+     */
+    @Test
+    void workerCountCanRebuildClampAndReuseTheOwnedScheduler() {
         b3WorldDef worldDef = b3DefaultWorldDef();
         b3WorldId world = b3CreateWorld(worldDef);
         try {
@@ -278,12 +318,17 @@ final class MultithreadingTest {
     private static long simulate(int workerCount, B3TaskScheduler scheduler, int subSteps) {
         b3WorldDef worldDef = b3DefaultWorldDef();
         worldDef.enableSleep = false;
-        if (scheduler != null) worldDef.setTaskScheduler(scheduler);
-        else worldDef.workerCount = workerCount;
+        if (scheduler != null) {
+            worldDef.setTaskScheduler(scheduler);
+        } else {
+            worldDef.workerCount = workerCount;
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         try {
             populate(world);
-            for (int i = 0; i < 10; ++i) b3World_Step(world, 1.0f / 60.0f, subSteps);
+            for (int i = 0; i < 10; ++i) {
+                b3World_Step(world, 1.0f / 60.0f, subSteps);
+            }
             assertTrue(b3World_GetCounters(world).taskCount > 0);
             return B3WorldPort.getWorldStateHashForTest(world);
         } finally {
@@ -295,8 +340,11 @@ final class MultithreadingTest {
         b3WorldDef worldDef = b3DefaultWorldDef();
         worldDef.gravity = new b3Vec3();
         worldDef.enableSleep = false;
-        if (scheduler != null) worldDef.setTaskScheduler(scheduler);
-        else worldDef.workerCount = workerCount;
+        if (scheduler != null) {
+            worldDef.setTaskScheduler(scheduler);
+        } else {
+            worldDef.workerCount = workerCount;
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         try {
             b3ShapeDef shapeDef = b3DefaultShapeDef();
@@ -307,7 +355,7 @@ final class MultithreadingTest {
                 targetDef.position = new b3Pos(targetX, 0.0f, 0.0f);
                 b3BodyId target = b3CreateBody(world, targetDef);
                 b3CreateSphereShape(target, shapeDef,
-                    new b3Sphere(new b3Vec3(), 0.5f));
+                        new b3Sphere(new b3Vec3(), 0.5f));
 
                 b3BodyDef bulletDef = b3DefaultBodyDef();
                 bulletDef.type = b3_dynamicBody;
@@ -316,7 +364,7 @@ final class MultithreadingTest {
                 bulletDef.isBullet = true;
                 b3BodyId bullet = b3CreateBody(world, bulletDef);
                 b3CreateSphereShape(bullet, shapeDef,
-                    new b3Sphere(new b3Vec3(), 0.2f));
+                        new b3Sphere(new b3Vec3(), 0.2f));
             }
             b3World_Step(world, 1.0f / 60.0f, 4);
             return B3WorldPort.getWorldStateHashForTest(world);
@@ -373,19 +421,21 @@ final class MultithreadingTest {
         Path executable = output.resolve("box3d_multithreading_probe");
         Files.createDirectories(output);
         java.util.List<String> command = new java.util.ArrayList<>(Arrays.asList(
-            "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
-            "-I" + root.resolve("vendor/box3d/include"),
-            "-I" + root.resolve("vendor/box3d/src")));
+                "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
+                "-I" + root.resolve("vendor/box3d/include"),
+                "-I" + root.resolve("vendor/box3d/src")));
         try (java.util.stream.Stream<Path> sources = Files.list(root.resolve("vendor/box3d/src"))) {
-            sources.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted().map(Path::toString).forEach(command::add);
+            sources.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted().map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_multithreading_probe.c").toString());
         command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), text);
-        process = new ProcessBuilder(executable.toString()).directory(root.toFile()).redirectErrorStream(true).start();
+        process = new ProcessBuilder(executable.toString()).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), text);
         return text;
@@ -398,9 +448,19 @@ final class MultithreadingTest {
             this.workerCount = workerCount;
         }
 
-        @Override public int workerCount() { return workerCount; }
-        @Override public Object enqueue(b3TaskCallback task, Object context, String name) { return null; }
-        @Override public void finish(Object handle) { }
+        @Override
+        public int workerCount() {
+            return workerCount;
+        }
+
+        @Override
+        public Object enqueue(b3TaskCallback task, Object context, String name) {
+            return null;
+        }
+
+        @Override
+        public void finish(Object handle) {
+        }
     }
 
     private static final class TrackingScheduler implements B3TaskScheduler {
@@ -416,9 +476,13 @@ final class MultithreadingTest {
             this.workerCount = workerCount;
         }
 
-        @Override public int workerCount() { return workerCount; }
+        @Override
+        public int workerCount() {
+            return workerCount;
+        }
 
-        @Override public Object enqueue(b3TaskCallback task, Object taskContext, String taskName) {
+        @Override
+        public Object enqueue(b3TaskCallback task, Object taskContext, String taskName) {
             enqueueCount.incrementAndGet();
             taskNames.add(taskName);
             return executor.submit(() -> {
@@ -427,10 +491,11 @@ final class MultithreadingTest {
             });
         }
 
-        @Override public void finish(Object taskHandle) {
+        @Override
+        public void finish(Object taskHandle) {
             finishCount.incrementAndGet();
             try {
-                ((Future<?>)taskHandle).get();
+                ((Future<?>) taskHandle).get();
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
                 throw new IllegalStateException(exception);

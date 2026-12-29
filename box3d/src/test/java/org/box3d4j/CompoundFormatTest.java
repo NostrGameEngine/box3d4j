@@ -1,13 +1,41 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.B3_COMPOUND_VERSION;
+import static org.box3d4j.B3.b3ConvertBytesToCompound;
+import static org.box3d4j.B3.b3ConvertCompoundToBytes;
+import static org.box3d4j.B3.b3CreateBakedCompoundShape;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCompound;
+import static org.box3d4j.B3.b3CreateMesh;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyCompound;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3GetCompoundChild;
+import static org.box3d4j.B3.b3GetCompoundMesh;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3QueryCompound;
+import static org.box3d4j.B3.b3Shape_GetCompound;
+import static org.box3d4j.B3.b3ValidateCompound;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class CompoundFormatTest {
     @Test
@@ -24,9 +52,10 @@ final class CompoundFormatTest {
             fixture.get(expected);
             b3CompoundData compound = create(sample);
             try {
-                assertEquals(B3_COMPOUND_VERSION,compound.version);
-                assertEquals(expected.length,compound.byteCount);
-                assertArrayEquals(expected,B3CompoundPort.serialize(compound),"default serializer sample="+sample);
+                assertEquals(B3_COMPOUND_VERSION, compound.version);
+                assertEquals(expected.length, compound.byteCount);
+                assertArrayEquals(expected, B3CompoundPort.serialize(compound),
+                        "default serializer sample=" + sample);
                 assertArrayEquals(expected, B3CompoundFormat.write(compound), "sample=" + sample);
                 assertArrayEquals(expected, B3CompoundFormat.write(compound), "repeated sample=" + sample);
                 b3CompoundData validated = b3ValidateCompound(expected, expected.length);
@@ -38,20 +67,24 @@ final class CompoundFormatTest {
                         b3BodyId body = b3CreateBody(world, b3DefaultBodyDef());
                         b3ShapeId shape = b3CreateBakedCompoundShape(body, b3DefaultShapeDef(), validated);
                         assertSame(validated, b3Shape_GetCompound(shape));
-                    } finally { b3DestroyWorld(world); }
+                    } finally {
+                        b3DestroyWorld(world);
+                    }
                 }
                 b3CompoundData restored = b3ConvertBytesToCompound(expected, expected.length);
                 assertNotNull(restored, "native sample=" + sample);
                 assertArrayEquals(expected, B3CompoundPort.serialize(restored));
                 assertEquals(compound.nodeCount, restored.nodeCount);
                 assertEquals(compound.treeHeight, restored.treeHeight);
-                int[] visits = {0};
-                b3QueryCompound(restored, restored.bounds, (shape, index, context) -> {
-                    assertEquals(restored, shape);
-                    visits[0]++;
-                    return true;
-                }, null);
-                assertEquals(restored.capsuleCount + restored.hullCount + restored.meshCount + restored.sphereCount, visits[0]);
+                int[] visits = { 0 };
+                b3QueryCompound(restored, restored.bounds,
+                        (b3CompoundData shape, int index, Object context) -> {
+                            assertEquals(restored, shape);
+                            visits[0]++;
+                            return true;
+                        }, null);
+                assertEquals(restored.capsuleCount + restored.hullCount + restored.meshCount
+                        + restored.sphereCount, visits[0]);
                 assertArrayEquals(expected, b3ConvertCompoundToBytes(restored));
                 assertThrows(IllegalArgumentException.class, () -> B3CompoundPort.serialize(restored));
                 if (sample == 3) {
@@ -95,20 +128,23 @@ final class CompoundFormatTest {
         assertNull(b3ValidateCompound(null, 0));
         assertNull(b3ValidateCompound(blob, 32));
         assertNull(b3ValidateCompound(blob, blob.length + 1));
-        assertThrows(IllegalArgumentException.class, () -> B3CompoundFormat.read(java.util.Arrays.copyOf(blob, 32)));
+        assertThrows(IllegalArgumentException.class,
+                () -> B3CompoundFormat.read(java.util.Arrays.copyOf(blob, 32)));
         assertInvalid(blob, 8, blob.length - 1);
         assertInvalid(blob, 44, Integer.MAX_VALUE);
         assertInvalid(blob, 52, 65536);
         assertInvalid(blob, 60, -1);
         ByteBuffer bytes = ByteBuffer.wrap(blob).order(ByteOrder.LITTLE_ENDIAN);
-        int nodeOffset = bytes.getInt(40), meshOffset = bytes.getInt(76), mapOffset = bytes.getInt(meshOffset + 44);
+        int nodeOffset = bytes.getInt(40);
+        int meshOffset = bytes.getInt(76);
+        int mapOffset = bytes.getInt(meshOffset + 44);
         assertInvalid(blob, nodeOffset + 24, 0);
         assertInvalid(blob, meshOffset + 40, blob.length - 8);
         assertInvalid(blob, meshOffset + 44, -2);
         assertInvalid(blob, meshOffset + 48, 257);
         assertInvalid(blob, 84, 0);
         byte[] invalid = blob.clone();
-        ByteBuffer.wrap(invalid).order(ByteOrder.LITTLE_ENDIAN).putShort(mapOffset, (short)65535);
+        ByteBuffer.wrap(invalid).order(ByteOrder.LITTLE_ENDIAN).putShort(mapOffset, (short) 65535);
         assertThrows(IllegalArgumentException.class, () -> B3CompoundFormat.read(invalid));
         assertNull(b3ValidateCompound(invalid, invalid.length));
         assertNull(b3ConvertBytesToCompound(invalid, invalid.length));
@@ -119,12 +155,13 @@ final class CompoundFormatTest {
 
     @Test
     void currentReaderKeepsSharedGeometryIdentityAndOwnsTheInputBytes() {
-        byte[] blob = B3CompoundFormat.write(create(5)), expected = blob.clone();
+        byte[] blob = B3CompoundFormat.write(create(5));
+        byte[] expected = blob.clone();
         b3CompoundData compound = B3CompoundFormat.read(blob);
         assertSame(compound.hulls[0].hull, compound.hulls[2].hull);
         assertNotSame(compound.hulls[0].hull, compound.hulls[1].hull);
         assertSame(compound.meshes[0].meshData, compound.meshes[1].meshData);
-        java.util.Arrays.fill(blob, (byte)0);
+        java.util.Arrays.fill(blob, (byte) 0);
         assertArrayEquals(expected, B3CompoundFormat.write(compound));
     }
 
@@ -157,24 +194,27 @@ final class CompoundFormatTest {
         definition.hulls = new b3CompoundHullDef[definition.hullCount];
         definition.meshes = new b3CompoundMeshDef[definition.meshCount];
         definition.spheres = new b3CompoundSphereDef[definition.sphereCount];
-        b3BoxHull first = b3MakeBoxHull(1, .5f, .75f), second = b3MakeBoxHull(.5f, 1, .5f);
+        b3BoxHull first = b3MakeBoxHull(1, .5f, .75f);
+        b3BoxHull second = b3MakeBoxHull(.5f, 1, .5f);
         int materialCount = sample == 3 ? 256 : 5 + sample % 9;
         b3MeshDef meshDefinition = new b3MeshDef();
-        meshDefinition.vertices = new b3Vec3[] {new b3Vec3(), new b3Vec3(1, 0, 0),
-            new b3Vec3(0, 0, 1), new b3Vec3(1, 0, 1)};
+        meshDefinition.vertices = new b3Vec3[] { new b3Vec3(), new b3Vec3(1, 0, 0),
+                new b3Vec3(0, 0, 1), new b3Vec3(1, 0, 1) };
         meshDefinition.vertexCount = 4;
-        meshDefinition.indices = new int[] {0, 2, 1, 1, 2, 3};
+        meshDefinition.indices = new int[] { 0, 2, 1, 1, 2, 3 };
         meshDefinition.triangleCount = 2;
-        meshDefinition.materialIndices = new byte[] {0, (byte)(materialCount - 1)};
+        meshDefinition.materialIndices = new byte[] { 0, (byte) (materialCount - 1) };
         meshDefinition.identifyEdges = true;
         b3MeshData mesh = b3CreateMesh(meshDefinition, null, 0);
         b3SurfaceMaterial[] materials = new b3SurfaceMaterial[materialCount];
-        for (int i = 0; i < materialCount; i++) materials[i] = material(i);
+        for (int i = 0; i < materialCount; i++) {
+            materials[i] = material(i);
+        }
         try {
             for (int i = 0; i < definition.capsuleCount; i++) {
                 b3CompoundCapsuleDef capsule = new b3CompoundCapsuleDef();
                 capsule.capsule = new b3Capsule(new b3Vec3(.75f * i, 0, 0),
-                    new b3Vec3(.75f * i, 1 + .25f * (i % 2), 0), .2f);
+                        new b3Vec3(.75f * i, 1 + .25f * (i % 2), 0), .2f);
                 capsule.material = material(i % 3);
                 definition.capsules[i] = capsule;
             }
@@ -182,7 +222,7 @@ final class CompoundFormatTest {
                 b3CompoundHullDef hull = new b3CompoundHullDef();
                 hull.hull = (i & 1) != 0 ? second.base : first.base;
                 hull.transform = new b3Transform(new b3Vec3(.25f * i, 0, .125f * sample),
-                    b3MakeQuatFromAxisAngle(b3Vec3_axisY, .125f * i));
+                        b3MakeQuatFromAxisAngle(b3Vec3_axisY, .125f * i));
                 hull.material = material(i % 3);
                 definition.hulls[i] = hull;
             }
@@ -190,7 +230,7 @@ final class CompoundFormatTest {
                 b3CompoundMeshDef instance = new b3CompoundMeshDef();
                 instance.meshData = mesh;
                 instance.transform = new b3Transform(new b3Vec3(2f * i, .5f, -1),
-                    b3MakeQuatFromAxisAngle(b3Vec3_axisZ, .25f * i));
+                        b3MakeQuatFromAxisAngle(b3Vec3_axisZ, .25f * i));
                 instance.scale = (i & 1) != 0 ? new b3Vec3(-1, 1.5f, .5f) : new b3Vec3(1, 1, 1);
                 instance.materials = materials;
                 instance.materialCount = materialCount;

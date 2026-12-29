@@ -1,13 +1,41 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.box3d4j.B3.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateDistanceJoint;
+import static org.box3d4j.B3.b3CreateFilterJoint;
+import static org.box3d4j.B3.b3CreateMotorJoint;
+import static org.box3d4j.B3.b3CreateParallelJoint;
+import static org.box3d4j.B3.b3CreatePrismaticJoint;
+import static org.box3d4j.B3.b3CreateRevoluteJoint;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateSphericalJoint;
+import static org.box3d4j.B3.b3CreateWeldJoint;
+import static org.box3d4j.B3.b3CreateWheelJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultDebugDraw;
+import static org.box3d4j.B3.b3DefaultDistanceJointDef;
+import static org.box3d4j.B3.b3DefaultFilterJointDef;
+import static org.box3d4j.B3.b3DefaultMotorJointDef;
+import static org.box3d4j.B3.b3DefaultParallelJointDef;
+import static org.box3d4j.B3.b3DefaultPrismaticJointDef;
+import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSphericalJointDef;
+import static org.box3d4j.B3.b3DefaultWeldJointDef;
+import static org.box3d4j.B3.b3DefaultWheelJointDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyShape;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3World_Draw;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_sphereShape;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
 
 final class DebugDrawTest {
     @Test
@@ -34,13 +62,13 @@ final class DebugDrawTest {
         AtomicInteger destroys = new AtomicInteger();
         Object rendererHandle = new Object();
         b3WorldDef worldDef = b3DefaultWorldDef();
-        worldDef.createDebugShape = (shape, context) -> {
+        worldDef.createDebugShape = (b3DebugShape shape, Object context) -> {
             assertEquals(b3_sphereShape, shape.type);
             assertNotNull(shape.shape);
             creates.incrementAndGet();
             return rendererHandle;
         };
-        worldDef.destroyDebugShape = (shape, context) -> {
+        worldDef.destroyDebugShape = (Object shape, Object context) -> {
             assertEquals(rendererHandle, shape);
             destroys.incrementAndGet();
         };
@@ -54,12 +82,12 @@ final class DebugDrawTest {
             b3DebugDraw draw = b3DefaultDebugDraw();
             draw.drawShapes = true;
             draw.drawBounds = true;
-            draw.DrawShapeFcn = (handle, transform, color, context) -> {
+            draw.DrawShapeFcn = (Object handle, b3WorldTransform transform, int color, Object context) -> {
                 assertEquals(rendererHandle, handle);
                 draws.incrementAndGet();
                 return false; // The current native callback returns void; drawing does not depend on this value.
             };
-            draw.DrawBoundsFcn = (aabb, color, context) -> bounds.incrementAndGet();
+            draw.DrawBoundsFcn = (b3AABB aabb, int color, Object context) -> bounds.incrementAndGet();
 
             b3World_Draw(world, draw, -1L);
             b3World_Draw(world, draw, -1L);
@@ -80,37 +108,59 @@ final class DebugDrawTest {
     void everyJointFamilyHasAnExecutableDebugDrawPath() {
         b3WorldDef worldDef = b3DefaultWorldDef();
         worldDef.gravity = new b3Vec3();
-        worldDef.createDebugShape = (shape, context) -> new Object();
-        worldDef.destroyDebugShape = (shape, context) -> { };
+        worldDef.createDebugShape = (b3DebugShape shape, Object context) -> new Object();
+        worldDef.destroyDebugShape = (Object shape, Object context) -> {
+        };
         b3WorldId world = b3CreateWorld(worldDef);
         try {
             b3BodyId a = dynamicSphere(world, 0.0f);
             b3BodyId b = dynamicSphere(world, 2.0f);
 
             b3DistanceJointDef distance = b3DefaultDistanceJointDef();
-            bodies(distance.base, a, b); distance.length = 2.0f;
+            bodies(distance.base, a, b);
+            distance.length = 2.0f;
             b3CreateDistanceJoint(world, distance);
             b3FilterJointDef filter = b3DefaultFilterJointDef();
-            bodies(filter.base, a, b); b3CreateFilterJoint(world, filter);
+            bodies(filter.base, a, b);
+            b3CreateFilterJoint(world, filter);
             b3MotorJointDef motor = b3DefaultMotorJointDef();
-            bodies(motor.base, a, b); b3CreateMotorJoint(world, motor);
+            bodies(motor.base, a, b);
+            b3CreateMotorJoint(world, motor);
             b3ParallelJointDef parallel = b3DefaultParallelJointDef();
-            bodies(parallel.base, a, b); b3CreateParallelJoint(world, parallel);
+            bodies(parallel.base, a, b);
+            b3CreateParallelJoint(world, parallel);
             b3WeldJointDef weld = b3DefaultWeldJointDef();
-            bodies(weld.base, a, b); b3CreateWeldJoint(world, weld);
+            bodies(weld.base, a, b);
+            b3CreateWeldJoint(world, weld);
             b3SphericalJointDef spherical = b3DefaultSphericalJointDef();
-            bodies(spherical.base, a, b); spherical.enableConeLimit = true; spherical.coneAngle = 0.5f;
-            spherical.enableTwistLimit = true; spherical.lowerTwistAngle = -0.25f; spherical.upperTwistAngle = 0.25f;
+            bodies(spherical.base, a, b);
+            spherical.enableConeLimit = true;
+            spherical.coneAngle = 0.5f;
+            spherical.enableTwistLimit = true;
+            spherical.lowerTwistAngle = -0.25f;
+            spherical.upperTwistAngle = 0.25f;
             b3CreateSphericalJoint(world, spherical);
             b3RevoluteJointDef revolute = b3DefaultRevoluteJointDef();
-            bodies(revolute.base, a, b); revolute.enableLimit = true; revolute.lowerAngle = -0.25f; revolute.upperAngle = 0.25f;
+            bodies(revolute.base, a, b);
+            revolute.enableLimit = true;
+            revolute.lowerAngle = -0.25f;
+            revolute.upperAngle = 0.25f;
             b3CreateRevoluteJoint(world, revolute);
             b3PrismaticJointDef prismatic = b3DefaultPrismaticJointDef();
-            bodies(prismatic.base, a, b); prismatic.enableLimit = true; prismatic.lowerTranslation = -1.0f; prismatic.upperTranslation = 1.0f;
+            bodies(prismatic.base, a, b);
+            prismatic.enableLimit = true;
+            prismatic.lowerTranslation = -1.0f;
+            prismatic.upperTranslation = 1.0f;
             b3CreatePrismaticJoint(world, prismatic);
             b3WheelJointDef wheel = b3DefaultWheelJointDef();
-            bodies(wheel.base, a, b); wheel.enableSuspensionLimit = true; wheel.lowerSuspensionLimit = -1.0f; wheel.upperSuspensionLimit = 1.0f;
-            wheel.enableSteering = true; wheel.enableSteeringLimit = true; wheel.lowerSteeringLimit = -0.2f; wheel.upperSteeringLimit = 0.2f;
+            bodies(wheel.base, a, b);
+            wheel.enableSuspensionLimit = true;
+            wheel.lowerSuspensionLimit = -1.0f;
+            wheel.upperSuspensionLimit = 1.0f;
+            wheel.enableSteering = true;
+            wheel.enableSteeringLimit = true;
+            wheel.lowerSteeringLimit = -0.2f;
+            wheel.upperSteeringLimit = 0.2f;
             b3CreateWheelJoint(world, wheel);
 
             AtomicInteger segments = new AtomicInteger();
@@ -119,9 +169,12 @@ final class DebugDrawTest {
             b3DebugDraw draw = b3DefaultDebugDraw();
             draw.drawShapes = true;
             draw.drawJoints = true;
-            draw.DrawSegmentFcn = (p1, p2, color, context) -> segments.incrementAndGet();
-            draw.DrawPointFcn = (point, size, color, context) -> points.incrementAndGet();
-            draw.DrawBoxFcn = (extents, transform, color, context) -> boxes.incrementAndGet();
+            draw.DrawSegmentFcn = (b3Pos p1, b3Pos p2, int color, Object context) -> segments
+                    .incrementAndGet();
+            draw.DrawPointFcn = (b3Pos point, float size, int color, Object context) -> points
+                    .incrementAndGet();
+            draw.DrawBoxFcn = (b3Vec3 extents, b3WorldTransform transform, int color, Object context) -> boxes
+                    .incrementAndGet();
             b3World_Draw(world, draw, -1L);
             assertTrue(segments.get() > 80);
             assertTrue(points.get() >= 8);

@@ -1,6 +1,57 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_Disable;
+import static org.box3d4j.B3.b3Body_SetAwake;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateDistanceJoint;
+import static org.box3d4j.B3.b3CreateFilterJoint;
+import static org.box3d4j.B3.b3CreateMotorJoint;
+import static org.box3d4j.B3.b3CreateParallelJoint;
+import static org.box3d4j.B3.b3CreatePrismaticJoint;
+import static org.box3d4j.B3.b3CreateRecording;
+import static org.box3d4j.B3.b3CreateRevoluteJoint;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateSphericalJoint;
+import static org.box3d4j.B3.b3CreateWeldJoint;
+import static org.box3d4j.B3.b3CreateWheelJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultDistanceJointDef;
+import static org.box3d4j.B3.b3DefaultFilterJointDef;
+import static org.box3d4j.B3.b3DefaultMotorJointDef;
+import static org.box3d4j.B3.b3DefaultParallelJointDef;
+import static org.box3d4j.B3.b3DefaultPrismaticJointDef;
+import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSphericalJointDef;
+import static org.box3d4j.B3.b3DefaultWeldJointDef;
+import static org.box3d4j.B3.b3DefaultWheelJointDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyRecording;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Recording_GetData;
+import static org.box3d4j.B3.b3SaveRecordingToFile;
+import static org.box3d4j.B3.b3ValidateReplay;
+import static org.box3d4j.B3.b3Vec3_axisY;
+import static org.box3d4j.B3.b3Vec3_axisZ;
+import static org.box3d4j.B3.b3World_StartRecording;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3World_StopRecording;
+import static org.box3d4j.B3.b3_distanceJoint;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_filterJoint;
+import static org.box3d4j.B3.b3_motorJoint;
+import static org.box3d4j.B3.b3_parallelJoint;
+import static org.box3d4j.B3.b3_prismaticJoint;
+import static org.box3d4j.B3.b3_revoluteJoint;
+import static org.box3d4j.B3.b3_sphericalJoint;
+import static org.box3d4j.B3.b3_weldJoint;
+import static org.box3d4j.B3.b3_wheelJoint;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -9,13 +60,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Exact snapshot/replay coverage for every joint union outside the awake constraint graph. */
+/**
+ * Exact snapshot/replay coverage for every joint union outside the awake constraint graph.
+ */
 final class NonAwakeJointSnapshotParityTest {
-    @Test void sleepingAndDisabledJointFamiliesMatchNativeSnapshotsAndRecordings() throws Exception {
+    @Test
+    void sleepingAndDisabledJointFamiliesMatchNativeSnapshotsAndRecordings() throws Exception {
         Path root = new File(".").getCanonicalFile().toPath();
         Path output = root.resolve("build/parity");
         Path executable = output.resolve("box3d_non_awake_joint_snapshot_probe");
@@ -36,10 +88,11 @@ final class NonAwakeJointSnapshotParityTest {
         try {
             buildScene(world, mode);
             Process process = new ProcessBuilder(executable.toString(), mode,
-                nativeSnapshot.toString(), nativeRecording.toString(),
-                Integer.toString(world.index1), Integer.toString(world.generation))
-                .directory(root.toFile()).redirectErrorStream(true).start();
-            String outputText = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+                    nativeSnapshot.toString(), nativeRecording.toString(),
+                    Integer.toString(world.index1), Integer.toString(world.generation))
+                    .directory(root.toFile()).redirectErrorStream(true).start();
+            String outputText = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8)
+                    .trim();
             assertEquals(0, process.waitFor(), outputText);
 
             B3RecordingPort.prepareCapture(recording);
@@ -56,8 +109,9 @@ final class NonAwakeJointSnapshotParityTest {
             assertTrue(b3SaveRecordingToFile(recording, javaRecording.toString()));
 
             process = new ProcessBuilder(executable.toString(), "validate", javaRecording.toString())
-                .directory(root.toFile()).redirectErrorStream(true).start();
-            String validation = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+                    .directory(root.toFile()).redirectErrorStream(true).start();
+            String validation = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8)
+                    .trim();
             assertEquals(0, process.waitFor(), validation);
             assertEquals("1", validation, mode + " Java replay in native");
         } finally {
@@ -157,7 +211,7 @@ final class NonAwakeJointSnapshotParityTest {
     }
 
     private static void createConfiguredJoint(b3WorldId world, int type,
-                                               b3BodyId bodyA, b3BodyId bodyB) {
+            b3BodyId bodyA, b3BodyId bodyB) {
         if (type == b3_parallelJoint) {
             b3ParallelJointDef def = b3DefaultParallelJointDef();
             configureBase(def.base, bodyA, bodyB);
@@ -281,9 +335,9 @@ final class NonAwakeJointSnapshotParityTest {
         base.bodyIdA = bodyA;
         base.bodyIdB = bodyB;
         base.localFrameA = new b3Transform(new b3Vec3(0.2f, -0.1f, 0.3f),
-            b3MakeQuatFromAxisAngle(b3Vec3_axisZ, 0.25f));
+                b3MakeQuatFromAxisAngle(b3Vec3_axisZ, 0.25f));
         base.localFrameB = new b3Transform(new b3Vec3(-0.4f, 0.5f, 0.25f),
-            b3MakeQuatFromAxisAngle(b3Vec3_axisY, -0.35f));
+                b3MakeQuatFromAxisAngle(b3Vec3_axisY, -0.35f));
         base.forceThreshold = 7.5f;
         base.torqueThreshold = 8.5f;
         base.constraintHertz = 12.5f;
@@ -294,15 +348,16 @@ final class NonAwakeJointSnapshotParityTest {
 
     private static void compileProbe(Path root, Path executable) throws Exception {
         List<String> command = new ArrayList<>(Arrays.asList(
-            "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
-            "-I" + root.resolve("vendor/box3d/include"), "-I" + root.resolve("vendor/box3d/src")));
+                "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
+                "-I" + root.resolve("vendor/box3d/include"), "-I" + root.resolve("vendor/box3d/src")));
         try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {
-            paths.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted().map(Path::toString).forEach(command::add);
+            paths.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted().map(Path::toString).forEach(command::add);
         }
         command.add(root.resolve("tools/parity/box3d_non_awake_joint_snapshot_probe.c").toString());
         command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
+                .start();
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), output);
     }

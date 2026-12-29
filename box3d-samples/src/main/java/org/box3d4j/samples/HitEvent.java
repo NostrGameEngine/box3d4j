@@ -1,12 +1,52 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_ApplyMassFromShapes;
+import static org.box3d4j.B3.b3Body_GetWorldCenterOfMass;
+import static org.box3d4j.B3.b3Body_SetAngularVelocity;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateGridMesh;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateWeldJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSurfaceMaterial;
+import static org.box3d4j.B3.b3DefaultWeldJointDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3OffsetPos;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3World_GetContactEvents;
+import static org.box3d4j.B3.b3_colorBlue;
+import static org.box3d4j.B3.b3_colorGreen;
+import static org.box3d4j.B3.b3_colorRed;
+import static org.box3d4j.B3.b3_colorWhite;
+import static org.box3d4j.B3.b3_colorYellow;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.Locale;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3ContactEvents;
+import org.box3d4j.b3ContactHitEvent;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3SurfaceMaterial;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WeldJointDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct articulated-chain setup and contact-hit collection port of Events / Hit. */
+/**
+ * Direct articulated-chain setup and contact-hit collection port of Events / Hit.
+ */
 public final class HitEvent {
     private static final int MAX_EVENTS = 32;
 
@@ -19,7 +59,9 @@ public final class HitEvent {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
 
         b3BodyId ground = b3CreateBody(world, b3DefaultBodyDef());
@@ -57,7 +99,7 @@ public final class HitEvent {
 
         for (int i = 0; i < 22; ++i) {
             b3Capsule capsule = new b3Capsule(new b3Vec3(offset, y, 0.0f),
-                new b3Vec3(0.0f, y + length, -offset), radius);
+                    new b3Vec3(0.0f, y + length, -offset), radius);
             b3CreateCapsuleShape(body, shapeDef, capsule);
             if ((i + 1) % 3 == 0 || i == 21) {
                 b3Body_ApplyMassFromShapes(body);
@@ -83,8 +125,8 @@ public final class HitEvent {
         }
 
         b3ContactHitEvent[] retainedEvents = new b3ContactHitEvent[MAX_EVENTS];
-        int[] eventCount = {0};
-        SampleScene.StepHook afterStep = timeStep -> {
+        int[] eventCount = { 0 };
+        SampleScene.StepHook afterStep = (float timeStep) -> {
             b3ContactEvents events = b3World_GetContactEvents(world);
             int count = Math.min(events.hitCount, MAX_EVENTS - eventCount[0]);
             for (int i = 0; i < count; ++i) {
@@ -106,20 +148,22 @@ public final class HitEvent {
             for (int i = 0; i < eventCount[0]; ++i) {
                 b3ContactHitEvent event = retainedEvents[i];
                 b3Pos end = b3OffsetPos(event.point,
-                    b3MulSV(-event.approachSpeed, event.normal));
+                        b3MulSV(-event.approachSpeed, event.normal));
                 sink.point(event.point, 10.0f, b3_colorYellow);
                 sink.line(event.point, end, b3_colorYellow);
                 sink.text(event.point, String.format(Locale.ROOT, "%.1f, %d",
-                    event.approachSpeed, event.userMaterialIdA), b3_colorWhite);
+                        event.approachSpeed, event.userMaterialIdA), b3_colorWhite);
             }
         };
         return new SampleScene("hit-event", world, focus, null, afterStep,
-            java.util.List.of(), true, null, overlay);
+                java.util.List.of(), true, null, overlay);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

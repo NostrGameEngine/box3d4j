@@ -1,21 +1,43 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3CreateBakedCompoundShape;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCompound;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSurfaceMaterial;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyCompound;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class CompoundContactMaterialTest {
     @Test
     void sphereCapsuleAndHullChildrenUseTheirOwnMaterials() {
-        for (int type = 0; type < 3; type++) checkChild(type);
+        for (int type = 0; type < 3; type++) {
+            checkChild(type);
+        }
     }
 
     private static void checkChild(int type) {
         b3SurfaceMaterial first = b3DefaultSurfaceMaterial();
-        first.friction = 0.04f; first.restitution = 0.1f; first.userMaterialId = 101;
+        first.friction = 0.04f;
+        first.restitution = 0.1f;
+        first.userMaterialId = 101;
         b3SurfaceMaterial second = b3DefaultSurfaceMaterial();
-        second.friction = 0.81f; second.restitution = 0.6f; second.userMaterialId = 202;
+        second.friction = 0.81f;
+        second.restitution = 0.6f;
+        second.userMaterialId = 202;
         b3CompoundDef compoundDefinition = new b3CompoundDef();
         if (type == 0) {
             compoundDefinition.spheres = new b3CompoundSphereDef[2];
@@ -49,15 +71,15 @@ final class CompoundContactMaterialTest {
         }
         b3CompoundData compound = b3CreateCompound(compoundDefinition);
         boolean[] seen = new boolean[2];
-        float[] mixed = {-1, -1};
+        float[] mixed = { -1, -1 };
         b3WorldDef worldDefinition = b3DefaultWorldDef();
-        worldDefinition.frictionCallback = (a, idA, b, idB) -> {
+        worldDefinition.frictionCallback = (float a, long idA, float b, long idB) -> {
             seen[0] |= idA == 101 || idB == 101;
             seen[1] |= idA == 202 || idB == 202;
-            mixed[0] = (float)Math.sqrt(a * b);
+            mixed[0] = (float) Math.sqrt(a * b);
             return mixed[0];
         };
-        worldDefinition.restitutionCallback = (a, idA, b, idB) -> {
+        worldDefinition.restitutionCallback = (float a, long idA, float b, long idB) -> {
             mixed[1] = Math.max(a, b);
             return mixed[1];
         };
@@ -76,7 +98,9 @@ final class CompoundContactMaterialTest {
             shapeDefinition.baseMaterial.restitution = 0.2f;
             shapeDefinition.baseMaterial.userMaterialId = 999;
             b3CreateSphereShape(body, shapeDefinition, new b3Sphere(new b3Vec3(), 0.5f));
-            for (int i = 0; i < 30; i++) b3World_Step(world, 1.0f / 60.0f, 4);
+            for (int i = 0; i < 30; i++) {
+                b3World_Step(world, 1.0f / 60.0f, 4);
+            }
             assertTrue(seen[1], "The struck child must supply its material, type=" + type);
             assertFalse(seen[0], "The unstruck child's material must not be mixed");
             assertEquals(0.9f, mixed[0], 1e-6f);

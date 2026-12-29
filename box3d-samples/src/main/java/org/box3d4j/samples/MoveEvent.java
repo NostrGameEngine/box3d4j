@@ -1,10 +1,43 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_GetLocalPoint;
+import static org.box3d4j.B3.b3Body_GetLocalPointVelocity;
+import static org.box3d4j.B3.b3Body_GetName;
+import static org.box3d4j.B3.b3Body_GetWorldCenterOfMass;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3Body_SetAngularVelocity;
+import static org.box3d4j.B3.b3Body_SetLinearVelocity;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3LengthSquared;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeTransformedBoxHull;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3World_GetBodyEvents;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyEvents;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BodyMoveEvent;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Transform;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup and move-event polling port of Events / Move. */
+/**
+ * Direct setup and move-event polling port of Events / Move.
+ */
 public final class MoveEvent {
     private MoveEvent() {
     }
@@ -15,7 +48,9 @@ public final class MoveEvent {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 40.0f);
 
@@ -29,7 +64,7 @@ public final class MoveEvent {
         b3ShapeDef shapeDef = b3DefaultShapeDef();
         shapeDef.enableHitEvents = true;
         b3BoxHull dynamicBox = b3MakeTransformedBoxHull(0.5f, 10.0f, 0.5f,
-            new b3Transform(new b3Vec3(0.0f, 10.0f, 0.0f), b3Quat_identity));
+                new b3Transform(new b3Vec3(0.0f, 10.0f, 0.0f), b3Quat_identity));
         b3CreateHullShape(body, shapeDef, dynamicBox.base);
 
         b3Pos center = b3Body_GetWorldCenterOfMass(body);
@@ -42,21 +77,25 @@ public final class MoveEvent {
             b3Body_SetLinearVelocity(body, velocity);
         }
 
-        SampleScene.StepHook afterStep = timeStep -> {
+        SampleScene.StepHook afterStep = (float timeStep) -> {
             b3BodyEvents events = b3World_GetBodyEvents(world);
             for (int i = 0; i < events.moveCount; ++i) {
                 b3BodyMoveEvent event = events.moveEvents[i];
-                if (b3Body_IsValid(event.bodyId)) b3Body_GetName(event.bodyId);
+                if (b3Body_IsValid(event.bodyId)) {
+                    b3Body_GetName(event.bodyId);
+                }
             }
             b3Body_GetLocalPointVelocity(body, localPivot);
         };
         return new SampleScene("move-event", world, body, null, afterStep,
-            java.util.List.of());
+                java.util.List.of());
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

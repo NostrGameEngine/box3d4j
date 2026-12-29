@@ -21,7 +21,9 @@ public interface B3SolverBackend {
         return id();
     }
 
-    /** Resets any recyclable per-step backend storage before graph colors are prepared. */
+    /**
+     * Resets any recyclable per-step backend storage before graph colors are prepared.
+     */
     void beginStep();
 
     /**
@@ -71,11 +73,11 @@ public interface B3SolverBackend {
      * @return true when the provider completed the whole range
      */
     default boolean integrateVelocities(B3WorldPort.WorldSlot world,
-                                        B3WorldPort.SolverState[] states,
-                                        B3WorldPort.SolverBodyStore bodyStore,
-                                        float h,
-                                        int start,
-                                        int end) {
+            B3WorldPort.SolverState[] states,
+            B3WorldPort.SolverBodyStore bodyStore,
+            float h,
+            int start,
+            int end) {
         return false;
     }
 
@@ -93,12 +95,12 @@ public interface B3SolverBackend {
      * @return true when the provider completed the whole range
      */
     default boolean integratePositions(B3WorldPort.WorldSlot world,
-                                       B3WorldPort.SolverState[] states,
-                                       B3WorldPort.SolverBodyStore bodyStore,
-                                       float h,
-                                       float dt,
-                                       int start,
-                                       int end) {
+            B3WorldPort.SolverState[] states,
+            B3WorldPort.SolverBodyStore bodyStore,
+            float h,
+            float dt,
+            int start,
+            int end) {
         return false;
     }
 
@@ -113,8 +115,8 @@ public interface B3SolverBackend {
      * @return backend-owned representation consumed by the remaining solver callbacks
      */
     Object prepareContacts(B3WorldPort.SolverBodyStore bodyStore,
-                           boolean useBodyStore,
-                           B3WorldPort.ContactConstraint[] constraints);
+            boolean useBodyStore,
+            B3WorldPort.ContactConstraint[] constraints);
 
     /**
      * Populates a disjoint range of a representation returned by {@link #prepareContacts}. Scalar
@@ -132,16 +134,16 @@ public interface B3SolverBackend {
     void warmStartContacts(Object prepared, int start, int end);
 
     void solveContacts(B3WorldPort.WorldSlot world,
-                       Object prepared,
-                       int start,
-                       int end,
-                       float inverseStep,
-                       boolean useBias);
+            Object prepared,
+            int start,
+            int end,
+            float inverseStep,
+            boolean useBias);
 
     void applyRestitution(B3WorldPort.WorldSlot world,
-                          Object prepared,
-                          int start,
-                          int end);
+            Object prepared,
+            int start,
+            int end);
 
     void storeImpulses(Object prepared, int start, int end);
 }

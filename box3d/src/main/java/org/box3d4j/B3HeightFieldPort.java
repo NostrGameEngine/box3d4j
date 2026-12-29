@@ -1,30 +1,77 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_HASH_INIT;
+import static org.box3d4j.B3.B3_HEIGHT_FIELD_HOLE;
+import static org.box3d4j.B3.B3_HEIGHT_FIELD_VERSION;
+import static org.box3d4j.B3.B3_LINEAR_SLOP;
+import static org.box3d4j.B3.B3_MAX_SHAPE_CAST_POINTS;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3AABB_Center;
+import static org.box3d4j.B3.b3AABB_Extents;
+import static org.box3d4j.B3.b3AABB_Overlaps;
+import static org.box3d4j.B3.b3Abs;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3ClampFloat;
+import static org.box3d4j.B3.b3ComputeCosSin;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3Dot;
+import static org.box3d4j.B3.b3GetLengthUnitsPerMeter;
+import static org.box3d4j.B3.b3Hash;
+import static org.box3d4j.B3.b3Hash64NonZero;
+import static org.box3d4j.B3.b3InvertTransform;
+import static org.box3d4j.B3.b3IsValidRay;
+import static org.box3d4j.B3.b3Lerp;
+import static org.box3d4j.B3.b3MakeAABB;
+import static org.box3d4j.B3.b3MakeMatrixFromQuat;
+import static org.box3d4j.B3.b3MakePlaneFromPoints;
+import static org.box3d4j.B3.b3Max;
+import static org.box3d4j.B3.b3MaxFloat;
+import static org.box3d4j.B3.b3MaxInt;
+import static org.box3d4j.B3.b3Min;
+import static org.box3d4j.B3.b3MinFloat;
+import static org.box3d4j.B3.b3MinInt;
+import static org.box3d4j.B3.b3Mul;
+import static org.box3d4j.B3.b3MulAdd;
+import static org.box3d4j.B3.b3MulMV;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3Neg;
+import static org.box3d4j.B3.b3Normalize;
+import static org.box3d4j.B3.b3PlaneSeparation;
+import static org.box3d4j.B3.b3RayCastAABB;
+import static org.box3d4j.B3.b3ShapeCast;
+import static org.box3d4j.B3.b3ShapeDistance;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3Transform_identity;
+import static org.box3d4j.B3.b3_concaveEdge1;
+import static org.box3d4j.B3.b3_concaveEdge3;
+import static org.box3d4j.B3.b3_inverseConcaveEdge1;
+import static org.box3d4j.B3.b3_inverseConcaveEdge3;
+
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.io.IOException;
 import java.util.Locale;
 import java.util.Scanner;
 
-import static org.box3d4j.B3.*;
-
-/** Direct translation of height-field quantization, adjacency, and triangle decoding. */
+/**
+ * Direct translation of height-field quantization, adjacency, and triangle decoding.
+ */
 final class B3HeightFieldPort {
     private B3HeightFieldPort() {
     }
 
     private static final class CellTriangles {
-        final b3Vec3[][] vertices = {new b3Vec3[3], new b3Vec3[3]};
+        final b3Vec3[][] vertices = { new b3Vec3[3], new b3Vec3[3] };
         final b3Plane[] planes = new b3Plane[2];
     }
 
     static b3HeightFieldData createHeightField(b3HeightFieldDef def) {
         if (def == null || def.heights == null || def.scale == null || def.countX < 2 || def.countZ < 2
-            || (long)def.countX * def.countZ > def.heights.length
-            || def.globalMinimumHeight > def.globalMaximumHeight
-            || def.scale.x <= 0.0f || def.scale.y <= 0.0f || def.scale.z <= 0.0f) {
+                || (long) def.countX * def.countZ > def.heights.length
+                || def.globalMinimumHeight > def.globalMaximumHeight
+                || def.scale.x <= 0.0f || def.scale.y <= 0.0f || def.scale.z <= 0.0f) {
             throw new IllegalArgumentException("invalid height field definition");
         }
         int columnCount = def.countX;
@@ -59,7 +106,7 @@ final class B3HeightFieldPort {
         for (int i = 0; i < heightCount; ++i) {
             float clampedHeight = b3ClampFloat(def.heights[i], hf.minHeight, hf.maxHeight);
             float scaledHeight = (clampedHeight - hf.minHeight) * inverseHeightScale;
-            hf.compressedHeights[i] = (char)(int)b3MinFloat(scaledHeight, 65535.0f);
+            hf.compressedHeights[i] = (char) (int) b3MinFloat(scaledHeight, 65535.0f);
             lowerHeightBound = b3MinFloat(lowerHeightBound, clampedHeight);
             upperHeightBound = b3MaxFloat(upperHeightBound, clampedHeight);
         }
@@ -67,8 +114,8 @@ final class B3HeightFieldPort {
             System.arraycopy(def.materialIndices, 0, hf.materialIndices, 0, cellCount);
         }
         hf.aabb = new b3AABB(new b3Vec3(0.0f, hf.scale.y * lowerHeightBound, 0.0f),
-            new b3Vec3(hf.scale.x * (columnCount - 1), hf.scale.y * upperHeightBound,
-                hf.scale.z * (rowCount - 1)));
+                new b3Vec3(hf.scale.x * (columnCount - 1), hf.scale.y * upperHeightBound,
+                        hf.scale.z * (rowCount - 1)));
 
         float[] heights = new float[heightCount];
         for (int i = 0; i < heightCount; ++i) {
@@ -87,7 +134,7 @@ final class B3HeightFieldPort {
     }
 
     static b3HeightFieldData createWave(int rowCount, int columnCount, b3Vec3 scale,
-                                        float rowFrequency, float columnFrequency, boolean makeHoles) {
+            float rowFrequency, float columnFrequency, boolean makeHoles) {
         float[] heights = new float[rowCount * columnCount];
         float omegaZ = 2.0f * B3_PI * rowFrequency;
         float omegaX = 2.0f * B3_PI * columnFrequency;
@@ -99,7 +146,7 @@ final class B3HeightFieldPort {
             }
         }
         return createHeightField(definition(rowCount, columnCount, scale, heights,
-            materials(rowCount, columnCount, makeHoles)));
+                materials(rowCount, columnCount, makeHoles)));
     }
 
     static b3Triangle getTriangle(b3HeightFieldData hf, int triangleIndex) {
@@ -145,7 +192,7 @@ final class B3HeightFieldPort {
             int edge1Bits = triangle.flags & (b3_concaveEdge1 | b3_inverseConcaveEdge1);
             int edge3Bits = triangle.flags & (b3_concaveEdge3 | b3_inverseConcaveEdge3);
             triangle.flags &= ~(b3_concaveEdge1 | b3_concaveEdge3
-                | b3_inverseConcaveEdge1 | b3_inverseConcaveEdge3);
+                    | b3_inverseConcaveEdge1 | b3_inverseConcaveEdge3);
             triangle.flags |= edge1Bits << 2;
             triangle.flags |= edge3Bits >> 2;
         }
@@ -160,8 +207,10 @@ final class B3HeightFieldPort {
         return hf.materialIndices[triangleIndex >> 1] & 0xFF;
     }
 
-    static boolean overlapHeightField(b3HeightFieldData shape, b3Transform shapeTransform, b3ShapeProxy proxy) {
-        if (shape == null || shapeTransform == null || proxy == null || proxy.points == null || proxy.count <= 0) {
+    static boolean overlapHeightField(b3HeightFieldData shape, b3Transform shapeTransform,
+            b3ShapeProxy proxy) {
+        if (shape == null || shapeTransform == null || proxy == null || proxy.points == null
+                || proxy.count <= 0) {
             throw new IllegalArgumentException("complete height field overlap input is required");
         }
         int count = b3MinInt(proxy.count, B3_MAX_SHAPE_CAST_POINTS);
@@ -173,10 +222,10 @@ final class B3HeightFieldPort {
         }
         b3ShapeProxy localProxy = new b3ShapeProxy(localPoints, count, proxy.radius);
         b3AABB bounds = b3MakeAABB(localPoints, count, proxy.radius);
-        int minRow = (int)Math.floor(bounds.lowerBound.z / shape.scale.z);
-        int maxRow = (int)Math.floor(bounds.upperBound.z / shape.scale.z);
-        int minColumn = (int)Math.floor(bounds.lowerBound.x / shape.scale.x);
-        int maxColumn = (int)Math.floor(bounds.upperBound.x / shape.scale.x);
+        int minRow = (int) Math.floor(bounds.lowerBound.z / shape.scale.z);
+        int maxRow = (int) Math.floor(bounds.upperBound.z / shape.scale.z);
+        int minColumn = (int) Math.floor(bounds.lowerBound.x / shape.scale.x);
+        int maxColumn = (int) Math.floor(bounds.upperBound.x / shape.scale.x);
         b3Vec3 boundsCenter = b3AABB_Center(bounds);
         b3Vec3 boundsExtent = b3Sub(bounds.upperBound, boundsCenter);
         b3DistanceInput input = new b3DistanceInput();
@@ -193,16 +242,16 @@ final class B3HeightFieldPort {
                 }
                 b3Vec3[] c = corners(shape, row, column);
                 if (B3MeshPort.testBoundsTriangleOverlap(boundsCenter, boundsExtent, c[0], c[2], c[1])) {
-                    input.proxyA = new b3ShapeProxy(new b3Vec3[] {c[0], c[2], c[1]}, 3, 0.0f);
-                    if (b3ShapeDistance(input, new b3SimplexCache(), null, 0).distance
-                        < 0.1f * B3_LINEAR_SLOP()) {
+                    input.proxyA = new b3ShapeProxy(new b3Vec3[] { c[0], c[2], c[1] }, 3, 0.0f);
+                    if (b3ShapeDistance(input, new b3SimplexCache(), null, 0).distance < 0.1f
+                            * B3_LINEAR_SLOP()) {
                         return true;
                     }
                 }
                 if (B3MeshPort.testBoundsTriangleOverlap(boundsCenter, boundsExtent, c[2], c[3], c[1])) {
-                    input.proxyA = new b3ShapeProxy(new b3Vec3[] {c[3], c[1], c[2]}, 3, 0.0f);
-                    if (b3ShapeDistance(input, new b3SimplexCache(), null, 0).distance
-                        < 0.1f * B3_LINEAR_SLOP()) {
+                    input.proxyA = new b3ShapeProxy(new b3Vec3[] { c[3], c[1], c[2] }, 3, 0.0f);
+                    if (b3ShapeDistance(input, new b3SimplexCache(), null, 0).distance < 0.1f
+                            * B3_LINEAR_SLOP()) {
                         return true;
                     }
                 }
@@ -215,10 +264,10 @@ final class B3HeightFieldPort {
         if (hf == null || bounds == null || fcn == null) {
             throw new IllegalArgumentException("complete height field query input is required");
         }
-        int minRow = (int)Math.floor(bounds.lowerBound.z / hf.scale.z);
-        int maxRow = (int)Math.floor(bounds.upperBound.z / hf.scale.z);
-        int minColumn = (int)Math.floor(bounds.lowerBound.x / hf.scale.x);
-        int maxColumn = (int)Math.floor(bounds.upperBound.x / hf.scale.x);
+        int minRow = (int) Math.floor(bounds.lowerBound.z / hf.scale.z);
+        int maxRow = (int) Math.floor(bounds.upperBound.z / hf.scale.z);
+        int minColumn = (int) Math.floor(bounds.lowerBound.x / hf.scale.x);
+        int maxColumn = (int) Math.floor(bounds.upperBound.x / hf.scale.x);
         for (int row = minRow; row <= maxRow; ++row) {
             if (row < 0 || hf.rowCount - 1 <= row) {
                 continue;
@@ -229,7 +278,7 @@ final class B3HeightFieldPort {
                 }
                 b3Vec3[] c = corners(hf, row, column);
                 b3AABB cellBounds = new b3AABB(b3Min(b3Min(c[0], c[1]), b3Min(c[2], c[3])),
-                    b3Max(b3Max(c[0], c[1]), b3Max(c[2], c[3])));
+                        b3Max(b3Max(c[0], c[1]), b3Max(c[2], c[3])));
                 if (b3AABB_Overlaps(bounds, cellBounds)) {
                     int triangleIndex = 2 * (row * (hf.columnCount - 1) + column);
                     if (hf.clockwise) {
@@ -245,17 +294,17 @@ final class B3HeightFieldPort {
     }
 
     static int collideMoverAndHeightField(b3PlaneResult[] planes, int capacity,
-                                           b3HeightFieldData shape, b3Capsule mover) {
+            b3HeightFieldData shape, b3Capsule mover) {
         if (capacity <= 0) {
             return 0;
         }
         if (shape == null || mover == null || planes == null || capacity > planes.length) {
             throw new IllegalArgumentException("invalid height field mover collision output");
         }
-        b3Vec3 center = b3Lerp(mover.center1,mover.center2,.5f);
+        b3Vec3 center = b3Lerp(mover.center1, mover.center2, .5f);
         b3SimplexCache cache = new b3SimplexCache();
         b3DistanceInput input = new b3DistanceInput();
-        input.proxyB = new b3ShapeProxy(new b3Vec3[] {mover.center1, mover.center2}, 2, 0.0f);
+        input.proxyB = new b3ShapeProxy(new b3Vec3[] { mover.center1, mover.center2 }, 2, 0.0f);
         input.transform = b3Transform_identity.copy();
         input.useRadii = false;
         b3Vec3 radius = new b3Vec3(mover.radius, mover.radius, mover.radius);
@@ -263,10 +312,10 @@ final class B3HeightFieldPort {
         b3Vec3 boundsMax = b3Add(b3Max(mover.center1, mover.center2), radius);
         b3Vec3 boundsCenter = b3MulSV(0.5f, b3Add(boundsMin, boundsMax));
         b3Vec3 boundsExtent = b3Sub(boundsMax, boundsCenter);
-        int minRow = (int)Math.floor(boundsMin.z / shape.scale.z);
-        int maxRow = (int)Math.floor(boundsMax.z / shape.scale.z);
-        int minColumn = (int)Math.floor(boundsMin.x / shape.scale.x);
-        int maxColumn = (int)Math.floor(boundsMax.x / shape.scale.x);
+        int minRow = (int) Math.floor(boundsMin.z / shape.scale.z);
+        int maxRow = (int) Math.floor(boundsMax.z / shape.scale.z);
+        int minColumn = (int) Math.floor(boundsMin.x / shape.scale.x);
+        int maxColumn = (int) Math.floor(boundsMax.x / shape.scale.x);
         int planeCount = 0;
         for (int row = minRow; row <= maxRow; ++row) {
             if (row < 0 || shape.rowCount - 1 <= row) {
@@ -277,28 +326,34 @@ final class B3HeightFieldPort {
                     continue;
                 }
                 b3Vec3[] c = corners(shape, row, column);
-                if (shape.clockwise) { b3Vec3 swap = c[1]; c[1] = c[2]; c[2] = swap; }
+                if (shape.clockwise) {
+                    b3Vec3 swap = c[1];
+                    c[1] = c[2];
+                    c[2] = swap;
+                }
                 int triangleIndex = 2 * (row * (shape.columnCount - 1) + column);
                 int materialIndex = shape.materialIndices[triangleIndex / 2] & 255;
                 if (B3MeshPort.testBoundsTriangleOverlap(boundsCenter, boundsExtent, c[0], c[2], c[1])
-                    && B3MeshPort.signedVolume(c[0],c[2],c[1],center) >= 0) {
-                    input.proxyA = new b3ShapeProxy(new b3Vec3[] {c[0], c[2], c[1]}, 3, 0.0f);
+                        && B3MeshPort.signedVolume(c[0], c[2], c[1], center) >= 0) {
+                    input.proxyA = new b3ShapeProxy(new b3Vec3[] { c[0], c[2], c[1] }, 3, 0.0f);
                     cache.count = 0;
                     b3DistanceOutput output = b3ShapeDistance(input, cache, null, 0);
                     if (output.distance != 0.0f && output.distance <= mover.radius) {
-                        planes[planeCount++] = moverPlaneResult(output, mover.radius, triangleIndex, materialIndex);
+                        planes[planeCount++] = moverPlaneResult(output, mover.radius, triangleIndex,
+                                materialIndex);
                         if (planeCount == capacity) {
                             return planeCount;
                         }
                     }
                 }
                 if (B3MeshPort.testBoundsTriangleOverlap(boundsCenter, boundsExtent, c[2], c[3], c[1])
-                    && B3MeshPort.signedVolume(c[3],c[1],c[2],center) >= 0) {
-                    input.proxyA = new b3ShapeProxy(new b3Vec3[] {c[3], c[1], c[2]}, 3, 0.0f);
+                        && B3MeshPort.signedVolume(c[3], c[1], c[2], center) >= 0) {
+                    input.proxyA = new b3ShapeProxy(new b3Vec3[] { c[3], c[1], c[2] }, 3, 0.0f);
                     cache.count = 0;
                     b3DistanceOutput output = b3ShapeDistance(input, cache, null, 0);
                     if (output.distance != 0.0f && output.distance <= mover.radius) {
-                        planes[planeCount++] = moverPlaneResult(output, mover.radius, triangleIndex + 1, materialIndex);
+                        planes[planeCount++] = moverPlaneResult(output, mover.radius, triangleIndex + 1,
+                                materialIndex);
                         if (planeCount == capacity) {
                             return planeCount;
                         }
@@ -314,7 +369,7 @@ final class B3HeightFieldPort {
             throw new IllegalArgumentException("invalid height field ray cast input");
         }
         b3ShapeCastInput shapeInput = new b3ShapeCastInput();
-        shapeInput.proxy = new b3ShapeProxy(new b3Vec3[] {input.origin}, 1, 0.0f);
+        shapeInput.proxy = new b3ShapeProxy(new b3Vec3[] { input.origin }, 1, 0.0f);
         shapeInput.translation = input.translation;
         shapeInput.maxFraction = input.maxFraction;
         return shapeCastHeightField(heightField, shapeInput);
@@ -334,8 +389,8 @@ final class B3HeightFieldPort {
         float marginValue = 0.05f * b3GetLengthUnitsPerMeter();
         b3Vec3 margin = new b3Vec3(marginValue, marginValue, marginValue);
         b3AABB combinedBounds = new b3AABB(
-            b3Sub(b3Sub(hf.aabb.lowerBound, shapeExtents), margin),
-            b3Add(b3Add(hf.aabb.upperBound, shapeExtents), margin));
+                b3Sub(b3Sub(hf.aabb.lowerBound, shapeExtents), margin),
+                b3Add(b3Add(hf.aabb.upperBound, shapeExtents), margin));
         float[] minFraction = new float[1];
         float[] maxFraction = new float[1];
         if (!b3RayCastAABB(combinedBounds, shapeStart, shapeEnd, minFraction, maxFraction)) {
@@ -364,10 +419,10 @@ final class B3HeightFieldPort {
             signZ = -1.0f;
         }
         clampedEnd = b3Add(clampedStart, clampedDelta);
-        int columnStart = (int)Math.floor(clampedStart.x / hf.scale.x);
-        int columnEnd = (int)Math.floor(clampedEnd.x / hf.scale.x);
-        int rowStart = (int)Math.floor(clampedStart.z / hf.scale.z);
-        int rowEnd = (int)Math.floor(clampedEnd.z / hf.scale.z);
+        int columnStart = (int) Math.floor(clampedStart.x / hf.scale.x);
+        int columnEnd = (int) Math.floor(clampedEnd.x / hf.scale.x);
+        int rowStart = (int) Math.floor(clampedStart.z / hf.scale.z);
+        int rowEnd = (int) Math.floor(clampedEnd.z / hf.scale.z);
         b3Vec3 absoluteDelta = b3Abs(clampedDelta);
         float deltaAlphaX;
         float nextFractionX;
@@ -403,10 +458,10 @@ final class B3HeightFieldPort {
         }
         int boxColumnHead = columnStart;
         int boxRowHead = rowStart;
-        int boxColumnTail = (int)Math.floor(
-            (clampedStart.x - 2.0f * signX * shapeExtents.x) / hf.scale.x);
-        int boxRowTail = (int)Math.floor(
-            (clampedStart.z - 2.0f * signZ * shapeExtents.z) / hf.scale.z);
+        int boxColumnTail = (int) Math.floor(
+                (clampedStart.x - 2.0f * signX * shapeExtents.x) / hf.scale.x);
+        int boxRowTail = (int) Math.floor(
+                (clampedStart.z - 2.0f * signZ * shapeExtents.z) / hf.scale.z);
         float bestFraction = input.maxFraction;
         float gridFractionScale = input.maxFraction * (maxFraction[0] - minFraction[0]);
         float gridFractionOffset = input.maxFraction * minFraction[0];
@@ -416,8 +471,8 @@ final class B3HeightFieldPort {
         pairInput.translationB = input.translation;
         pairInput.canEncroach = input.canEncroach;
         b3AABB castBounds = new b3AABB(
-            b3Sub(b3Min(centerStart, centerEnd), shapeExtents),
-            b3Add(b3Max(centerStart, centerEnd), shapeExtents));
+                b3Sub(b3Min(centerStart, centerEnd), shapeExtents),
+                b3Add(b3Max(centerStart, centerEnd), shapeExtents));
         boolean rayCast = input.proxy.count == 1 && input.proxy.radius == 0.0f;
 
         while (true) {
@@ -437,7 +492,7 @@ final class B3HeightFieldPort {
                     int material = hf.materialIndices[cellIndex] & 0xFF;
                     b3Vec3[] c = corners(hf, row, column);
                     b3AABB bounds = new b3AABB(b3Min(b3Min(c[0], c[1]), b3Min(c[2], c[3])),
-                        b3Max(b3Max(c[0], c[1]), b3Max(c[2], c[3])));
+                            b3Max(b3Max(c[0], c[1]), b3Max(c[2], c[3])));
                     if (!b3AABB_Overlaps(castBounds, bounds)) {
                         continue;
                     }
@@ -446,7 +501,8 @@ final class B3HeightFieldPort {
                     if (rayCast) {
                         b3Vec3 v2 = hf.clockwise ? c[1] : c[2];
                         b3Vec3 v3 = hf.clockwise ? c[2] : c[1];
-                        float alpha = B3MeshPort.intersectRayTriangle(shapeStart, shapeTranslation, c[0], v2, v3);
+                        float alpha = B3MeshPort.intersectRayTriangle(shapeStart, shapeTranslation, c[0], v2,
+                                v3);
                         if (alpha < bestFraction) {
                             b3Vec3 edge1 = b3Sub(c[2], c[0]);
                             b3Vec3 edge2 = b3Sub(c[1], c[0]);
@@ -479,7 +535,7 @@ final class B3HeightFieldPort {
                         b3Vec3 point21 = hf.clockwise ? c[1] : c[2];
                         if (B3MeshPort.signedVolume(c[0], point21, point12, shapeStart) >= 0) {
                             pairInput.proxyA = new b3ShapeProxy(new b3Vec3[] {
-                                new b3Vec3(), b3Sub(point21, c[0]), b3Sub(point12, c[0])}, 3, 0);
+                                    new b3Vec3(), b3Sub(point21, c[0]), b3Sub(point12, c[0]) }, 3, 0);
                             pairInput.maxFraction = bestFraction;
                             pairInput.transform.p = b3Neg(c[0]);
                             b3CastOutput output = b3ShapeCast(pairInput);
@@ -493,7 +549,7 @@ final class B3HeightFieldPort {
                         }
                         if (B3MeshPort.signedVolume(point21, c[3], point12, shapeStart) >= 0) {
                             pairInput.proxyA = new b3ShapeProxy(new b3Vec3[] {
-                                new b3Vec3(), b3Sub(c[3], point21), b3Sub(point12, point21)}, 3, 0);
+                                    new b3Vec3(), b3Sub(c[3], point21), b3Sub(point12, point21) }, 3, 0);
                             pairInput.maxFraction = bestFraction;
                             pairInput.transform.p = b3Neg(point21);
                             b3CastOutput output = b3ShapeCast(pairInput);
@@ -509,9 +565,9 @@ final class B3HeightFieldPort {
                 }
             }
             float inputFractionX = nextFractionX == Float.MAX_VALUE ? Float.MAX_VALUE
-                : gridFractionOffset + nextFractionX * gridFractionScale;
+                    : gridFractionOffset + nextFractionX * gridFractionScale;
             float inputFractionZ = nextFractionZ == Float.MAX_VALUE ? Float.MAX_VALUE
-                : gridFractionOffset + nextFractionZ * gridFractionScale;
+                    : gridFractionOffset + nextFractionZ * gridFractionScale;
             if (inputFractionX > bestFraction && inputFractionZ > bestFraction) {
                 break;
             }
@@ -525,8 +581,8 @@ final class B3HeightFieldPort {
                     boxRowTail = boxRowHead;
                 } else {
                     float rowIntercept = clampedStart.z + nextFractionX * clampedDelta.z;
-                    boxRowTail = (int)Math.floor(
-                        (rowIntercept - 2.0f * signZ * shapeExtents.z) / hf.scale.z);
+                    boxRowTail = (int) Math.floor(
+                            (rowIntercept - 2.0f * signZ * shapeExtents.z) / hf.scale.z);
                 }
                 nextFractionX += deltaAlphaX;
             } else {
@@ -539,8 +595,8 @@ final class B3HeightFieldPort {
                     boxColumnTail = boxColumnHead;
                 } else {
                     float columnIntercept = clampedStart.x + nextFractionZ * clampedDelta.x;
-                    boxColumnTail = (int)Math.floor(
-                        (columnIntercept - 2.0f * signX * shapeExtents.x) / hf.scale.x);
+                    boxColumnTail = (int) Math.floor(
+                            (columnIntercept - 2.0f * signX * shapeExtents.x) / hf.scale.x);
                 }
                 nextFractionZ += deltaAlphaZ;
             }
@@ -555,15 +611,15 @@ final class B3HeightFieldPort {
         int heightCount = data.countX * data.countZ;
         int materialCount = (data.countX - 1) * (data.countZ - 1);
         if (heightCount < 0 || materialCount < 0 || heightCount > data.heights.length
-            || materialCount > data.materialIndices.length) {
+                || materialCount > data.materialIndices.length) {
             return;
         }
         StringBuilder text = new StringBuilder();
         text.append(data.countX).append(' ').append(data.countZ).append('\n');
         text.append(formatFloat(data.scale.x)).append(' ').append(formatFloat(data.scale.y)).append(' ')
-            .append(formatFloat(data.scale.z)).append('\n');
+                .append(formatFloat(data.scale.z)).append('\n');
         text.append(formatFloat(data.globalMinimumHeight)).append(' ')
-            .append(formatFloat(data.globalMaximumHeight)).append('\n');
+                .append(formatFloat(data.globalMaximumHeight)).append('\n');
         text.append(data.clockwiseWinding ? 1 : 0).append('\n');
         for (int i = 0; i < heightCount; ++i) {
             text.append(formatFloat(data.heights[i])).append('\n');
@@ -585,37 +641,57 @@ final class B3HeightFieldPort {
         try (Scanner scanner = new Scanner(Path.of(fileName))) {
             scanner.useLocale(Locale.ROOT);
             b3HeightFieldDef data = new b3HeightFieldDef();
-            if (!scanner.hasNextInt()) return null;
-            data.countX = scanner.nextInt();
-            if (!scanner.hasNextInt()) return null;
-            data.countZ = scanner.nextInt();
-            if (!scanner.hasNextFloat()) return null;
-            data.scale.x = scanner.nextFloat();
-            if (!scanner.hasNextFloat()) return null;
-            data.scale.y = scanner.nextFloat();
-            if (!scanner.hasNextFloat()) return null;
-            data.scale.z = scanner.nextFloat();
-            if (!scanner.hasNextFloat()) return null;
-            data.globalMinimumHeight = scanner.nextFloat();
-            if (!scanner.hasNextFloat()) return null;
-            data.globalMaximumHeight = scanner.nextFloat();
-            if (!scanner.hasNextInt()) return null;
-            data.clockwiseWinding = scanner.nextInt() != 0;
-            long heightCountLong = (long)data.countX * data.countZ;
-            long materialCountLong = (long)(data.countX - 1) * (data.countZ - 1);
-            if (heightCountLong < 0 || heightCountLong > Integer.MAX_VALUE
-                || materialCountLong < 0 || materialCountLong > Integer.MAX_VALUE) {
+            if (!scanner.hasNextInt()) {
                 return null;
             }
-            data.heights = new float[(int)heightCountLong];
+            data.countX = scanner.nextInt();
+            if (!scanner.hasNextInt()) {
+                return null;
+            }
+            data.countZ = scanner.nextInt();
+            if (!scanner.hasNextFloat()) {
+                return null;
+            }
+            data.scale.x = scanner.nextFloat();
+            if (!scanner.hasNextFloat()) {
+                return null;
+            }
+            data.scale.y = scanner.nextFloat();
+            if (!scanner.hasNextFloat()) {
+                return null;
+            }
+            data.scale.z = scanner.nextFloat();
+            if (!scanner.hasNextFloat()) {
+                return null;
+            }
+            data.globalMinimumHeight = scanner.nextFloat();
+            if (!scanner.hasNextFloat()) {
+                return null;
+            }
+            data.globalMaximumHeight = scanner.nextFloat();
+            if (!scanner.hasNextInt()) {
+                return null;
+            }
+            data.clockwiseWinding = scanner.nextInt() != 0;
+            long heightCountLong = (long) data.countX * data.countZ;
+            long materialCountLong = (long) (data.countX - 1) * (data.countZ - 1);
+            if (heightCountLong < 0 || heightCountLong > Integer.MAX_VALUE
+                    || materialCountLong < 0 || materialCountLong > Integer.MAX_VALUE) {
+                return null;
+            }
+            data.heights = new float[(int) heightCountLong];
             for (int i = 0; i < data.heights.length; ++i) {
-                if (!scanner.hasNextFloat()) return null;
+                if (!scanner.hasNextFloat()) {
+                    return null;
+                }
                 data.heights[i] = scanner.nextFloat();
             }
-            data.materialIndices = new byte[(int)materialCountLong];
+            data.materialIndices = new byte[(int) materialCountLong];
             for (int i = 0; i < data.materialIndices.length; ++i) {
-                if (!scanner.hasNextInt()) return null;
-                data.materialIndices[i] = (byte)scanner.nextInt();
+                if (!scanner.hasNextInt()) {
+                    return null;
+                }
+                data.materialIndices[i] = (byte) scanner.nextInt();
             }
             return createHeightField(data);
         } catch (IOException | RuntimeException ignored) {
@@ -627,8 +703,9 @@ final class B3HeightFieldPort {
         return String.format(Locale.ROOT, "%.9f", value);
     }
 
-    private static b3PlaneResult moverPlaneResult(b3DistanceOutput output,float radius,int triangle,int material) {
-        b3PlaneResult result = planeResult(output,radius);
+    private static b3PlaneResult moverPlaneResult(b3DistanceOutput output, float radius, int triangle,
+            int material) {
+        b3PlaneResult result = planeResult(output, radius);
         result.triangleIndex = triangle;
         result.materialIndex = material;
         return result;
@@ -672,8 +749,8 @@ final class B3HeightFieldPort {
                     CellTriangles right = cellTriangles(hf, heights, row, column + 1);
                     flags1 |= classify(current.planes[1], right.planes[0], right.vertices[0][2], 0);
                 }
-                hf.flags[2 * cell] = (byte)flags0;
-                hf.flags[2 * cell + 1] = (byte)flags1;
+                hf.flags[2 * cell] = (byte) flags0;
+                hf.flags[2 * cell + 1] = (byte) flags1;
             }
         }
     }
@@ -718,8 +795,8 @@ final class B3HeightFieldPort {
         int index21 = (row + 1) * hf.columnCount + column;
         int index22 = index21 + 1;
         return new b3Vec3[] {
-            point(hf, column, row, index11), point(hf, column + 1, row, index12),
-            point(hf, column, row + 1, index21), point(hf, column + 1, row + 1, index22)
+                point(hf, column, row, index11), point(hf, column + 1, row, index12),
+                point(hf, column, row + 1, index21), point(hf, column + 1, row + 1, index22)
         };
     }
 
@@ -734,7 +811,7 @@ final class B3HeightFieldPort {
     }
 
     private static b3HeightFieldDef definition(int rows, int columns, b3Vec3 scale,
-                                               float[] heights, byte[] materials) {
+            float[] heights, byte[] materials) {
         b3HeightFieldDef def = new b3HeightFieldDef();
         def.heights = heights;
         def.materialIndices = materials;
@@ -751,7 +828,7 @@ final class B3HeightFieldPort {
         if (makeHoles) {
             for (int i = 1; i < materials.length; ++i) {
                 if (i % 16 == 0) {
-                    materials[i] = (byte)B3_HEIGHT_FIELD_HOLE;
+                    materials[i] = (byte) B3_HEIGHT_FIELD_HOLE;
                 }
             }
         }
@@ -760,17 +837,21 @@ final class B3HeightFieldPort {
 
     private static long computeHash(b3HeightFieldData hf) {
         byte[] data = serialize(hf, true);
-        if(hf.version==B3HeightFieldFormat.VERSION)return b3Hash64NonZero(data,data.length);
+        if (hf.version == B3HeightFieldFormat.VERSION) {
+            return b3Hash64NonZero(data, data.length);
+        }
         int hash = b3Hash(B3_HASH_INIT, data, data.length);
         return Integer.toUnsignedLong(hash != 0 ? hash : 1);
     }
 
     static byte[] serialize(b3HeightFieldData hf, boolean clearHash) {
-        if(hf.version==B3HeightFieldFormat.VERSION)return B3HeightFieldFormat.write(hf,clearHash);
+        if (hf.version == B3HeightFieldFormat.VERSION) {
+            return B3HeightFieldFormat.write(hf, clearHash);
+        }
         ByteBuffer bytes = ByteBuffer.allocate(hf.byteCount).order(ByteOrder.LITTLE_ENDIAN);
         bytes.putLong(0, hf.version);
         bytes.putInt(8, hf.byteCount);
-        bytes.putInt(12, clearHash ? 0 : (int)hf.hash);
+        bytes.putInt(12, clearHash ? 0 : (int) hf.hash);
         putVec(bytes, 16, hf.aabb.lowerBound);
         putVec(bytes, 28, hf.aabb.upperBound);
         bytes.putFloat(40, hf.minHeight);
@@ -782,7 +863,7 @@ final class B3HeightFieldPort {
         bytes.putInt(72, hf.heightsOffset);
         bytes.putInt(76, hf.materialOffset);
         bytes.putInt(80, hf.flagsOffset);
-        bytes.put(84, (byte)(hf.clockwise ? 1 : 0));
+        bytes.put(84, (byte) (hf.clockwise ? 1 : 0));
         for (int i = 0; i < hf.compressedHeights.length; ++i) {
             bytes.putChar(hf.heightsOffset + 2 * i, hf.compressedHeights[i]);
         }
@@ -796,12 +877,19 @@ final class B3HeightFieldPort {
     }
 
     static b3HeightFieldData convertFromBytes(byte[] raw) {
-        if(raw==null)return null;
-        try {return B3HeightFieldFormat.read(raw);}
-        catch(IllegalArgumentException|IndexOutOfBoundsException malformed){return null;}
+        if (raw == null) {
+            return null;
+        }
+        try {
+            return B3HeightFieldFormat.read(raw);
+        } catch (IllegalArgumentException | IndexOutOfBoundsException malformed) {
+            return null;
+        }
     }
 
-    private static b3Vec3 getVec(ByteBuffer bytes,int offset){return new b3Vec3(bytes.getFloat(offset),bytes.getFloat(offset+4),bytes.getFloat(offset+8));}
+    private static b3Vec3 getVec(ByteBuffer bytes, int offset) {
+        return new b3Vec3(bytes.getFloat(offset), bytes.getFloat(offset + 4), bytes.getFloat(offset + 8));
+    }
 
     private static void putVec(ByteBuffer bytes, int offset, b3Vec3 value) {
         bytes.putFloat(offset, value.x);

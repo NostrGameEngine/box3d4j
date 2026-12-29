@@ -1,15 +1,32 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3Body_GetWorldInverseRotationalInertia;
+import static org.box3d4j.B3.b3Contact_GetData;
+import static org.box3d4j.B3.b3CreateBakedCompoundShape;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHeightFieldShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultSurfaceMaterial;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3MakeOffsetBoxHull;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.List;
 import java.util.zip.GZIPInputStream;
-
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 final class CurrentMeshSolverTest {
     @Test
@@ -38,7 +55,8 @@ final class CurrentMeshSolverTest {
 
     private void verify(int workers, boolean mixed) throws Exception {
         ByteBuffer bytes;
-        try (InputStream input = getClass().getResourceAsStream(mixed ? "mixed-mesh-solver-f36d061.bin.gz" : "mesh-solver-f36d061.bin.gz")) {
+        try (InputStream input = getClass().getResourceAsStream(
+                mixed ? "mixed-mesh-solver-f36d061.bin.gz" : "mesh-solver-f36d061.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
@@ -46,7 +64,9 @@ final class CurrentMeshSolverTest {
         }
         int scenes = mixed ? 12 : 36;
         assertEquals(scenes, bytes.getInt());
-        int manifolds = 0, points = 0, maximumCache = 0;
+        int manifolds = 0;
+        int points = 0;
+        int maximumCache = 0;
         for (int sample = 0; sample < scenes; sample++) {
             assertEquals(sample, bytes.getInt());
             int terrain = bytes.getInt();
@@ -81,15 +101,20 @@ final class CurrentMeshSolverTest {
                 shape.filter.categoryBits = mixed ? 2 : 1;
                 shape.filter.maskBits = mixed ? 4 : 2;
                 b3BodyId ground = b3CreateBody(world, groundDef);
-                if (terrain == 0) b3CreateMeshShape(ground, shape, B3MeshFormat.read(blob), scale);
-                else if (terrain == 1) b3CreateHeightFieldShape(ground, shape, B3HeightFieldFormat.read(blob));
-                else b3CreateBakedCompoundShape(ground, shape, B3CompoundFormat.read(blob));
+                if (terrain == 0) {
+                    b3CreateMeshShape(ground, shape, B3MeshFormat.read(blob), scale);
+                } else if (terrain == 1) {
+                    b3CreateHeightFieldShape(ground, shape, B3HeightFieldFormat.read(blob));
+                } else {
+                    b3CreateBakedCompoundShape(ground, shape, B3CompoundFormat.read(blob));
+                }
                 if (mixed) {
                     b3ShapeDef floor = b3DefaultShapeDef();
                     floor.baseMaterial = materials[0].copy();
                     floor.filter.categoryBits = 1;
                     floor.filter.maskBits = 4;
-                    b3CreateHullShape(ground, floor, b3MakeOffsetBoxHull(4, .125f, 4, new b3Vec3(0, -.125f, 0)).base);
+                    b3CreateHullShape(ground, floor,
+                            b3MakeOffsetBoxHull(4, .125f, 4, new b3Vec3(0, -.125f, 0)).base);
                 }
                 assertEquals(16, bytes.getInt());
                 b3BodyId[] bodies = new b3BodyId[16];
@@ -102,15 +127,22 @@ final class CurrentMeshSolverTest {
                     body.angularVelocity = vector(bytes);
                     bodies[i] = b3CreateBody(world, body);
                     b3ShapeDef convex = b3DefaultShapeDef();
-                    convex.materials = new b3SurfaceMaterial[] {materials[2]};
+                    convex.materials = new b3SurfaceMaterial[] { materials[2] };
                     convex.materialCount = 1;
                     convex.enableSpeculativeContact = speculative;
                     convex.filter.categoryBits = mixed ? 4 : 2;
                     convex.filter.maskBits = mixed ? (i < 3 ? 1 : 2) : 1;
-                    if (kind == 0) b3CreateSphereShape(bodies[i], convex, new b3Sphere(new b3Vec3(.0625f, 0, -.125f), radius));
-                    else if (kind == 1) b3CreateCapsuleShape(bodies[i], convex,
-                        new b3Capsule(new b3Vec3(-.25f, 0, 0), new b3Vec3(.375f, .125f, .25f), radius));
-                    else b3CreateHullShape(bodies[i], convex, b3MakeOffsetBoxHull(radius, .25f, radius, new b3Vec3(.0625f, 0, -.125f)).base);
+                    if (kind == 0) {
+                        b3CreateSphereShape(bodies[i], convex,
+                                new b3Sphere(new b3Vec3(.0625f, 0, -.125f), radius));
+                    } else if (kind == 1) {
+                        b3CreateCapsuleShape(bodies[i], convex,
+                                new b3Capsule(new b3Vec3(-.25f, 0, 0), new b3Vec3(.375f, .125f, .25f),
+                                        radius));
+                    } else {
+                        b3CreateHullShape(bodies[i], convex, b3MakeOffsetBoxHull(radius, .25f, radius,
+                                new b3Vec3(.0625f, 0, -.125f)).base);
+                    }
                 }
                 int substeps = bytes.getInt();
                 for (int frame = 0; frame < (mixed ? 16 : 32); frame++) {
@@ -118,8 +150,10 @@ final class CurrentMeshSolverTest {
                     String context = "sample=" + sample + " frame=" + frame;
                     for (int i = 0; i < bodies.length; i++) {
                         int[] state = B3WorldPort.getBodyStateBitsForTest(world, i + 1);
-                        for (int field = 0; field < state.length; field++)
-                            assertEquals(bytes.getInt(), state[field], context + " body=" + i + " state[" + field + "]");
+                        for (int field = 0; field < state.length; field++) {
+                            assertEquals(bytes.getInt(), state[field],
+                                    context + " body=" + i + " state[" + field + "]");
+                        }
                         b3Matrix3 inertia = b3Body_GetWorldInverseRotationalInertia(bodies[i]);
                         assertVector(bytes, inertia.cx, context + " inertia.cx");
                         assertVector(bytes, inertia.cy, context + " inertia.cy");
@@ -132,7 +166,10 @@ final class CurrentMeshSolverTest {
                         int[] expectedState = new int[state.length];
                         for (int field = 0; field < state.length; field++) {
                             expectedState[field] = bytes.getInt();
-                            if (field < 3 || field >= 9) assertEquals(expectedState[field], state[field], context + " state[" + field + "]");
+                            if (field < 3 || field >= 9) {
+                                assertEquals(expectedState[field], state[field],
+                                        context + " state[" + field + "]");
+                            }
                         }
                         maximumCache = Math.max(maximumCache, state[9]);
                         b3ContactData data = b3Contact_GetData(contact);
@@ -158,10 +195,14 @@ final class CurrentMeshSolverTest {
                                 assertFloat(bytes, point.baseSeparation, pointContext + " baseSeparation");
                                 assertEquals(bytes.getInt(), point.featureId, pointContext + " feature");
                                 assertEquals(bytes.getInt(), point.triangleIndex, pointContext + " triangle");
-                                assertEquals(bytes.getInt() != 0, point.persisted, pointContext + " persisted");
+                                assertEquals(bytes.getInt() != 0, point.persisted,
+                                        pointContext + " persisted");
                             }
                         }
-                        for (int field = 3; field < 9; field++) assertEquals(expectedState[field], state[field], context + " material[" + field + "]");
+                        for (int field = 3; field < 9; field++) {
+                            assertEquals(expectedState[field], state[field],
+                                    context + " material[" + field + "]");
+                        }
                     }
                 }
             } finally {

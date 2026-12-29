@@ -1,11 +1,8 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.BasicMover;
-import org.box3d4j.samples.CapsulePlane;
-import org.box3d4j.samples.MoverOverlap;
-import org.box3d4j.samples.RigidBodyCharacter;
-import org.box3d4j.samples.SampleScene;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.b3World_GetBounds;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -15,14 +12,19 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import org.box3d4j.samples.BasicMover;
+import org.box3d4j.samples.CapsulePlane;
+import org.box3d4j.samples.MoverOverlap;
+import org.box3d4j.samples.RigidBodyCharacter;
+import org.box3d4j.samples.SampleScene;
+import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.b3World_GetBounds;
-import static org.box3d4j.B3.b3World_GetCounters;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-/** Exact setup-state oracle for the direct Character sample ports. */
+/**
+ * Exact setup-state oracle for the direct Character sample ports.
+ */
 final class CharacterSetupParityTest {
-    @Test void characterSetupsMatchPinnedNativeWorldState() throws Exception {
+    @Test
+    void characterSetupsMatchPinnedNativeWorldState() throws Exception {
         List<String> javaLines = new ArrayList<>();
         try (SampleScene scene = CapsulePlane.createScene()) {
             add(javaLines, "capsule-plane-world", scene);
@@ -44,15 +46,15 @@ final class CharacterSetupParityTest {
         b3Counters counters = b3World_GetCounters(scene.worldId());
         b3AABB bounds = b3World_GetBounds(scene.worldId());
         lines.add(String.format(Locale.ROOT,
-            "%s %016x %d %d %d %d %08x %08x %08x %08x %08x %08x",
-            name, B3WorldPort.getWorldStateHashForTest(scene.worldId()),
-            counters.bodyCount, counters.shapeCount, counters.contactCount,
-            counters.jointCount, Float.floatToRawIntBits(bounds.lowerBound.x),
-            Float.floatToRawIntBits(bounds.lowerBound.y),
-            Float.floatToRawIntBits(bounds.lowerBound.z),
-            Float.floatToRawIntBits(bounds.upperBound.x),
-            Float.floatToRawIntBits(bounds.upperBound.y),
-            Float.floatToRawIntBits(bounds.upperBound.z)));
+                "%s %016x %d %d %d %d %08x %08x %08x %08x %08x %08x",
+                name, B3WorldPort.getWorldStateHashForTest(scene.worldId()),
+                counters.bodyCount, counters.shapeCount, counters.contactCount,
+                counters.jointCount, Float.floatToRawIntBits(bounds.lowerBound.x),
+                Float.floatToRawIntBits(bounds.lowerBound.y),
+                Float.floatToRawIntBits(bounds.lowerBound.z),
+                Float.floatToRawIntBits(bounds.upperBound.x),
+                Float.floatToRawIntBits(bounds.upperBound.y),
+                Float.floatToRawIntBits(bounds.upperBound.z)));
     }
 
     private static List<String> nativeLines() throws Exception {
@@ -72,9 +74,9 @@ final class CharacterSetupParityTest {
         command.add("-x");
         command.add("c");
         try (java.util.stream.Stream<Path> sources = Files.list(
-            root.resolve("vendor/box3d/src"))) {
-            sources.filter(path -> path.getFileName().toString().endsWith(".c"))
-                .sorted(Comparator.naturalOrder()).map(Path::toString).forEach(command::add);
+                root.resolve("vendor/box3d/src"))) {
+            sources.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
+                    .sorted(Comparator.naturalOrder()).map(Path::toString).forEach(command::add);
         }
         command.add("-x");
         command.add("c++");
@@ -85,13 +87,13 @@ final class CharacterSetupParityTest {
         command.add(executable.toString());
 
         Process process = new ProcessBuilder(command).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                .redirectErrorStream(true).start();
         String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), text);
 
         process = new ProcessBuilder(executable.toString(), root.resolve(
-            "vendor/box3d/data/meshes").toString()).directory(root.toFile())
-            .redirectErrorStream(true).start();
+                "vendor/box3d/data/meshes").toString()).directory(root.toFile())
+                .redirectErrorStream(true).start();
         text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), text);
         return List.of(text.split("\\R"));

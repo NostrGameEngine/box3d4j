@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Collision plane consumed and updated by {@link B3#b3SolvePlanes}. */
+/**
+ * Collision plane consumed and updated by {@link B3#b3SolvePlanes}.
+ */
 public class b3CollisionPlane {
     public b3Plane plane = new b3Plane();
     public float pushLimit;

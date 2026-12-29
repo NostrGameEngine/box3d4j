@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Input for sweeping an AABB through a dynamic tree. */
+/**
+ * Input for sweeping an AABB through a dynamic tree.
+ */
 public class b3BoxCastInput {
     public b3AABB box = new b3AABB();
     public b3Vec3 translation = new b3Vec3();

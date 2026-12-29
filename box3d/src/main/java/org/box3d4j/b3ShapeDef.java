@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Shape creation parameters. Initialize with {@link B3#b3DefaultShapeDef()}. */
+/**
+ * Shape creation parameters. Initialize with {@link B3#b3DefaultShapeDef()}.
+ */
 public class b3ShapeDef {
     public String name;
     public Object userData;

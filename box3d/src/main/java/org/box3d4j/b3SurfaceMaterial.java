@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Per-surface material properties. */
+/**
+ * Per-surface material properties.
+ */
 public class b3SurfaceMaterial {
     public float friction;
     public float restitution;

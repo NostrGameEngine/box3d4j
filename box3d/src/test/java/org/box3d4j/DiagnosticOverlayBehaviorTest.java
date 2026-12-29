@@ -1,13 +1,17 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.Door;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.box3d4j.samples.BodyCast;
 import org.box3d4j.samples.CompoundHulls;
 import org.box3d4j.samples.CompoundSpheres;
 import org.box3d4j.samples.ConveyorMesh;
+import org.box3d4j.samples.Door;
 import org.box3d4j.samples.Driving;
-import org.box3d4j.samples.Kinematic;
 import org.box3d4j.samples.HeightField;
+import org.box3d4j.samples.Kinematic;
 import org.box3d4j.samples.MeshTile;
 import org.box3d4j.samples.MotorJointSample;
 import org.box3d4j.samples.SampleOverlay;
@@ -17,12 +21,9 @@ import org.box3d4j.samples.TileFloor;
 import org.box3d4j.samples.Weeble;
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 final class DiagnosticOverlayBehaviorTest {
-    @Test void weebleDoorAndKinematicExposeTheirPinnedWorldDiagnostics() {
+    @Test
+    void weebleDoorAndKinematicExposeTheirPinnedWorldDiagnostics() {
         try (SampleScene scene = Weeble.createScene()) {
             OverlayCount count = draw(scene);
             assertEquals(1, count.spheres);
@@ -34,14 +35,17 @@ final class DiagnosticOverlayBehaviorTest {
         }
 
         try (SampleScene scene = Kinematic.createScene()) {
-            for (int i = 0; i < 122; ++i) scene.step();
+            for (int i = 0; i < 122; ++i) {
+                scene.step();
+            }
             OverlayCount count = draw(scene);
             assertEquals(1, count.lines);
             assertEquals(1, count.points);
         }
     }
 
-    @Test void bodyCastDrawsEveryPinnedQueryDiagnostic() {
+    @Test
+    void bodyCastDrawsEveryPinnedQueryDiagnostic() {
         try (SampleScene scene = BodyCast.createScene()) {
             scene.step();
             BodyCast.QueryResult result = BodyCast.query(scene.focusBody());
@@ -50,12 +54,13 @@ final class DiagnosticOverlayBehaviorTest {
             assertEquals(1, count.spheres);
             assertEquals(2, count.capsules);
             assertEquals(5 + (result.ray.hit ? 1 : 0) + (result.shape.hit ? 1 : 0)
-                + result.planeCount, count.lines);
+                    + result.planeCount, count.lines);
             assertEquals(4 + (result.ray.hit ? 1 : 0), count.points);
         }
     }
 
-    @Test void compoundAndJointSamplesExposeTheirPinnedReferenceAxes() {
+    @Test
+    void compoundAndJointSamplesExposeTheirPinnedReferenceAxes() {
         assertAxes(SimpleCompound.createScene());
         assertAxes(CompoundSpheres.createScene());
         assertAxes(CompoundHulls.createScene());
@@ -65,7 +70,8 @@ final class DiagnosticOverlayBehaviorTest {
         assertAxes(Driving.createScene());
     }
 
-    @Test void heightFieldControlsRebuildAndBothCastModesRemainVisible() {
+    @Test
+    void heightFieldControlsRebuildAndBothCastModesRemainVisible() {
         try (SampleScene scene = HeightField.createScene()) {
             assertEquals(9, scene.controls().size());
             OverlayCount sphereCast = draw(scene);
@@ -90,7 +96,8 @@ final class DiagnosticOverlayBehaviorTest {
         }
     }
 
-    @Test void conveyorMeshLabelsUpwardTrianglesAndTheirTangentVelocities() {
+    @Test
+    void conveyorMeshLabelsUpwardTrianglesAndTheirTangentVelocities() {
         try (SampleScene scene = ConveyorMesh.createScene()) {
             OverlayCount count = draw(scene);
             assertTrue(count.labels > 0);
@@ -118,12 +125,38 @@ final class DiagnosticOverlayBehaviorTest {
         int points;
         int labels;
 
-        @Override public void capsule(b3WorldTransform transform, b3Capsule capsule, int color) { capsules++; }
-        @Override public void sphere(b3WorldTransform transform, b3Sphere sphere, int color) { spheres++; }
-        @Override public void hull(b3WorldTransform transform, b3HullData hull, int color) { hulls++; }
-        @Override public void triangle(b3WorldTransform transform, b3Triangle triangle, int color) { }
-        @Override public void line(b3Pos from, b3Pos to, int color) { lines++; }
-        @Override public void point(b3Pos position, float size, int color) { points++; }
-        @Override public void text(b3Pos position, String text, int color) { labels++; }
+        @Override
+        public void capsule(b3WorldTransform transform, b3Capsule capsule, int color) {
+            capsules++;
+        }
+
+        @Override
+        public void sphere(b3WorldTransform transform, b3Sphere sphere, int color) {
+            spheres++;
+        }
+
+        @Override
+        public void hull(b3WorldTransform transform, b3HullData hull, int color) {
+            hulls++;
+        }
+
+        @Override
+        public void triangle(b3WorldTransform transform, b3Triangle triangle, int color) {
+        }
+
+        @Override
+        public void line(b3Pos from, b3Pos to, int color) {
+            lines++;
+        }
+
+        @Override
+        public void point(b3Pos position, float size, int color) {
+            points++;
+        }
+
+        @Override
+        public void text(b3Pos position, String text, int color) {
+            labels++;
+        }
     }
 }

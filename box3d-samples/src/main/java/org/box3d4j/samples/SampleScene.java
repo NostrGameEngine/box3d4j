@@ -1,18 +1,26 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.b3BodyId;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3World_GetAwakeBodyCount;
+import static org.box3d4j.B3.b3World_GetBounds;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.box3d4j.B3.b3World_Step;
+
+import java.util.Collections;
+import java.util.List;
 import org.box3d4j.b3AABB;
+import org.box3d4j.b3BodyId;
 import org.box3d4j.b3Counters;
 import org.box3d4j.b3Pos;
 import org.box3d4j.b3Vec3;
 import org.box3d4j.b3WorldId;
 
-import java.util.Collections;
-import java.util.List;
-
-import static org.box3d4j.B3.*;
-
-/** Live world shared by the headless sample runner and graphical debugger. */
+/**
+ * Live world shared by the headless sample runner and graphical debugger.
+ */
 public final class SampleScene implements AutoCloseable {
     private final String name;
     private final b3WorldId worldId;
@@ -35,37 +43,37 @@ public final class SampleScene implements AutoCloseable {
     }
 
     SampleScene(String name, b3WorldId worldId, b3BodyId focusBody, StepHook beforeStep,
-                List<SampleControl> controls) {
+            List<SampleControl> controls) {
         this(name, worldId, focusBody, beforeStep, null, controls, true);
     }
 
     SampleScene(String name, b3WorldId worldId, b3BodyId focusBody, StepHook beforeStep,
-                StepHook afterStep, List<SampleControl> controls) {
+            StepHook afterStep, List<SampleControl> controls) {
         this(name, worldId, focusBody, beforeStep, afterStep, controls, true);
     }
 
     SampleScene(String name, b3WorldId worldId, b3BodyId focusBody, StepHook beforeStep,
-                StepHook afterStep, List<SampleControl> controls, boolean advancesWorld) {
+            StepHook afterStep, List<SampleControl> controls, boolean advancesWorld) {
         this(name, worldId, focusBody, beforeStep, afterStep, controls, advancesWorld, null);
     }
 
     SampleScene(String name, b3WorldId worldId, b3BodyId focusBody, StepHook beforeStep,
-                StepHook afterStep, List<SampleControl> controls, boolean advancesWorld,
-                CloseHook closeHook) {
+            StepHook afterStep, List<SampleControl> controls, boolean advancesWorld,
+            CloseHook closeHook) {
         this(name, worldId, focusBody, beforeStep, afterStep, controls, advancesWorld,
-            closeHook, SampleOverlay.EMPTY);
+                closeHook, SampleOverlay.EMPTY);
     }
 
     SampleScene(String name, b3WorldId worldId, b3BodyId focusBody, StepHook beforeStep,
-                StepHook afterStep, List<SampleControl> controls, boolean advancesWorld,
-                CloseHook closeHook, SampleOverlay overlay) {
+            StepHook afterStep, List<SampleControl> controls, boolean advancesWorld,
+            CloseHook closeHook, SampleOverlay overlay) {
         this(name, worldId, focusBody, beforeStep, afterStep, controls, advancesWorld,
-            closeHook, overlay, null);
+                closeHook, overlay, null);
     }
 
     SampleScene(String name, b3WorldId worldId, b3BodyId focusBody, StepHook beforeStep,
-                StepHook afterStep, List<SampleControl> controls, boolean advancesWorld,
-                CloseHook closeHook, SampleOverlay overlay, BoundsHook viewBounds) {
+            StepHook afterStep, List<SampleControl> controls, boolean advancesWorld,
+            CloseHook closeHook, SampleOverlay overlay, BoundsHook viewBounds) {
         this.name = name;
         this.worldId = worldId;
         this.focusBody = focusBody;
@@ -98,7 +106,9 @@ public final class SampleScene implements AutoCloseable {
         return overlay;
     }
 
-    /** Bounds used for camera fitting when a query-only sample has no world shapes. */
+    /**
+     * Bounds used for camera fitting when a query-only sample has no world shapes.
+     */
     public b3AABB viewBounds() {
         b3AABB bounds = viewBounds == null ? b3World_GetBounds(worldId) : viewBounds.invoke();
         return bounds == null ? new b3AABB() : bounds.copy();
@@ -109,26 +119,38 @@ public final class SampleScene implements AutoCloseable {
     }
 
     public void step(float timeStep, int subSteps) {
-        if (closed) throw new IllegalStateException("sample scene is closed");
-        if (beforeStep != null) beforeStep.invoke(timeStep);
-        if (advancesWorld) b3World_Step(worldId, timeStep, subSteps);
-        if (afterStep != null) afterStep.invoke(timeStep);
+        if (closed) {
+            throw new IllegalStateException("sample scene is closed");
+        }
+        if (beforeStep != null) {
+            beforeStep.invoke(timeStep);
+        }
+        if (advancesWorld) {
+            b3World_Step(worldId, timeStep, subSteps);
+        }
+        if (afterStep != null) {
+            afterStep.invoke(timeStep);
+        }
     }
 
     public SampleResult result() {
-        if (closed) throw new IllegalStateException("sample scene is closed");
+        if (closed) {
+            throw new IllegalStateException("sample scene is closed");
+        }
         b3Counters counters = b3World_GetCounters(worldId);
         b3Pos position = b3Body_IsValid(focusBody) ? b3Body_GetPosition(focusBody) : new b3Pos();
         b3Vec3 velocity = b3Body_IsValid(focusBody) ? b3Body_GetLinearVelocity(focusBody) : new b3Vec3();
         return new SampleResult(name, counters.bodyCount, counters.shapeCount, counters.contactCount,
-            counters.jointCount, b3World_GetAwakeBodyCount(worldId), position, velocity);
+                counters.jointCount, b3World_GetAwakeBodyCount(worldId), position, velocity);
     }
 
     @Override
     public void close() {
         if (!closed) {
             try {
-                if (closeHook != null) closeHook.invoke();
+                if (closeHook != null) {
+                    closeHook.invoke();
+                }
             } finally {
                 b3DestroyWorld(worldId);
                 closed = true;

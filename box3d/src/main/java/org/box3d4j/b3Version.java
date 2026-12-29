@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Semantic Box3D version. */
+/**
+ * Semantic Box3D version.
+ */
 public class b3Version {
     public int major;
     public int minor;

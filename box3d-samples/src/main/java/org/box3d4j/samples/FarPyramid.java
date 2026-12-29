@@ -1,10 +1,25 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct float-build port of World / Far Pyramid. */
+/**
+ * Direct float-build port of World / Far Pyramid.
+ */
 public final class FarPyramid {
     static final float OFFSET_KILOMETERS = 10000.0f;
 
@@ -17,7 +32,9 @@ public final class FarPyramid {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         b3Pos base = new b3Pos(1000.0f * OFFSET_KILOMETERS, 0.0f, 0.0f);
 
@@ -38,11 +55,13 @@ public final class FarPyramid {
             float y = (2.0f * i + 1.0f) * shift;
             for (int j = i; j < baseCount; ++j) {
                 float x = (i + 1.0f) * shift + 2.0f * (j - i) * shift
-                    - h * baseCount;
+                        - h * baseCount;
                 bodyDef.position = offset(base, x, y, 0.0f);
                 b3BodyId body = b3CreateBody(world, bodyDef);
                 b3CreateHullShape(body, shapeDef, box);
-                if (i == baseCount - 1) copy(focus, body);
+                if (i == baseCount - 1) {
+                    copy(focus, body);
+                }
             }
         }
         return new SampleScene("far-pyramid", world, focus);
@@ -50,7 +69,9 @@ public final class FarPyramid {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

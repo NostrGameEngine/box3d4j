@@ -35,18 +35,26 @@ final class B3HeightFieldFormat {
         }
         field.clockwise = clockwise != 0;
         field.padding = new byte[7];
-        for (int i = 0; i < 7; i++) field.padding[i] = bytes.get(89 + i);
-        long heightCount = (long)field.columnCount * field.rowCount;
-        long cellCount = (long)(field.columnCount - 1) * (field.rowCount - 1);
+        for (int i = 0; i < 7; i++) {
+            field.padding[i] = bytes.get(89 + i);
+        }
+        long heightCount = (long) field.columnCount * field.rowCount;
+        long cellCount = (long) (field.columnCount - 1) * (field.rowCount - 1);
         B3GeometryBlob.range(bytes, field.heightsOffset, 2, heightCount, HEADER_BYTES);
         B3GeometryBlob.range(bytes, field.materialOffset, 1, cellCount, HEADER_BYTES);
         B3GeometryBlob.range(bytes, field.flagsOffset, 1, 2 * cellCount, HEADER_BYTES);
-        field.compressedHeights = new char[(int)heightCount];
-        field.materialIndices = new byte[(int)cellCount];
-        field.flags = new byte[(int)(2 * cellCount)];
-        for (int i = 0; i < heightCount; i++) field.compressedHeights[i] = bytes.getChar(field.heightsOffset + 2 * i);
-        for (int i = 0; i < cellCount; i++) field.materialIndices[i] = bytes.get(field.materialOffset + i);
-        for (int i = 0; i < 2 * cellCount; i++) field.flags[i] = bytes.get(field.flagsOffset + i);
+        field.compressedHeights = new char[(int) heightCount];
+        field.materialIndices = new byte[(int) cellCount];
+        field.flags = new byte[(int) (2 * cellCount)];
+        for (int i = 0; i < heightCount; i++) {
+            field.compressedHeights[i] = bytes.getChar(field.heightsOffset + 2 * i);
+        }
+        for (int i = 0; i < cellCount; i++) {
+            field.materialIndices[i] = bytes.get(field.materialOffset + i);
+        }
+        for (int i = 0; i < 2 * cellCount; i++) {
+            field.flags[i] = bytes.get(field.flagsOffset + i);
+        }
         return field;
     }
 
@@ -54,10 +62,10 @@ final class B3HeightFieldFormat {
         if (field == null || field.rowCount < 2 || field.columnCount < 2) {
             throw new IllegalArgumentException("height fields require at least two rows and columns");
         }
-        long heightCount = (long)field.rowCount * field.columnCount;
-        long cellCount = (long)(field.rowCount - 1) * (field.columnCount - 1);
+        long heightCount = (long) field.rowCount * field.columnCount;
+        long cellCount = (long) (field.rowCount - 1) * (field.columnCount - 1);
         if (field.compressedHeights.length < heightCount || field.materialIndices.length < cellCount
-            || field.flags.length < 2 * cellCount) {
+                || field.flags.length < 2 * cellCount) {
             throw new IllegalArgumentException("height-field arrays are shorter than the declared grid");
         }
         long heightsOffset = HEADER_BYTES;
@@ -67,9 +75,9 @@ final class B3HeightFieldFormat {
         if (byteCount > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("height-field blob exceeds the native 32-bit size limit");
         }
-        ByteBuffer bytes = ByteBuffer.allocate((int)byteCount).order(ByteOrder.LITTLE_ENDIAN);
+        ByteBuffer bytes = ByteBuffer.allocate((int) byteCount).order(ByteOrder.LITTLE_ENDIAN);
         bytes.putLong(0, VERSION);
-        bytes.putInt(16, (int)byteCount);
+        bytes.putInt(16, (int) byteCount);
         putVec3(bytes, 20, field.aabb.lowerBound);
         putVec3(bytes, 32, field.aabb.upperBound);
         bytes.putFloat(44, field.minHeight);
@@ -78,20 +86,22 @@ final class B3HeightFieldFormat {
         putVec3(bytes, 56, field.scale);
         bytes.putInt(68, field.columnCount);
         bytes.putInt(72, field.rowCount);
-        bytes.putInt(76, (int)heightsOffset);
-        bytes.putInt(80, (int)materialOffset);
-        bytes.putInt(84, (int)flagsOffset);
-        bytes.put(88, (byte)(field.clockwise ? 1 : 0));
+        bytes.putInt(76, (int) heightsOffset);
+        bytes.putInt(80, (int) materialOffset);
+        bytes.putInt(84, (int) flagsOffset);
+        bytes.put(88, (byte) (field.clockwise ? 1 : 0));
         for (int i = 0; i < heightCount; i++) {
-            bytes.putChar((int)heightsOffset + 2 * i, field.compressedHeights[i]);
+            bytes.putChar((int) heightsOffset + 2 * i, field.compressedHeights[i]);
         }
         for (int i = 0; i < cellCount; i++) {
-            bytes.put((int)materialOffset + i, field.materialIndices[i]);
+            bytes.put((int) materialOffset + i, field.materialIndices[i]);
         }
         for (int i = 0; i < 2 * cellCount; i++) {
-            bytes.put((int)flagsOffset + i, field.flags[i]);
+            bytes.put((int) flagsOffset + i, field.flags[i]);
         }
-        if (!clearHash) bytes.putLong(8, B3.b3Hash64NonZero(bytes.array(), (int)byteCount));
+        if (!clearHash) {
+            bytes.putLong(8, B3.b3Hash64NonZero(bytes.array(), (int) byteCount));
+        }
         return bytes.array();
     }
 

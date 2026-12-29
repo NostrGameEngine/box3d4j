@@ -1,16 +1,87 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_MAX_WORLDS;
+import static org.box3d4j.B3.b3Body_EnableContactRecycling;
+import static org.box3d4j.B3.b3Body_EnableSleep;
+import static org.box3d4j.B3.b3Body_GetAngularVelocity;
+import static org.box3d4j.B3.b3Body_GetLinearVelocity;
+import static org.box3d4j.B3.b3Body_GetPosition;
+import static org.box3d4j.B3.b3Body_GetRotation;
+import static org.box3d4j.B3.b3Body_IsBullet;
+import static org.box3d4j.B3.b3Body_IsContactRecyclingEnabled;
+import static org.box3d4j.B3.b3Body_IsSleepEnabled;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3Body_SetBullet;
+import static org.box3d4j.B3.b3Body_SetMotionLocks;
+import static org.box3d4j.B3.b3Contact_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCompound;
+import static org.box3d4j.B3.b3CreateCompoundShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultExplosionDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3DestroyCompound;
+import static org.box3d4j.B3.b3DestroyWorld;
+import static org.box3d4j.B3.b3Length;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MakeCubeHull;
+import static org.box3d4j.B3.b3OffsetPos;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3World_EnableContinuous;
+import static org.box3d4j.B3.b3World_EnableSleeping;
+import static org.box3d4j.B3.b3World_EnableWarmStarting;
+import static org.box3d4j.B3.b3World_Explode;
+import static org.box3d4j.B3.b3World_GetAwakeBodyCount;
+import static org.box3d4j.B3.b3World_GetBodyEvents;
+import static org.box3d4j.B3.b3World_GetContactEvents;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.box3d4j.B3.b3World_GetGravity;
+import static org.box3d4j.B3.b3World_GetHitEventThreshold;
+import static org.box3d4j.B3.b3World_GetMaximumLinearSpeed;
+import static org.box3d4j.B3.b3World_GetRestitutionThreshold;
+import static org.box3d4j.B3.b3World_GetSensorEvents;
+import static org.box3d4j.B3.b3World_GetUserData;
+import static org.box3d4j.B3.b3World_IsContinuousEnabled;
+import static org.box3d4j.B3.b3World_IsSleepingEnabled;
+import static org.box3d4j.B3.b3World_IsValid;
+import static org.box3d4j.B3.b3World_IsWarmStartingEnabled;
+import static org.box3d4j.B3.b3World_SetContactTuning;
+import static org.box3d4j.B3.b3World_SetCustomFilterCallback;
+import static org.box3d4j.B3.b3World_SetGravity;
+import static org.box3d4j.B3.b3World_SetHitEventThreshold;
+import static org.box3d4j.B3.b3World_SetMaximumLinearSpeed;
+import static org.box3d4j.B3.b3World_SetPreSolveCallback;
+import static org.box3d4j.B3.b3World_SetRestitutionThreshold;
+import static org.box3d4j.B3.b3World_SetUserData;
+import static org.box3d4j.B3.b3World_Step;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_nullBodyId;
+import static org.box3d4j.B3.b3_staticBody;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.box3d4j.samples.MeshDropUnitTest;
 import org.box3d4j.samples.SampleScene;
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Direct ports of the flag-synchronization regressions in upstream test_world.c. */
+/**
+ * Direct ports of the flag-synchronization regressions in upstream test_world.c.
+ */
 final class WorldUpstreamRegressionTest {
-    /** Direct port of upstream WorldTest / HelloWorld. */
-    @Test void helloWorldSettlesTheCubeOnTheGround() {
+    /**
+     * Direct port of upstream WorldTest / HelloWorld.
+     */
+    @Test
+    void helloWorldSettlesTheCubeOnTheGround() {
         b3WorldDef worldDef = b3DefaultWorldDef();
         worldDef.gravity = new b3Vec3(0.0f, -10.0f, 0.0f);
         b3WorldId world = b3CreateWorld(worldDef);
@@ -23,7 +94,7 @@ final class WorldUpstreamRegressionTest {
             b3BodyId ground = b3CreateBody(world, groundDef);
             assertTrue(b3Body_IsValid(ground));
             b3CreateHullShape(ground, b3DefaultShapeDef(),
-                b3MakeBoxHull(50.0f, 10.0f, 50.0f).base);
+                    b3MakeBoxHull(50.0f, 10.0f, 50.0f).base);
 
             b3BodyDef bodyDef = b3DefaultBodyDef();
             bodyDef.type = b3_dynamicBody;
@@ -47,8 +118,11 @@ final class WorldUpstreamRegressionTest {
         assertEquals(0.0f, rotation.v.z, 0.01f);
     }
 
-    /** Direct port of upstream WorldTest / EmptyWorld. */
-    @Test void emptyWorldStepsAndBecomesInvalidAfterDestroy() {
+    /**
+     * Direct port of upstream WorldTest / EmptyWorld.
+     */
+    @Test
+    void emptyWorldStepsAndBecomesInvalidAfterDestroy() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         assertTrue(b3World_IsValid(world));
         for (int i = 0; i < 60; ++i) {
@@ -58,8 +132,11 @@ final class WorldUpstreamRegressionTest {
         assertFalse(b3World_IsValid(world));
     }
 
-    /** Direct port of upstream WorldTest / DestroyAllBodiesWorld. */
-    @Test void createThenDestroyEveryBodyLeavesZeroCounter() {
+    /**
+     * Direct port of upstream WorldTest / DestroyAllBodiesWorld.
+     */
+    @Test
+    void createThenDestroyEveryBodyLeavesZeroCounter() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         assertTrue(b3World_IsValid(world));
         int bodyCount = 10;
@@ -90,8 +167,11 @@ final class WorldUpstreamRegressionTest {
         assertFalse(b3World_IsValid(world));
     }
 
-    /** Direct port of upstream WorldTest / TestIsValid. */
-    @Test void destroyedBodyAndWorldHandlesBecomeInvalid() {
+    /**
+     * Direct port of upstream WorldTest / TestIsValid.
+     */
+    @Test
+    void destroyedBodyAndWorldHandlesBecomeInvalid() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         assertTrue(b3World_IsValid(world));
         b3BodyId body1 = b3CreateBody(world, b3DefaultBodyDef());
@@ -108,8 +188,11 @@ final class WorldUpstreamRegressionTest {
         assertFalse(b3Body_IsValid(body2));
     }
 
-    /** Direct port of upstream WorldTest / TestWorldRecycle. */
-    @Test void worldSlotsRecycleAcrossTheNativeStressLoop() {
+    /**
+     * Direct port of upstream WorldTest / TestWorldRecycle.
+     */
+    @Test
+    void worldSlotsRecycleAcrossTheNativeStressLoop() {
         int worldCount = B3_MAX_WORLDS / 2;
         b3WorldId[] worlds = new b3WorldId[worldCount];
         for (int iteration = 0; iteration < 100; ++iteration) {
@@ -129,15 +212,20 @@ final class WorldUpstreamRegressionTest {
                     if (worlds[i] != null && b3World_IsValid(worlds[i])) {
                         b3DestroyWorld(worlds[i]);
                     }
-                    if (worlds[i] != null) assertFalse(b3World_IsValid(worlds[i]));
+                    if (worlds[i] != null) {
+                        assertFalse(b3World_IsValid(worlds[i]));
+                    }
                     worlds[i] = null;
                 }
             }
         }
     }
 
-    /** Direct port of upstream WorldTest / TestWorldCoverage. */
-    @Test void worldConfigurationSurfaceLinksAndMutates() {
+    /**
+     * Direct port of upstream WorldTest / TestWorldCoverage.
+     */
+    @Test
+    void worldConfigurationSurfaceLinksAndMutates() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
             assertTrue(b3World_IsValid(world));
@@ -157,15 +245,15 @@ final class WorldUpstreamRegressionTest {
             assertEquals(100.0f, b3World_GetHitEventThreshold(world));
 
             b3World_SetCustomFilterCallback(world,
-                (shapeA, shapeB, context) -> {
-                    assertNull(context);
-                    return true;
-                }, null);
+                    (b3ShapeId shapeA, b3ShapeId shapeB, Object context) -> {
+                        assertNull(context);
+                        return true;
+                    }, null);
             b3World_SetPreSolveCallback(world,
-                (shapeA, shapeB, point, normal, context) -> {
-                    assertNull(context);
-                    return false;
-                }, null);
+                    (b3ShapeId shapeA, b3ShapeId shapeB, b3Pos point, b3Vec3 normal, Object context) -> {
+                        assertNull(context);
+                        return false;
+                    }, null);
 
             b3Vec3 gravity = new b3Vec3(1.0f, 2.0f, 0.0f);
             b3World_SetGravity(world, gravity);
@@ -188,8 +276,11 @@ final class WorldUpstreamRegressionTest {
         }
     }
 
-    /** Direct port of upstream WorldTest / TestExplosion. */
-    @Test void explosionImpulseIsInvariantAtFarWorldCoordinates() {
+    /**
+     * Direct port of upstream WorldTest / TestExplosion.
+     */
+    @Test
+    void explosionImpulseIsInvariantAtFarWorldCoordinates() {
         ExplosionResult origin = runExplosion(new b3Pos());
         assertTrue(origin.linearVelocity.x < -1.0e-4f);
         assertEquals(0.0f, origin.linearVelocity.y, 1.0e-6f);
@@ -202,8 +293,11 @@ final class WorldUpstreamRegressionTest {
         assertEquals(origin.linearVelocity.z, far.linearVelocity.z, 1.0e-5f);
     }
 
-    /** Direct port of upstream WorldTest / TestSensor. */
-    @Test void bulletSensorCrossingProducesOneBeginAndOneEnd() {
+    /**
+     * Direct port of upstream WorldTest / TestSensor.
+     */
+    @Test
+    void bulletSensorCrossingProducesOneBeginAndOneEnd() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
             b3BodyDef wallDef = b3DefaultBodyDef();
@@ -213,7 +307,7 @@ final class WorldUpstreamRegressionTest {
             b3ShapeDef wallShape = b3DefaultShapeDef();
             wallShape.enableSensorEvents = true;
             b3CreateHullShape(wall, wallShape,
-                b3MakeBoxHull(0.5f, 10.0f, 1.0f).base);
+                    b3MakeBoxHull(0.5f, 10.0f, 1.0f).base);
 
             b3BodyDef bulletDef = b3DefaultBodyDef();
             bulletDef.type = b3_dynamicBody;
@@ -226,7 +320,7 @@ final class WorldUpstreamRegressionTest {
             sensorShape.isSensor = true;
             sensorShape.enableSensorEvents = true;
             b3CreateSphereShape(bullet, sensorShape,
-                new b3Sphere(new b3Vec3(), 0.1f));
+                    new b3Sphere(new b3Vec3(), 0.1f));
 
             int beginCount = 0;
             int endCount = 0;
@@ -234,8 +328,12 @@ final class WorldUpstreamRegressionTest {
             while (b3Body_GetPosition(bullet).x >= -1.0f && stepCount++ < 1000) {
                 b3World_Step(world, 1.0f / 60.0f, 4);
                 b3SensorEvents events = b3World_GetSensorEvents(world);
-                if (events.beginCount > 0) beginCount += 1;
-                if (events.endCount > 0) endCount += 1;
+                if (events.beginCount > 0) {
+                    beginCount += 1;
+                }
+                if (events.endCount > 0) {
+                    endCount += 1;
+                }
             }
             assertTrue(b3Body_GetPosition(bullet).x < -1.0f);
             assertEquals(1, beginCount);
@@ -245,8 +343,11 @@ final class WorldUpstreamRegressionTest {
         }
     }
 
-    /** Direct port of upstream WorldTest / TestContactEvents. */
-    @Test void bouncingSphereProducesValidBeginAndEndContactEvents() {
+    /**
+     * Direct port of upstream WorldTest / TestContactEvents.
+     */
+    @Test
+    void bouncingSphereProducesValidBeginAndEndContactEvents() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
             b3BodyDef groundDef = b3DefaultBodyDef();
@@ -254,7 +355,7 @@ final class WorldUpstreamRegressionTest {
             groundDef.position = new b3Pos(0.0f, -0.5f, 0.0f);
             b3BodyId ground = b3CreateBody(world, groundDef);
             b3ShapeId groundShape = b3CreateHullShape(ground, b3DefaultShapeDef(),
-                b3MakeBoxHull(10.0f, 0.5f, 10.0f).base);
+                    b3MakeBoxHull(10.0f, 0.5f, 10.0f).base);
 
             b3BodyDef sphereDef = b3DefaultBodyDef();
             sphereDef.type = b3_dynamicBody;
@@ -265,7 +366,7 @@ final class WorldUpstreamRegressionTest {
             shapeDef.enableContactEvents = true;
             shapeDef.baseMaterial.restitution = 0.6f;
             b3ShapeId sphereShape = b3CreateSphereShape(sphereBody, shapeDef,
-                new b3Sphere(new b3Vec3(), 0.5f));
+                    new b3Sphere(new b3Vec3(), 0.5f));
 
             int beginCount = 0;
             int endCount = 0;
@@ -294,8 +395,11 @@ final class WorldUpstreamRegressionTest {
         }
     }
 
-    /** Direct port of upstream WorldTest / TestHitEvents. */
-    @Test void fastSphereHitReportsSpeedNormalAndMaterial() {
+    /**
+     * Direct port of upstream WorldTest / TestHitEvents.
+     */
+    @Test
+    void fastSphereHitReportsSpeedNormalAndMaterial() {
         b3WorldDef worldDef = b3DefaultWorldDef();
         worldDef.hitEventThreshold = 1.0f;
         b3WorldId world = b3CreateWorld(worldDef);
@@ -305,7 +409,7 @@ final class WorldUpstreamRegressionTest {
             groundDef.position = new b3Pos(0.0f, -0.5f, 0.0f);
             b3BodyId ground = b3CreateBody(world, groundDef);
             b3CreateHullShape(ground, b3DefaultShapeDef(),
-                b3MakeBoxHull(10.0f, 0.5f, 10.0f).base);
+                    b3MakeBoxHull(10.0f, 0.5f, 10.0f).base);
 
             b3BodyDef sphereDef = b3DefaultBodyDef();
             sphereDef.type = b3_dynamicBody;
@@ -318,7 +422,7 @@ final class WorldUpstreamRegressionTest {
             shapeDef.enableHitEvents = true;
             shapeDef.baseMaterial.userMaterialId = 7;
             b3CreateSphereShape(sphere, shapeDef,
-                new b3Sphere(new b3Vec3(), 0.5f));
+                    new b3Sphere(new b3Vec3(), 0.5f));
 
             int hitCount = 0;
             float capturedSpeed = 0.0f;
@@ -347,8 +451,11 @@ final class WorldUpstreamRegressionTest {
         }
     }
 
-    /** Direct port of upstream WorldTest / TestCompoundHitEvents. */
-    @Test void compoundHitUsesTheStruckChildMaterial() {
+    /**
+     * Direct port of upstream WorldTest / TestCompoundHitEvents.
+     */
+    @Test
+    void compoundHitUsesTheStruckChildMaterial() {
         long materialHullA = 11;
         long materialHullB = 22;
         long sphereMaterial = 99;
@@ -364,15 +471,15 @@ final class WorldUpstreamRegressionTest {
                 b3CompoundHullDef hullA = new b3CompoundHullDef();
                 hullA.hull = b3MakeBoxHull(1.0f, 1.0f, 1.0f).base;
                 hullA.transform = new b3Transform(
-                    new b3Vec3(-hullCenterX, 0.0f, 0.0f), b3Quat_identity);
+                        new b3Vec3(-hullCenterX, 0.0f, 0.0f), b3Quat_identity);
                 hullA.material.userMaterialId = materialHullA;
                 b3CompoundHullDef hullB = new b3CompoundHullDef();
                 hullB.hull = b3MakeBoxHull(1.0f, 1.0f, 1.0f).base;
                 hullB.transform = new b3Transform(
-                    new b3Vec3(hullCenterX, 0.0f, 0.0f), b3Quat_identity);
+                        new b3Vec3(hullCenterX, 0.0f, 0.0f), b3Quat_identity);
                 hullB.material.userMaterialId = materialHullB;
                 b3CompoundDef compoundDef = new b3CompoundDef();
-                compoundDef.hulls = new b3CompoundHullDef[]{hullA, hullB};
+                compoundDef.hulls = new b3CompoundHullDef[] { hullA, hullB };
                 compoundDef.hullCount = 2;
                 compound = b3CreateCompound(compoundDef);
                 assertNotNull(compound);
@@ -393,7 +500,7 @@ final class WorldUpstreamRegressionTest {
                 sphereShape.enableHitEvents = true;
                 sphereShape.baseMaterial.userMaterialId = sphereMaterial;
                 b3CreateSphereShape(sphereBody, sphereShape,
-                    new b3Sphere(new b3Vec3(), 0.5f));
+                        new b3Sphere(new b3Vec3(), 0.5f));
 
                 int hitCount = 0;
                 long capturedA = 0;
@@ -410,30 +517,40 @@ final class WorldUpstreamRegressionTest {
                 assertTrue(hitCount >= 1);
                 assertTrue(capturedA == sphereMaterial || capturedB == sphereMaterial);
                 assertTrue(capturedA == expectedHullMaterial
-                    || capturedB == expectedHullMaterial);
+                        || capturedB == expectedHullMaterial);
             } finally {
                 b3DestroyWorld(world);
-                if (compound != null) b3DestroyCompound(compound);
+                if (compound != null) {
+                    b3DestroyCompound(compound);
+                }
             }
         }
     }
 
-    /** Direct port of upstream WorldTest / TestMeshDrop. */
-    @Test void meshDropFixtureSleepsBeforeTheNativeStepLimit() {
+    /**
+     * Direct port of upstream WorldTest / TestMeshDrop.
+     */
+    @Test
+    void meshDropFixtureSleepsBeforeTheNativeStepLimit() {
         try (SampleScene scene = MeshDropUnitTest.createScene()) {
             int stepIndex = 0;
             int stepLimit = 400;
             while (stepIndex < stepLimit) {
                 scene.step();
-                if (b3World_GetBodyEvents(scene.worldId()).moveCount == 0) break;
+                if (b3World_GetBodyEvents(scene.worldId()).moveCount == 0) {
+                    break;
+                }
                 stepIndex += 1;
             }
             assertTrue(stepIndex < stepLimit, "stepIndex=" + stepIndex);
         }
     }
 
-    /** Direct port of upstream WorldTest / EnableSleepFlagSyncTest. */
-    @Test void enablingSleepAfterCreationSurvivesTheNextStep() {
+    /**
+     * Direct port of upstream WorldTest / EnableSleepFlagSyncTest.
+     */
+    @Test
+    void enablingSleepAfterCreationSurvivesTheNextStep() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
             b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -451,8 +568,11 @@ final class WorldUpstreamRegressionTest {
         }
     }
 
-    /** Direct port of upstream WorldTest / SetBulletDriftTest. */
-    @Test void bulletFlagSurvivesSubsequentMotionLockSynchronization() {
+    /**
+     * Direct port of upstream WorldTest / SetBulletDriftTest.
+     */
+    @Test
+    void bulletFlagSurvivesSubsequentMotionLockSynchronization() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
             b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -483,8 +603,11 @@ final class WorldUpstreamRegressionTest {
         }
     }
 
-    /** Direct port of upstream WorldTest / EnableSleepNoopUnlockTest. */
-    @Test void noOpSleepEnableDoesNotBlockTheNextMutation() {
+    /**
+     * Direct port of upstream WorldTest / EnableSleepNoopUnlockTest.
+     */
+    @Test
+    void noOpSleepEnableDoesNotBlockTheNextMutation() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
             b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -500,8 +623,11 @@ final class WorldUpstreamRegressionTest {
         }
     }
 
-    /** Direct port of upstream WorldTest / EnableContactRecyclingTest. */
-    @Test void contactRecyclingCreationAndRuntimeFlagsStaySynchronized() {
+    /**
+     * Direct port of upstream WorldTest / EnableContactRecyclingTest.
+     */
+    @Test
+    void contactRecyclingCreationAndRuntimeFlagsStaySynchronized() {
         b3WorldId world = b3CreateWorld(b3DefaultWorldDef());
         try {
             b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -526,7 +652,7 @@ final class WorldUpstreamRegressionTest {
 
     private static boolean sameShape(b3ShapeId a, b3ShapeId b) {
         return a.index1 == b.index1 && a.world0 == b.world0
-            && a.generation == b.generation;
+                && a.generation == b.generation;
     }
 
     private static ExplosionResult runExplosion(b3Pos base) {
@@ -539,7 +665,7 @@ final class WorldUpstreamRegressionTest {
             bodyDef.position = base;
             b3BodyId body = b3CreateBody(world, bodyDef);
             b3CreateSphereShape(body, b3DefaultShapeDef(),
-                new b3Sphere(new b3Vec3(), 1.0f));
+                    new b3Sphere(new b3Vec3(), 1.0f));
             b3ExplosionDef explosion = b3DefaultExplosionDef();
             explosion.position = b3OffsetPos(base, new b3Vec3(3.0f, 0.0f, 0.0f));
             explosion.radius = 5.0f;
@@ -547,7 +673,7 @@ final class WorldUpstreamRegressionTest {
             explosion.impulsePerArea = 10.0f;
             b3World_Explode(world, explosion);
             return new ExplosionResult(
-                b3Body_GetLinearVelocity(body), b3Body_GetAngularVelocity(body));
+                    b3Body_GetLinearVelocity(body), b3Body_GetAngularVelocity(body));
         } finally {
             b3DestroyWorld(world);
         }

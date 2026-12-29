@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Quaternion. Mirrors Box3D's vector/scalar {@code b3Quat}. */
+/**
+ * Quaternion. Mirrors Box3D's vector/scalar {@code b3Quat}.
+ */
 public class b3Quat {
     public b3Vec3 v = new b3Vec3();
     public float s;

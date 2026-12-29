@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Diagnostics used by parity tests and the standalone solver benchmark. */
+/**
+ * Diagnostics used by parity tests and the standalone solver benchmark.
+ */
 public final class B3SolverDiagnostics {
     private B3SolverDiagnostics() {
     }

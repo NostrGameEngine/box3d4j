@@ -1,12 +1,37 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMeshShape;
+import static org.box3d4j.B3.b3CreateRock;
+import static org.box3d4j.B3.b3CreateTorusMesh;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyBody;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3GetStallThreshold;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3SetStallThreshold;
+import static org.box3d4j.B3.b3Vec3_one;
+import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct setup port of Continuous / Stall from {@code sample_continuous.cpp}. */
+/**
+ * Direct setup port of Continuous / Stall from {@code sample_continuous.cpp}.
+ */
 public final class Stall {
     private Stall() {
     }
@@ -17,7 +42,9 @@ public final class Stall {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 500.0f);
 
@@ -36,11 +63,13 @@ public final class Stall {
         launch(world, state, focus);
         SampleControl launch = SampleControl.action("launch", "Launch", () -> launch(world, state, focus));
         return new SampleScene("stall", world, focus, null, null, List.of(launch), true,
-            () -> b3SetStallThreshold(savedThreshold));
+                () -> b3SetStallThreshold(savedThreshold));
     }
 
     private static void launch(b3WorldId world, State state, b3BodyId focus) {
-        if (b3Body_IsValid(state.bullet)) b3DestroyBody(state.bullet);
+        if (b3Body_IsValid(state.bullet)) {
+            b3DestroyBody(state.bullet);
+        }
         b3BodyDef bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
         bodyDef.isBullet = true;
@@ -57,7 +86,9 @@ public final class Stall {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

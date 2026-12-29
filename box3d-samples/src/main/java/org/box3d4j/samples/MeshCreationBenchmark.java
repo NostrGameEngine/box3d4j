@@ -1,13 +1,21 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateMesh;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyMesh;
 
 import java.util.List;
 import java.util.Locale;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3MeshData;
+import org.box3d4j.b3MeshDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct construction-loop port of Mesh / Creation Benchmark. */
+/**
+ * Direct construction-loop port of Mesh / Creation Benchmark.
+ */
 public final class MeshCreationBenchmark {
     private MeshCreationBenchmark() {
     }
@@ -18,17 +26,21 @@ public final class MeshCreationBenchmark {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State();
         return new SampleScene("mesh-creation-benchmark", world, new b3BodyId(),
-            timeStep -> state.step(), null, List.of(), false);
+                (float timeStep) -> state.step(), null, List.of(), false);
     }
 
     public static Result run(int steps) {
         State state = new State();
         int count = Math.max(1, steps);
-        for (int i = 0; i < count; ++i) state.step();
+        for (int i = 0; i < count; ++i) {
+            state.step();
+        }
         return new Result(state.triangleCount, state.meshes.length);
     }
 
@@ -39,7 +51,7 @@ public final class MeshCreationBenchmark {
         State() {
             for (int i = 0; i < meshes.length; ++i) {
                 meshes[i] = ObjMeshLoader.load(String.format(Locale.ROOT,
-                    "data/meshes/voxel_mesh_%02d.obj", i + 1), 0.01f, true);
+                        "data/meshes/voxel_mesh_%02d.obj", i + 1), 0.01f, true);
             }
         }
 
@@ -75,7 +87,7 @@ public final class MeshCreationBenchmark {
 
         public String toLine() {
             return String.format(Locale.ROOT, "mesh-creation-benchmark %d %d",
-                triangleCount, meshCount);
+                    triangleCount, meshCount);
         }
     }
 }

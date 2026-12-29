@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Warm-start cache for GJK. */
+/**
+ * Warm-start cache for GJK.
+ */
 public class b3SimplexCache {
     public float metric;
     public int count;

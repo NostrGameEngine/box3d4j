@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Solver-facing contact point. */
+/**
+ * Solver-facing contact point.
+ */
 public class b3ManifoldPoint {
     public b3Vec3 anchorA = new b3Vec3();
     public b3Vec3 anchorB = new b3Vec3();

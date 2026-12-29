@@ -17,8 +17,9 @@ final class B3WorldRegistry<T> {
     private int size;
 
     B3WorldRegistry(int initialSlots, int maximumSlots) {
-        if (initialSlots < 1 || maximumSlots < initialSlots || maximumSlots > B3.B3_MAX_WORLD_IDS)
+        if (initialSlots < 1 || maximumSlots < initialSlots || maximumSlots > B3.B3_MAX_WORLD_IDS) {
             throw new IllegalArgumentException("world registry bounds");
+        }
         this.maximumSlots = maximumSlots;
         slots = new Object[initialSlots];
         generations = new int[initialSlots];
@@ -26,8 +27,13 @@ final class B3WorldRegistry<T> {
         free.set(0, initialSlots);
     }
 
-    int capacity() { return slots.length; }
-    int size() { return size; }
+    int capacity() {
+        return slots.length;
+    }
+
+    int size() {
+        return size;
+    }
 
     @SuppressWarnings("unchecked")
     T get(int index) {
@@ -46,8 +52,9 @@ final class B3WorldRegistry<T> {
     }
 
     void replace(int index, T expected, T replacement) {
-        if (get(index) != expected || expected == null)
+        if (get(index) != expected || expected == null) {
             throw new IllegalStateException("world registry ownership");
+        }
         slots[index] = Objects.requireNonNull(replacement, "world");
     }
 
@@ -55,20 +62,26 @@ final class B3WorldRegistry<T> {
      * Call only after actual disposal succeeds. Failed cleanup keeps the live owner reserved.
      */
     void remove(int index, T expected) {
-        if (get(index) != expected || expected == null)
+        if (get(index) != expected || expected == null) {
             throw new IllegalStateException("world registry ownership");
+        }
         slots[index] = null;
         generations[index]++; // 65536 is a private exhausted sentinel, never encoded into an ID.
-        if (generations[index] <= 0xFFFF) free.set(index);
+        if (generations[index] <= 0xFFFF) {
+            free.set(index);
+        }
         size--;
     }
 
     private int freeIndex() {
         // Keep upstream's lowest-free-index allocation order, including holes after destruction.
         int available = free.nextSetBit(0);
-        if (available >= 0) return available;
-        if (slots.length == maximumSlots)
+        if (available >= 0) {
+            return available;
+        }
+        if (slots.length == maximumSlots) {
             throw new IllegalStateException("World ID space exhausted (" + maximumSlots + " slots)");
+        }
         int previousLength = slots.length;
         int length = (int) Math.min((long) maximumSlots, 2L * previousLength);
         // Publish all metadata together after every bounded allocation succeeds.

@@ -1,11 +1,27 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.b3CLZ32;
+import static org.box3d4j.B3.b3ClearBit;
+import static org.box3d4j.B3.b3CountSetBits;
+import static org.box3d4j.B3.b3CreateBitSet;
+import static org.box3d4j.B3.b3DestroyBitSet;
+import static org.box3d4j.B3.b3GetBit;
+import static org.box3d4j.B3.b3GetBitSetBytes;
+import static org.box3d4j.B3.b3GetByteCount;
+import static org.box3d4j.B3.b3InPlaceUnion;
+import static org.box3d4j.B3.b3LowerPowerOf2Exponent;
+import static org.box3d4j.B3.b3SetBit;
+import static org.box3d4j.B3.b3SetBitCountAndClear;
+import static org.box3d4j.B3.b3SetBitGrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-/** Translation of upstream test_bitset.c with growth/union coverage. */
+/**
+ * Translation of upstream test_bitset.c with growth/union coverage.
+ */
 final class BitSetTest {
     private static final int COUNT = 169;
 

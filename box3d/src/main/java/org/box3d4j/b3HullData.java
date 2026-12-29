@@ -32,7 +32,9 @@ public class b3HullData {
      * vertex zero; normal padding is zero. Treat baked hull arrays as read only.
      */
     public float[] vx = new float[0], vy = new float[0], vz = new float[0];
-    public float[] nx = new float[0], ny = new float[0], nz = new float[0];
+    public float[] nx = new float[0];
+    public float[] ny = new float[0];
+    public float[] nz = new float[0];
 
     public b3HullVertex[] vertices = new b3HullVertex[0];
     public b3Vec3[] points = new b3Vec3[0];
@@ -90,7 +92,11 @@ public class b3HullData {
             planes[i] = other.planes[i].copy();
         }
         edgeCosines = other.edgeCosines.clone();
-        vx = other.vx.clone(); vy = other.vy.clone(); vz = other.vz.clone();
-        nx = other.nx.clone(); ny = other.ny.clone(); nz = other.nz.clone();
+        vx = other.vx.clone();
+        vy = other.vy.clone();
+        vz = other.vz.clone();
+        nx = other.nx.clone();
+        ny = other.ny.clone();
+        nz = other.nz.clone();
     }
 }

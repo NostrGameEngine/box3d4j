@@ -1,5 +1,55 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.B3_HASH_INIT;
+import static org.box3d4j.B3.B3_LINEAR_SLOP;
+import static org.box3d4j.B3.B3_MAX_SHAPE_CAST_POINTS;
+import static org.box3d4j.B3.B3_MESH_VERSION;
+import static org.box3d4j.B3.B3_NULL_INDEX;
+import static org.box3d4j.B3.B3_PI;
+import static org.box3d4j.B3.b3AABB_Area;
+import static org.box3d4j.B3.b3AABB_Center;
+import static org.box3d4j.B3.b3AABB_Extents;
+import static org.box3d4j.B3.b3AABB_Union;
+import static org.box3d4j.B3.b3Abs;
+import static org.box3d4j.B3.b3AbsFloat;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3ComputeCosSin;
+import static org.box3d4j.B3.b3Cos;
+import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3Dot;
+import static org.box3d4j.B3.b3Hash;
+import static org.box3d4j.B3.b3Hash64NonZero;
+import static org.box3d4j.B3.b3InvertTransform;
+import static org.box3d4j.B3.b3IsSaneAABB;
+import static org.box3d4j.B3.b3IsValidRay;
+import static org.box3d4j.B3.b3Length;
+import static org.box3d4j.B3.b3Lerp;
+import static org.box3d4j.B3.b3MakeAABB;
+import static org.box3d4j.B3.b3MakeMatrixFromQuat;
+import static org.box3d4j.B3.b3Max;
+import static org.box3d4j.B3.b3MaxInt;
+import static org.box3d4j.B3.b3Min;
+import static org.box3d4j.B3.b3MinFloat;
+import static org.box3d4j.B3.b3MinInt;
+import static org.box3d4j.B3.b3Mul;
+import static org.box3d4j.B3.b3MulAdd;
+import static org.box3d4j.B3.b3MulMV;
+import static org.box3d4j.B3.b3MulSV;
+import static org.box3d4j.B3.b3Neg;
+import static org.box3d4j.B3.b3Normalize;
+import static org.box3d4j.B3.b3Quat_identity;
+import static org.box3d4j.B3.b3ShapeCast;
+import static org.box3d4j.B3.b3ShapeDistance;
+import static org.box3d4j.B3.b3Sin;
+import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3Transform_identity;
+import static org.box3d4j.B3.b3_concaveEdge1;
+import static org.box3d4j.B3.b3_concaveEdge2;
+import static org.box3d4j.B3.b3_concaveEdge3;
+import static org.box3d4j.B3.b3_inverseConcaveEdge1;
+import static org.box3d4j.B3.b3_inverseConcaveEdge2;
+import static org.box3d4j.B3.b3_inverseConcaveEdge3;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
@@ -7,9 +57,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.box3d4j.B3.*;
-
-/** Direct translation of mesh welding, BVH construction, sorting, and edge identification. */
+/**
+ * Direct translation of mesh welding, BVH construction, sorting, and edge identification.
+ */
 final class B3MeshPort {
     private static final int BIN_COUNT = 8;
     private static final int DESIRED_TRIANGLES_PER_LEAF = 4;
@@ -58,14 +108,18 @@ final class B3MeshPort {
 
     static b3MeshData createMesh(b3MeshDef def, int[] degenerateTriangleIndices, int degenerateCapacity) {
         if (def == null || def.vertexCount < 3 || def.triangleCount <= 0
-            || def.indices == null
-            || 3L * def.triangleCount > def.indices.length) {
+                || def.indices == null
+                || 3L * def.triangleCount > def.indices.length) {
             return null;
         }
         b3Vec3[] sourceVertices = readVertices(def);
-        if (sourceVertices == null) return null;
+        if (sourceVertices == null) {
+            return null;
+        }
         for (int i = 0; i < 3 * def.triangleCount; i++) {
-            if (def.indices[i] < 0 || def.indices[i] >= def.vertexCount) return null;
+            if (def.indices[i] < 0 || def.indices[i] >= def.vertexCount) {
+                return null;
+            }
         }
         int sourceTriangleCount = def.triangleCount;
         int vertexCount = def.vertexCount;
@@ -73,7 +127,7 @@ final class B3MeshPort {
         b3Vec3[] vertices;
         if (def.weldVertices && def.weldTolerance > 0.0f) {
             WeldResult result = weldVertices(sourceVertices, vertexCount, def.indices,
-                3 * sourceTriangleCount, def.weldTolerance);
+                    3 * sourceTriangleCount, def.weldTolerance);
             vertices = result.vertices;
             indices = result.indices;
             vertexCount = vertices.length;
@@ -93,7 +147,7 @@ final class B3MeshPort {
             int index2 = indices[3 * index + 1];
             int index3 = indices[3 * index + 2];
             if (index1 < 0 || index1 >= vertexCount || index2 < 0 || index2 >= vertexCount
-                || index3 < 0 || index3 >= vertexCount) {
+                    || index3 < 0 || index3 >= vertexCount) {
                 return null;
             }
             b3Vec3 vertex1 = vertices[index1];
@@ -103,7 +157,7 @@ final class B3MeshPort {
             if (area < minArea) {
                 if (index1 != index2 && index1 != index3 && index2 != index3) {
                     if (degenerateTriangleIndices != null && degenerateCount < degenerateCapacity
-                        && degenerateCount < degenerateTriangleIndices.length) {
+                            && degenerateCount < degenerateTriangleIndices.length) {
                         degenerateTriangleIndices[degenerateCount] = index;
                     }
                     ++degenerateCount;
@@ -112,7 +166,7 @@ final class B3MeshPort {
             }
             surfaceArea += area;
             b3AABB box = new b3AABB(b3Min(vertex1, b3Min(vertex2, vertex3)),
-                b3Max(vertex1, b3Max(vertex2, vertex3)));
+                    b3Max(vertex1, b3Max(vertex2, vertex3)));
             Primitive primitive = new Primitive();
             primitive.aabb = box;
             primitive.center = b3AABB_Center(box);
@@ -163,8 +217,8 @@ final class B3MeshPort {
             Primitive primitive = primitives[i];
             int sourceIndex = primitive.triangleIndex;
             mesh.triangles[i] = new b3MeshTriangle(indices[3 * sourceIndex],
-                indices[3 * sourceIndex + (def.clockWiseWinding ? 2 : 1)],
-                indices[3 * sourceIndex + (def.clockWiseWinding ? 1 : 2)]);
+                    indices[3 * sourceIndex + (def.clockWiseWinding ? 2 : 1)],
+                    indices[3 * sourceIndex + (def.clockWiseWinding ? 1 : 2)]);
             if (def.materialIndices != null && sourceIndex < def.materialIndices.length) {
                 mesh.materialIndices[i] = def.materialIndices[sourceIndex];
             }
@@ -181,10 +235,14 @@ final class B3MeshPort {
 
     private static b3Vec3[] readVertices(b3MeshDef def) {
         long stride = def.stride == 0 ? 12 : def.stride;
-        if (stride < 12 || stride > 4096 || (stride & 3) != 0) return null;
+        if (stride < 12 || stride > 4096 || (stride & 3) != 0) {
+            return null;
+        }
         long required = (def.vertexCount - 1L) * stride + 12;
         if (def.vertexData != null) {
-            if (required > def.vertexData.remaining()) return null;
+            if (required > def.vertexData.remaining()) {
+                return null;
+            }
         } else if (stride != 12 || def.vertices == null || def.vertices.length < def.vertexCount) {
             return null;
         }
@@ -193,13 +251,15 @@ final class B3MeshPort {
             ByteBuffer source = def.vertexData.duplicate().order(def.vertexData.order());
             int start = source.position();
             for (int i = 0; i < vertices.length; i++) {
-                int offset = start + (int)(i * stride);
+                int offset = start + (int) (i * stride);
                 vertices[i] = new b3Vec3(source.getFloat(offset), source.getFloat(offset + 4),
-                    source.getFloat(offset + 8));
+                        source.getFloat(offset + 8));
             }
         } else {
             for (int i = 0; i < vertices.length; i++) {
-                if (def.vertices[i] == null) return null;
+                if (def.vertices[i] == null) {
+                    return null;
+                }
                 vertices[i] = def.vertices[i].copy();
             }
         }
@@ -207,7 +267,7 @@ final class B3MeshPort {
     }
 
     static b3MeshData createGridMesh(int xCount, int zCount, float cellWidth,
-                                     int materialCount, boolean identifyEdges) {
+            int materialCount, boolean identifyEdges) {
         if (materialCount < 0 || materialCount > 255) {
             throw new IllegalArgumentException("materialCount must fit uint8");
         }
@@ -243,19 +303,19 @@ final class B3MeshPort {
                 indices[index + 4] = index4;
                 indices[index + 5] = index1;
                 if (materialCount > 0) {
-                    materials[2 * materialIndex] = (byte)(materialIndex % materialCount);
-                    materials[2 * materialIndex + 1] = (byte)(materialIndex % materialCount);
+                    materials[2 * materialIndex] = (byte) (materialIndex % materialCount);
+                    materials[2 * materialIndex + 1] = (byte) (materialIndex % materialCount);
                 }
                 ++materialIndex;
                 index += 6;
             }
         }
         return createMesh(def(vertices, indices, materialCount > 0 ? materials : null,
-            true, identifyEdges), null, 0);
+                true, identifyEdges), null, 0);
     }
 
     static b3MeshData createWaveMesh(int xCount, int zCount, float cellWidth, float amplitude,
-                                     float rowFrequency, float columnFrequency) {
+            float rowFrequency, float columnFrequency) {
         int vertexCount = (xCount + 1) * (zCount + 1);
         b3Vec3[] vertices = new b3Vec3[vertexCount];
         int index = 0;
@@ -278,13 +338,14 @@ final class B3MeshPort {
         return createMesh(def(vertices, indices, null, true, true), null, 0);
     }
 
-    static b3MeshData createTorusMesh(int radialResolution, int tubularResolution, float radius, float thickness) {
+    static b3MeshData createTorusMesh(int radialResolution, int tubularResolution, float radius,
+            float thickness) {
         b3Vec3[] vertices = new b3Vec3[radialResolution * tubularResolution];
         int vertexIndex = 0;
         for (int radial = 0; radial < radialResolution; ++radial) {
             for (int tubular = 0; tubular < tubularResolution; ++tubular) {
-                float u = (float)tubular / tubularResolution * (2.0f * B3_PI);
-                float v = (float)radial / radialResolution * (2.0f * B3_PI);
+                float u = (float) tubular / tubularResolution * (2.0f * B3_PI);
+                float v = (float) radial / radialResolution * (2.0f * B3_PI);
                 float ring = radius + thickness * b3Cos(v);
                 vertices[vertexIndex++] = new b3Vec3(ring * b3Cos(u), ring * b3Sin(u), thickness * b3Sin(v));
             }
@@ -299,32 +360,38 @@ final class B3MeshPort {
                 int i2 = radial1 * tubularResolution + tubular2;
                 int i3 = radial2 * tubularResolution + tubular2;
                 int i4 = radial2 * tubularResolution + tubular1;
-                indices[index++] = i1; indices[index++] = i2; indices[index++] = i3;
-                indices[index++] = i3; indices[index++] = i4; indices[index++] = i1;
+                indices[index++] = i1;
+                indices[index++] = i2;
+                indices[index++] = i3;
+                indices[index++] = i3;
+                indices[index++] = i4;
+                indices[index++] = i1;
             }
         }
         return createMesh(def(vertices, indices, null, false, true), null, 0);
     }
 
     static b3MeshData createBoxMesh(b3Vec3 center, b3Vec3 extent, boolean identifyEdges, boolean hollow) {
-        float x = extent.x, y = extent.y, z = extent.z;
+        float x = extent.x;
+        float y = extent.y;
+        float z = extent.z;
         b3Vec3[] vertices = {
-            new b3Vec3(x,y,z), new b3Vec3(-x,y,z), new b3Vec3(-x,-y,z), new b3Vec3(x,-y,z),
-            new b3Vec3(x,y,-z), new b3Vec3(-x,y,-z), new b3Vec3(-x,-y,-z), new b3Vec3(x,-y,-z)
+                new b3Vec3(x, y, z), new b3Vec3(-x, y, z), new b3Vec3(-x, -y, z), new b3Vec3(x, -y, z),
+                new b3Vec3(x, y, -z), new b3Vec3(-x, y, -z), new b3Vec3(-x, -y, -z), new b3Vec3(x, -y, -z)
         };
         for (b3Vec3 vertex : vertices) {
             vertex.set(b3Add(vertex, center));
         }
         int[] solid = {
-            0,1,3, 1,2,3, 0,4,1, 1,4,5, 0,3,7, 4,0,7,
-            4,7,5, 6,5,7, 1,5,2, 6,2,5, 3,2,7, 6,7,2
+                0, 1, 3, 1, 2, 3, 0, 4, 1, 1, 4, 5, 0, 3, 7, 4, 0, 7,
+                4, 7, 5, 6, 5, 7, 1, 5, 2, 6, 2, 5, 3, 2, 7, 6, 7, 2
         };
         int[] inward = {
-            3,1,0, 3,2,1, 1,4,0, 5,4,1, 7,3,0, 7,0,4,
-            5,7,4, 7,5,6, 2,5,1, 5,2,6, 7,2,3, 2,7,6
+                3, 1, 0, 3, 2, 1, 1, 4, 0, 5, 4, 1, 7, 3, 0, 7, 0, 4,
+                5, 7, 4, 7, 5, 6, 2, 5, 1, 5, 2, 6, 7, 2, 3, 2, 7, 6
         };
         return createMesh(def(vertices, hollow ? inward : solid, null, false,
-            hollow || identifyEdges), null, 0);
+                hollow || identifyEdges), null, 0);
     }
 
     static b3MeshData createPlatformMesh(b3Vec3 center, float height, float topWidth, float bottomWidth) {
@@ -332,15 +399,17 @@ final class B3MeshPort {
         float ht = 0.5f * topWidth;
         float hy = 0.5f * height;
         b3Vec3[] vertices = {
-            new b3Vec3(ht,hy,ht), new b3Vec3(-ht,hy,ht), new b3Vec3(-hb,-hy,hb), new b3Vec3(hb,-hy,hb),
-            new b3Vec3(ht,hy,-ht), new b3Vec3(-ht,hy,-ht), new b3Vec3(-hb,-hy,-hb), new b3Vec3(hb,-hy,-hb)
+                new b3Vec3(ht, hy, ht), new b3Vec3(-ht, hy, ht), new b3Vec3(-hb, -hy, hb),
+                new b3Vec3(hb, -hy, hb),
+                new b3Vec3(ht, hy, -ht), new b3Vec3(-ht, hy, -ht), new b3Vec3(-hb, -hy, -hb),
+                new b3Vec3(hb, -hy, -hb)
         };
         for (b3Vec3 vertex : vertices) {
             vertex.set(b3Add(vertex, center));
         }
         int[] indices = {
-            0,1,3, 1,2,3, 0,4,1, 1,4,5, 0,3,7, 4,0,7,
-            4,7,5, 6,5,7, 1,5,2, 6,2,5, 3,2,7, 6,7,2
+                0, 1, 3, 1, 2, 3, 0, 4, 1, 1, 4, 5, 0, 3, 7, 4, 0, 7,
+                4, 7, 5, 6, 5, 7, 1, 5, 2, 6, 2, 5, 3, 2, 7, 6, 7, 2
         };
         return createMesh(def(vertices, indices, null, true, true), null, 0);
     }
@@ -386,7 +455,7 @@ final class B3MeshPort {
                         b3Vec3 v3 = shape.data.vertices[triangle.index3];
                         if (testBoundsTriangleOverlap(queryCenter, queryExtent, v1, v2, v3)) {
                             b3Vec3[] triangleVertices = {
-                                b3Mul(shape.scale, v1), b3Mul(shape.scale, v2), b3Mul(shape.scale, v3)
+                                    b3Mul(shape.scale, v1), b3Mul(shape.scale, v2), b3Mul(shape.scale, v3)
                             };
                             input.proxyA = new b3ShapeProxy(triangleVertices, 3, 0.0f);
                             b3DistanceOutput output = b3ShapeDistance(input, new b3SimplexCache(), null, 0);
@@ -432,16 +501,16 @@ final class B3MeshPort {
         while (true) {
             b3MeshNode node = mesh.data.nodes[nodeIndex];
             if (testBoundsOverlap(node.lowerBound, node.upperBound, rayMin, rayMax)
-                && testBoundsRayOverlap(node.lowerBound, node.upperBound, unscaledStart, unscaledDelta)) {
+                    && testBoundsRayOverlap(node.lowerBound, node.upperBound, unscaledStart, unscaledDelta)) {
                 if (node.isLeaf()) {
                     for (int index = 0; index < node.triangleCount; ++index) {
                         int triangleIndex = node.triangleOffset + index;
                         b3MeshTriangle triangle = mesh.data.triangles[triangleIndex];
                         b3Vec3 v1 = b3Mul(mesh.scale, mesh.data.vertices[triangle.index1]);
-                        b3Vec3 v2 = b3Mul(mesh.scale, mesh.data.vertices[
-                            reflected ? triangle.index3 : triangle.index2]);
-                        b3Vec3 v3 = b3Mul(mesh.scale, mesh.data.vertices[
-                            reflected ? triangle.index2 : triangle.index3]);
+                        b3Vec3 v2 = b3Mul(mesh.scale,
+                                mesh.data.vertices[reflected ? triangle.index3 : triangle.index2]);
+                        b3Vec3 v3 = b3Mul(mesh.scale,
+                                mesh.data.vertices[reflected ? triangle.index2 : triangle.index3]);
                         float alpha = intersectRayTriangle(rayStart, rayDelta, v1, v2, v3);
                         if (alpha < best.fraction) {
                             best.normal = b3Normalize(b3Cross(b3Sub(v2, v1), b3Sub(v3, v1)));
@@ -508,22 +577,22 @@ final class B3MeshPort {
             b3Vec3 nodeMin = b3Sub(node.lowerBound, unscaledShapeExtent);
             b3Vec3 nodeMax = b3Add(node.upperBound, unscaledShapeExtent);
             if (testBoundsOverlap(nodeMin, nodeMax, unscaledRayMin, unscaledRayMax)
-                && testBoundsRayOverlap(nodeMin, nodeMax, unscaledStart, unscaledDelta)) {
+                    && testBoundsRayOverlap(nodeMin, nodeMax, unscaledStart, unscaledDelta)) {
                 if (node.isLeaf()) {
                     for (int index = 0; index < node.triangleCount; ++index) {
                         int triangleIndex = node.triangleOffset + index;
                         b3MeshTriangle triangle = mesh.data.triangles[triangleIndex];
                         b3Vec3 v1 = b3Mul(mesh.scale, mesh.data.vertices[triangle.index1]);
-                        b3Vec3 v2 = b3Mul(mesh.scale, mesh.data.vertices[
-                            reflected ? triangle.index3 : triangle.index2]);
-                        b3Vec3 v3 = b3Mul(mesh.scale, mesh.data.vertices[
-                            reflected ? triangle.index2 : triangle.index3]);
+                        b3Vec3 v2 = b3Mul(mesh.scale,
+                                mesh.data.vertices[reflected ? triangle.index3 : triangle.index2]);
+                        b3Vec3 v3 = b3Mul(mesh.scale,
+                                mesh.data.vertices[reflected ? triangle.index2 : triangle.index3]);
                         b3Vec3 triangleMin = b3Sub(b3Min(v1, b3Min(v2, v3)), shapeExtent);
                         b3Vec3 triangleMax = b3Add(b3Max(v1, b3Max(v2, v3)), shapeExtent);
                         if (testBoundsOverlap(triangleMin, triangleMax, rayMin, rayMax)) {
                             b3Vec3 origin = v1;
                             b3Vec3[] triangleVertices = {
-                                new b3Vec3(), b3Sub(v2, origin), b3Sub(v3, origin)
+                                    new b3Vec3(), b3Sub(v2, origin), b3Sub(v3, origin)
                             };
                             b3ShapeCastPairInput pairInput = new b3ShapeCastPairInput();
                             pairInput.proxyA = new b3ShapeProxy(triangleVertices, 3, 0.0f);
@@ -580,7 +649,7 @@ final class B3MeshPort {
         boolean ccw = shape.scale.x * shape.scale.y * shape.scale.z > 0;
         b3SimplexCache cache = new b3SimplexCache();
         b3DistanceInput distanceInput = new b3DistanceInput();
-        distanceInput.proxyB = new b3ShapeProxy(new b3Vec3[] {mover.center1, mover.center2}, 2, 0.0f);
+        distanceInput.proxyB = new b3ShapeProxy(new b3Vec3[] { mover.center1, mover.center2 }, 2, 0.0f);
         distanceInput.transform = b3Transform_identity.copy();
         distanceInput.useRadii = false;
         b3Vec3 radius = new b3Vec3(mover.radius, mover.radius, mover.radius);
@@ -607,16 +676,22 @@ final class B3MeshPort {
                         b3Vec3 v1 = shape.data.vertices[triangle.index1];
                         b3Vec3 v2 = shape.data.vertices[triangle.index2];
                         b3Vec3 v3 = shape.data.vertices[triangle.index3];
-                        if (!ccw) { b3Vec3 swap = v2; v2 = v3; v3 = swap; }
+                        if (!ccw) {
+                            b3Vec3 swap = v2;
+                            v2 = v3;
+                            v3 = swap;
+                        }
                         if (testBoundsTriangleOverlap(queryCenter, queryExtent, v1, v2, v3)) {
                             b3Vec3[] vertices = {
-                                b3Mul(shape.scale, v1), b3Mul(shape.scale, v2), b3Mul(shape.scale, v3)
+                                    b3Mul(shape.scale, v1), b3Mul(shape.scale, v2), b3Mul(shape.scale, v3)
                             };
-                            if (signedVolume(vertices[0], vertices[1], vertices[2], center) < 0) continue;
+                            if (signedVolume(vertices[0], vertices[1], vertices[2], center) < 0) {
+                                continue;
+                            }
                             cache.count = 0;
                             distanceInput.proxyA = new b3ShapeProxy(vertices, 3, 0.0f);
                             b3DistanceOutput output = b3ShapeDistance(
-                                distanceInput, cache, null, 0);
+                                    distanceInput, cache, null, 0);
                             if (output.distance != 0.0f && output.distance <= mover.radius) {
                                 b3PlaneResult result = new b3PlaneResult();
                                 result.plane = new b3Plane(output.normal, mover.radius - output.distance);
@@ -644,11 +719,17 @@ final class B3MeshPort {
         return planeCount;
     }
 
-    static float signedVolume(b3Vec3 a,b3Vec3 b,b3Vec3 c,b3Vec3 point) {
-        float e1x=b.x-a.x,e1y=b.y-a.y,e1z=b.z-a.z;
-        float e2x=c.x-a.x,e2y=c.y-a.y,e2z=c.z-a.z;
-        float nx=e1y*e2z-e1z*e2y,ny=e1z*e2x-e1x*e2z,nz=e1x*e2y-e1y*e2x;
-        return nx*(point.x-a.x)+ny*(point.y-a.y)+nz*(point.z-a.z);
+    static float signedVolume(b3Vec3 a, b3Vec3 b, b3Vec3 c, b3Vec3 point) {
+        float e1x = b.x - a.x;
+        float e1y = b.y - a.y;
+        float e1z = b.z - a.z;
+        float e2x = c.x - a.x;
+        float e2y = c.y - a.y;
+        float e2z = c.z - a.z;
+        float nx = e1y * e2z - e1z * e2y;
+        float ny = e1z * e2x - e1x * e2z;
+        float nz = e1x * e2y - e1y * e2x;
+        return nx * (point.x - a.x) + ny * (point.y - a.y) + nz * (point.z - a.z);
     }
 
     static void queryMesh(b3Mesh mesh, b3AABB bounds, b3MeshQueryFcn fcn, Object context) {
@@ -701,7 +782,7 @@ final class B3MeshPort {
 
     private static void checkMesh(b3Mesh mesh) {
         if (mesh == null || mesh.data == null || mesh.scale == null || mesh.data.nodes.length == 0
-            || mesh.scale.x == 0.0f || mesh.scale.y == 0.0f || mesh.scale.z == 0.0f) {
+                || mesh.scale.x == 0.0f || mesh.scale.y == 0.0f || mesh.scale.z == 0.0f) {
             throw new IllegalArgumentException("valid mesh and non-zero scale are required");
         }
     }
@@ -716,24 +797,24 @@ final class B3MeshPort {
     }
 
     static boolean testBoundsRayOverlap(b3Vec3 nodeMin, b3Vec3 nodeMax,
-                                        b3Vec3 rayStart, b3Vec3 rayDelta) {
+            b3Vec3 rayStart, b3Vec3 rayDelta) {
         b3Vec3 center = b3MulSV(0.5f, b3Add(nodeMin, nodeMax));
         b3Vec3 extent = b3Sub(nodeMax, center);
         b3Vec3 shiftedStart = b3Sub(rayStart, center);
         b3Vec3 separation = b3Sub(b3Abs(b3Cross(rayDelta, shiftedStart)),
-            modifiedCross(b3Abs(rayDelta), extent));
+                modifiedCross(b3Abs(rayDelta), extent));
         return separation.x <= 0.0f && separation.y <= 0.0f && separation.z <= 0.0f;
     }
 
     static boolean testBoundsTriangleOverlap(b3Vec3 nodeCenter, b3Vec3 nodeExtent,
-                                             b3Vec3 vertex1, b3Vec3 vertex2, b3Vec3 vertex3) {
+            b3Vec3 vertex1, b3Vec3 vertex2, b3Vec3 vertex3) {
         b3Vec3 v1 = b3Sub(vertex1, nodeCenter);
         b3Vec3 v2 = b3Sub(vertex2, nodeCenter);
         b3Vec3 v3 = b3Sub(vertex3, nodeCenter);
         b3Vec3 triangleMin = b3Min(v1, b3Min(v2, v3));
         b3Vec3 triangleMax = b3Max(v1, b3Max(v2, v3));
         b3Vec3 faceSeparation = b3Max(b3Sub(triangleMin, nodeExtent),
-            b3Neg(b3Add(triangleMax, nodeExtent)));
+                b3Neg(b3Add(triangleMax, nodeExtent)));
         if (anyGreaterZero(faceSeparation)) {
             return false;
         }
@@ -745,22 +826,22 @@ final class B3MeshPort {
             return false;
         }
         b3Vec3 separation1 = b3Sub(b3Sub(b3Abs(b3Cross(edge1, b3Add(v1, v3))),
-            b3Abs(b3Cross(edge1, edge3))), b3MulSV(2.0f, modifiedCross(b3Abs(edge1), nodeExtent)));
+                b3Abs(b3Cross(edge1, edge3))), b3MulSV(2.0f, modifiedCross(b3Abs(edge1), nodeExtent)));
         if (anyGreaterZero(separation1)) {
             return false;
         }
         b3Vec3 separation2 = b3Sub(b3Sub(b3Abs(b3Cross(edge2, b3Add(v1, v2))),
-            b3Abs(b3Cross(edge2, edge1))), b3MulSV(2.0f, modifiedCross(b3Abs(edge2), nodeExtent)));
+                b3Abs(b3Cross(edge2, edge1))), b3MulSV(2.0f, modifiedCross(b3Abs(edge2), nodeExtent)));
         if (anyGreaterZero(separation2)) {
             return false;
         }
         b3Vec3 separation3 = b3Sub(b3Sub(b3Abs(b3Cross(edge3, b3Add(v2, v3))),
-            b3Abs(b3Cross(edge3, edge2))), b3MulSV(2.0f, modifiedCross(b3Abs(edge3), nodeExtent)));
+                b3Abs(b3Cross(edge3, edge2))), b3MulSV(2.0f, modifiedCross(b3Abs(edge3), nodeExtent)));
         return !anyGreaterZero(separation3);
     }
 
     static float intersectRayTriangle(b3Vec3 rayStart, b3Vec3 rayDelta,
-                                      b3Vec3 vertex1, b3Vec3 vertex2, b3Vec3 vertex3) {
+            b3Vec3 vertex1, b3Vec3 vertex2, b3Vec3 vertex3) {
         b3Vec3 edge1 = b3Sub(vertex3, vertex2);
         b3Vec3 edge2 = b3Sub(vertex1, vertex3);
         b3Vec3 edge3 = b3Sub(vertex2, vertex1);
@@ -789,7 +870,7 @@ final class B3MeshPort {
 
     private static b3Vec3 modifiedCross(b3Vec3 a, b3Vec3 b) {
         return new b3Vec3(a.y * b.z + a.z * b.y, a.z * b.x + a.x * b.z,
-            a.x * b.y + a.y * b.x);
+                a.x * b.y + a.y * b.x);
     }
 
     private static boolean anyGreaterZero(b3Vec3 value) {
@@ -805,15 +886,19 @@ final class B3MeshPort {
                 int i2 = i1 + 1;
                 int i3 = i2 + zCount + 1;
                 int i4 = i3 - 1;
-                indices[index++] = i1; indices[index++] = i2; indices[index++] = i3;
-                indices[index++] = i3; indices[index++] = i4; indices[index++] = i1;
+                indices[index++] = i1;
+                indices[index++] = i2;
+                indices[index++] = i3;
+                indices[index++] = i3;
+                indices[index++] = i4;
+                indices[index++] = i1;
             }
         }
         return indices;
     }
 
     private static b3MeshDef def(b3Vec3[] vertices, int[] indices, byte[] materials,
-                                 boolean median, boolean identifyEdges) {
+            boolean median, boolean identifyEdges) {
         b3MeshDef def = new b3MeshDef();
         def.vertices = vertices;
         def.vertexCount = vertices.length;
@@ -831,7 +916,7 @@ final class B3MeshPort {
     }
 
     private static WeldResult weldVertices(b3Vec3[] sourceVertices, int vertexCount,
-                                           int[] sourceIndices, int indexCount, float tolerance) {
+            int[] sourceIndices, int indexCount, float tolerance) {
         float cellSize = 2.0f * tolerance;
         List<VertexNode> nodes = new ArrayList<>(vertexCount);
         Map<Long, Integer> map = new HashMap<>();
@@ -839,12 +924,11 @@ final class B3MeshPort {
         List<b3Vec3> unique = new ArrayList<>(vertexCount);
         for (int currentIndex = 0; currentIndex < vertexCount; ++currentIndex) {
             b3Vec3 vertex = sourceVertices[currentIndex];
-            int baseX = (int)Math.floor(vertex.x / cellSize);
-            int baseY = (int)Math.floor(vertex.y / cellSize);
-            int baseZ = (int)Math.floor(vertex.z / cellSize);
+            int baseX = (int) Math.floor(vertex.x / cellSize);
+            int baseY = (int) Math.floor(vertex.y / cellSize);
+            int baseZ = (int) Math.floor(vertex.z / cellSize);
             int duplicateIndex = -1;
-            outer:
-            for (int dx = -1; dx <= 1; ++dx) {
+            outer: for (int dx = -1; dx <= 1; ++dx) {
                 for (int dy = -1; dy <= 1; ++dy) {
                     for (int dz = -1; dz <= 1; ++dz) {
                         long key = cellKey(baseX + dx, baseY + dy, baseZ + dz);
@@ -853,8 +937,8 @@ final class B3MeshPort {
                             VertexNode node = nodes.get(nodeIndex);
                             b3Vec3 other = sourceVertices[node.vertexIndex];
                             if (Math.abs(vertex.x - other.x) <= tolerance
-                                && Math.abs(vertex.y - other.y) <= tolerance
-                                && Math.abs(vertex.z - other.z) <= tolerance) {
+                                    && Math.abs(vertex.y - other.y) <= tolerance
+                                    && Math.abs(vertex.z - other.z) <= tolerance) {
                                 duplicateIndex = node.vertexIndex;
                                 break outer;
                             }
@@ -885,14 +969,14 @@ final class B3MeshPort {
 
     private static long cellKey(int x, int y, int z) {
         long key = 0L;
-        key ^= (long)x + 0x9e3779b9L + (key << 6) + (key >>> 2);
-        key ^= (long)y + 0x9e3779b9L + (key << 6) + (key >>> 2);
-        key ^= (long)z + 0x9e3779b9L + (key << 6) + (key >>> 2);
+        key ^= (long) x + 0x9e3779b9L + (key << 6) + (key >>> 2);
+        key ^= (long) y + 0x9e3779b9L + (key << 6) + (key >>> 2);
+        key ^= (long) z + 0x9e3779b9L + (key << 6) + (key >>> 2);
         return key;
     }
 
     private static int buildRecursive(List<b3MeshNode> nodes, Primitive[] primitives,
-                                      int start, int count, boolean median, int[] height) {
+            int start, int count, boolean median, int[] height) {
         if (count > DESIRED_TRIANGLES_PER_LEAF) {
             Split split = median ? splitMedian(primitives, start, count) : splitSah(primitives, start, count);
             if (split.axis < 0) {
@@ -913,7 +997,8 @@ final class B3MeshPort {
             int[] leftHeight = new int[1];
             int[] rightHeight = new int[1];
             int leftIndex = buildRecursive(nodes, primitives, start, split.index, median, leftHeight);
-            int rightIndex = buildRecursive(nodes, primitives, start + split.index, count - split.index, median, rightHeight);
+            int rightIndex = buildRecursive(nodes, primitives, start + split.index, count - split.index,
+                    median, rightHeight);
             height[0] = b3MaxInt(leftHeight[0], rightHeight[0]) + 1;
             b3MeshNode node = nodes.get(index);
             node.axis = split.axis;
@@ -966,10 +1051,11 @@ final class B3MeshPort {
                 buckets[i] = new Bucket();
             }
             float factor = BIN_COUNT * (1.0f - Math.ulp(1.0f))
-                / (component(bounds.upperBound, axis) - component(bounds.lowerBound, axis));
+                    / (component(bounds.upperBound, axis) - component(bounds.lowerBound, axis));
             for (int i = 0; i < count; ++i) {
                 Primitive primitive = primitives[start + i];
-                int bucket = (int)(factor * (component(primitive.center, axis) - component(bounds.lowerBound, axis)));
+                int bucket = (int) (factor
+                        * (component(primitive.center, axis) - component(bounds.lowerBound, axis)));
                 ++buckets[bucket].count;
                 buckets[bucket].bounds = b3AABB_Union(buckets[bucket].bounds, primitive.aabb);
             }
@@ -1002,11 +1088,11 @@ final class B3MeshPort {
         if (bestBucket >= 0) {
             int axis = split.axis;
             float factor = BIN_COUNT * (1.0f - Math.ulp(1.0f))
-                / (component(bounds.upperBound, axis) - component(bounds.lowerBound, axis));
+                    / (component(bounds.upperBound, axis) - component(bounds.lowerBound, axis));
             int splitIndex = 0;
             for (int i = 0; i < count; ++i) {
-                int bucket = (int)(factor * (component(primitives[start + i].center, axis)
-                    - component(bounds.lowerBound, axis)));
+                int bucket = (int) (factor * (component(primitives[start + i].center, axis)
+                        - component(bounds.lowerBound, axis)));
                 if (bucket <= bestBucket) {
                     swap(primitives, start + i, start + splitIndex++);
                 }
@@ -1111,8 +1197,8 @@ final class B3MeshPort {
         b3Vec3[] normals = new b3Vec3[triangleCount];
         for (int i = 0; i < triangleCount; ++i) {
             b3MeshTriangle triangle = mesh.triangles[i];
-            int[] a = {triangle.index1, triangle.index2, triangle.index3};
-            int[] b = {triangle.index2, triangle.index3, triangle.index1};
+            int[] a = { triangle.index1, triangle.index2, triangle.index3 };
+            int[] b = { triangle.index2, triangle.index3, triangle.index1 };
             for (int e = 0; e < 3; ++e) {
                 MeshEdge edge = new MeshEdge();
                 edge.vertex1 = b3MinInt(a[e], b[e]);
@@ -1150,43 +1236,47 @@ final class B3MeshPort {
             b3MeshTriangle triangle1 = mesh.triangles[edge.triangle1];
             b3MeshTriangle triangle2 = mesh.triangles[edge.triangle2];
             int opposite = edge.triangleEdgeIndex2 == 0 ? triangle2.index3
-                : (edge.triangleEdgeIndex2 == 1 ? triangle2.index1 : triangle2.index2);
+                    : (edge.triangleEdgeIndex2 == 1 ? triangle2.index1 : triangle2.index2);
             b3Vec3 v1 = mesh.vertices[triangle1.index1];
             b3Vec3 v2 = mesh.vertices[triangle1.index2];
             b3Vec3 v3 = mesh.vertices[triangle1.index3];
             b3Vec3 p = mesh.vertices[opposite];
             float signedVolume = b3Dot(b3Cross(b3Sub(v2, v1), b3Sub(v3, v1)), b3Sub(p, v1));
             float cosAngle = b3Dot(normals[edge.triangle1], normals[edge.triangle2]);
-            int[] concave = {b3_concaveEdge1, b3_concaveEdge2, b3_concaveEdge3};
-            int[] inverse = {b3_inverseConcaveEdge1, b3_inverseConcaveEdge2, b3_inverseConcaveEdge3};
+            int[] concave = { b3_concaveEdge1, b3_concaveEdge2, b3_concaveEdge3 };
+            int[] inverse = { b3_inverseConcaveEdge1, b3_inverseConcaveEdge2, b3_inverseConcaveEdge3 };
             if (signedVolume > 0.0f || cosAngle > 0.9962f) {
-                mesh.flags[edge.triangle1] |= (byte)concave[edge.triangleEdgeIndex1];
-                mesh.flags[edge.triangle2] |= (byte)concave[edge.triangleEdgeIndex2];
+                mesh.flags[edge.triangle1] |= (byte) concave[edge.triangleEdgeIndex1];
+                mesh.flags[edge.triangle2] |= (byte) concave[edge.triangleEdgeIndex2];
             }
             if (signedVolume < 0.0f || cosAngle > 0.9962f) {
-                mesh.flags[edge.triangle1] |= (byte)inverse[edge.triangleEdgeIndex1];
-                mesh.flags[edge.triangle2] |= (byte)inverse[edge.triangleEdgeIndex2];
+                mesh.flags[edge.triangle1] |= (byte) inverse[edge.triangleEdgeIndex1];
+                mesh.flags[edge.triangle2] |= (byte) inverse[edge.triangleEdgeIndex2];
             }
         }
     }
 
     private static long edgeKey(MeshEdge edge) {
-        return (long)edge.vertex1 << 32 | edge.vertex2 & 0xFFFFFFFFL;
+        return (long) edge.vertex1 << 32 | edge.vertex2 & 0xFFFFFFFFL;
     }
 
     private static long computeHash(b3MeshData mesh) {
         byte[] data = serialize(mesh, true);
-        if(mesh.version==B3MeshFormat.VERSION)return b3Hash64NonZero(data,data.length);
+        if (mesh.version == B3MeshFormat.VERSION) {
+            return b3Hash64NonZero(data, data.length);
+        }
         int hash = b3Hash(B3_HASH_INIT, data, data.length);
         return Integer.toUnsignedLong(hash != 0 ? hash : 1);
     }
 
     static byte[] serialize(b3MeshData mesh, boolean clearHash) {
-        if(mesh.version==B3MeshFormat.VERSION)return B3MeshFormat.write(mesh,clearHash);
+        if (mesh.version == B3MeshFormat.VERSION) {
+            return B3MeshFormat.write(mesh, clearHash);
+        }
         ByteBuffer bytes = ByteBuffer.allocate(mesh.byteCount).order(ByteOrder.LITTLE_ENDIAN);
         bytes.putLong(0, mesh.version);
         bytes.putInt(8, mesh.byteCount);
-        bytes.putInt(12, clearHash ? 0 : (int)mesh.hash);
+        bytes.putInt(12, clearHash ? 0 : (int) mesh.hash);
         putVec(bytes, 16, mesh.bounds.lowerBound);
         putVec(bytes, 28, mesh.bounds.upperBound);
         bytes.putFloat(40, mesh.surfaceArea);
@@ -1238,7 +1328,7 @@ final class B3MeshPort {
 
     private static b3AABB emptyBounds() {
         return new b3AABB(new b3Vec3(Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE),
-            new b3Vec3(-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE));
+                new b3Vec3(-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE));
     }
 
     private static float component(b3Vec3 value, int axis) {

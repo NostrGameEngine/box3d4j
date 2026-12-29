@@ -1,12 +1,30 @@
 package org.box3d4j;
 
-import org.junit.jupiter.api.Test;
-
-import static org.box3d4j.B3.*;
+import static org.box3d4j.B3.b3CreateGrid;
+import static org.box3d4j.B3.b3CreateGridMesh;
+import static org.box3d4j.B3.b3DestroyHeightField;
+import static org.box3d4j.B3.b3DestroyMesh;
+import static org.box3d4j.B3.b3GetHeightFieldCompressedHeights;
+import static org.box3d4j.B3.b3GetHeightFieldFlags;
+import static org.box3d4j.B3.b3GetHeightFieldMaterialIndices;
+import static org.box3d4j.B3.b3GetHullEdges;
+import static org.box3d4j.B3.b3GetHullFaces;
+import static org.box3d4j.B3.b3GetHullPlanes;
+import static org.box3d4j.B3.b3GetHullPoints;
+import static org.box3d4j.B3.b3GetHullVertices;
+import static org.box3d4j.B3.b3GetMeshFlags;
+import static org.box3d4j.B3.b3GetMeshMaterialIndices;
+import static org.box3d4j.B3.b3GetMeshNodes;
+import static org.box3d4j.B3.b3GetMeshTriangles;
+import static org.box3d4j.B3.b3GetMeshVertices;
+import static org.box3d4j.B3.b3MakeBoxHull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import org.junit.jupiter.api.Test;
+
 final class GeometryAccessorTest {
-    @Test void tailArrayAccessorsExposeTheOwnedJavaStorage() {
+    @Test
+    void tailArrayAccessorsExposeTheOwnedJavaStorage() {
         b3BoxHull box = b3MakeBoxHull(1.0f, 2.0f, 3.0f);
         assertSame(box.base.vertices, b3GetHullVertices(box.base));
         assertSame(box.base.points, b3GetHullPoints(box.base));

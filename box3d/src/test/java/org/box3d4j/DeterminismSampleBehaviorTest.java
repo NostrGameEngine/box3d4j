@@ -1,14 +1,17 @@
 package org.box3d4j;
 
+import static org.box3d4j.B3.b3Body_IsValid;
+import static org.box3d4j.B3.b3World_GetCounters;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.box3d4j.samples.FallingRagdolls;
 import org.box3d4j.samples.SampleScene;
 import org.junit.jupiter.api.Test;
 
-import static org.box3d4j.B3.*;
-import static org.junit.jupiter.api.Assertions.*;
-
 final class DeterminismSampleBehaviorTest {
-    @Test void fixtureHasThePinnedGridTorusHumanAndJointCounts() {
+    @Test
+    void fixtureHasThePinnedGridTorusHumanAndJointCounts() {
         try (SampleScene scene = FallingRagdolls.createScene()) {
             b3Counters counters = b3World_GetCounters(scene.worldId());
             assertEquals(100, counters.bodyCount);
@@ -19,7 +22,8 @@ final class DeterminismSampleBehaviorTest {
         }
     }
 
-    @Test void finalTransformHashIsDeterministicAcrossOwnedWorkerCounts() {
+    @Test
+    void finalTransformHashIsDeterministicAcrossOwnedWorkerCounts() {
         FallingRagdolls.Result serial = FallingRagdolls.runUntilSleep(1, 2400);
         FallingRagdolls.Result parallel = FallingRagdolls.runUntilSleep(4, 2400);
         assertTrue(serial.done);

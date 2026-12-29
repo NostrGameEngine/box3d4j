@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Distance joint creation parameters. Initialize with {@link B3#b3DefaultDistanceJointDef()}. */
+/**
+ * Distance joint creation parameters. Initialize with {@link B3#b3DefaultDistanceJointDef()}.
+ */
 public class b3DistanceJointDef {
     public b3JointDef base = new b3JointDef();
     public float length;

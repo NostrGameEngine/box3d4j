@@ -1,6 +1,8 @@
 package org.box3d4j;
 
-/** Source samples and quantization range used to build a height field. */
+/**
+ * Source samples and quantization range used to build a height field.
+ */
 public class b3HeightFieldDef {
     public float[] heights;
     public byte[] materialIndices;

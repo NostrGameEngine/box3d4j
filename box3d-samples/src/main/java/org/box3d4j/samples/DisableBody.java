@@ -1,12 +1,38 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Body_ApplyLinearImpulseToCenter;
+import static org.box3d4j.B3.b3Body_Disable;
+import static org.box3d4j.B3.b3Body_Enable;
+import static org.box3d4j.B3.b3Body_IsEnabled;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateCapsuleShape;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateWeldJoint;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWeldJointDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
+import static org.box3d4j.B3.b3_kinematicBody;
 
 import java.util.List;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3Capsule;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3Sphere;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WeldJointDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct setup and per-step port of Bodies / Disable from {@code sample_bodies.cpp}. */
+/**
+ * Direct setup and per-step port of Bodies / Disable from {@code sample_bodies.cpp}.
+ */
 public final class DisableBody {
     private static final int LINK_COUNT = 4;
 
@@ -19,7 +45,9 @@ public final class DisableBody {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
 
@@ -28,7 +56,7 @@ public final class DisableBody {
         float linkRadius = 0.1f;
         float linkLength = 5.0f * linkRadius;
         b3Capsule capsule = new b3Capsule(new b3Vec3(),
-            new b3Vec3(0.0f, -linkLength, 0.0f), linkRadius);
+                new b3Vec3(0.0f, -linkLength, 0.0f), linkRadius);
         b3BodyId[] bodyIds = new b3BodyId[LINK_COUNT];
         b3BodyId parent = null;
         for (int link = 0; link < LINK_COUNT; ++link) {
@@ -56,24 +84,32 @@ public final class DisableBody {
 
         b3BodyId impulseBody = bodyIds[2];
         SampleControl linkEnabled = SampleControl.toggle("enable-link", "Enable Link",
-            () -> b3Body_IsEnabled(impulseBody), value -> {
-                if (value) b3Body_Enable(impulseBody);
-                else b3Body_Disable(impulseBody);
-            });
+                () -> b3Body_IsEnabled(impulseBody), (Boolean value) -> {
+                    if (value) {
+                        b3Body_Enable(impulseBody);
+                    } else {
+                        b3Body_Disable(impulseBody);
+                    }
+                });
         SampleControl ballEnabled = SampleControl.toggle("enable-ball", "Enable Ball",
-            () -> b3Body_IsEnabled(ball), value -> {
-                if (value) b3Body_Enable(ball);
-                else b3Body_Disable(ball);
-            });
+                () -> b3Body_IsEnabled(ball), (Boolean value) -> {
+                    if (value) {
+                        b3Body_Enable(ball);
+                    } else {
+                        b3Body_Disable(ball);
+                    }
+                });
         return new SampleScene("disable-body", world, impulseBody,
-            timeStep -> b3Body_ApplyLinearImpulseToCenter(impulseBody,
-                new b3Vec3(0.0f, 0.1f, 0.0f), true),
-            List.of(linkEnabled, ballEnabled));
+                (float timeStep) -> b3Body_ApplyLinearImpulseToCenter(impulseBody,
+                        new b3Vec3(0.0f, 0.1f, 0.0f), true),
+                List.of(linkEnabled, ballEnabled));
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }

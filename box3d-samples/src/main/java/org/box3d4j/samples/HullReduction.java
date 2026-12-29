@@ -1,12 +1,24 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3Add;
+import static org.box3d4j.B3.b3Clamp;
+import static org.box3d4j.B3.b3CreateHull;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3DestroyHull;
+import static org.box3d4j.B3.b3WorldTransform_identity;
+import static org.box3d4j.B3.b3_colorYellow;
 
 import java.util.List;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3HullData;
+import org.box3d4j.b3Vec3;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-import static org.box3d4j.B3.*;
-
-/** Direct renderer-neutral port of Geometry / Hull Reduction. */
+/**
+ * Direct renderer-neutral port of Geometry / Hull Reduction.
+ */
 public final class HullReduction {
     private HullReduction() {
     }
@@ -17,28 +29,33 @@ public final class HullReduction {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State();
         List<SampleControl> controls = List.of(
-            SampleControl.choice("type", "Type", new String[]{"Box", "Sphere"},
-                () -> state.type, state::setType),
-            SampleControl.decimal("count", "Vertex limit", () -> (float)state.count,
-                value -> state.setCount(Math.round(value)), 4.0f, State.CAPACITY,
-                1.0f, 0)
-        );
+                SampleControl.choice("type", "Type", new String[] { "Box", "Sphere" },
+                        () -> state.type, state::setType),
+                SampleControl.decimal("count", "Vertex limit", () -> (float) state.count,
+                        (Float value) -> state.setCount(Math.round(value)), 4.0f, State.CAPACITY,
+                        1.0f, 0));
         SampleOverlay overlay = sink -> {
-            if (state.hull != null) sink.hull(b3WorldTransform_identity,
-                state.hull, b3_colorYellow);
+            if (state.hull != null) {
+                sink.hull(b3WorldTransform_identity,
+                        state.hull, b3_colorYellow);
+            }
             BoxHullSample.axes(sink);
         };
         return new SampleScene("hull-reduction", world, new b3BodyId(), null,
-            null, controls, false, state::close, overlay);
+                null, controls, false, state::close, overlay);
     }
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
@@ -79,7 +96,7 @@ public final class HullReduction {
                 b3Vec3 noiseUpper = new b3Vec3(0.001f, 0.001f, 0.001f);
                 for (int i = 0; i < points.length; ++i) {
                     b3Vec3 p = b3Clamp(random.vector(lower, upper),
-                        boxLower, boxUpper);
+                            boxLower, boxUpper);
                     points[i] = b3Add(p, random.vector(noiseLower, noiseUpper));
                 }
             } else {
@@ -90,12 +107,16 @@ public final class HullReduction {
         }
 
         void generateHull() {
-            if (hull != null) b3DestroyHull(hull);
+            if (hull != null) {
+                b3DestroyHull(hull);
+            }
             hull = b3CreateHull(points, points.length, count);
         }
 
         void close() {
-            if (hull != null) b3DestroyHull(hull);
+            if (hull != null) {
+                b3DestroyHull(hull);
+            }
         }
     }
 }

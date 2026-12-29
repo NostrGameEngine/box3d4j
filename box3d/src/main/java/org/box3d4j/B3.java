@@ -5,12 +5,14 @@ import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
-import java.util.Objects;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.IntFunction;
 
-/** C-style Box3D functions and constants. */
+/**
+ * C-style Box3D functions and constants.
+ */
 public final class B3 {
     public static final float B3_PI = 3.14159265359f;
     public static final float B3_DEG_TO_RAD = 0.01745329251f;
@@ -285,8 +287,8 @@ public final class B3 {
     public static final b3Matrix3 b3Mat3_zero = new b3Matrix3();
     public static final b3Matrix3 b3Mat3_identity = new b3Matrix3(b3Vec3_axisX, b3Vec3_axisY, b3Vec3_axisZ);
     public static final b3Pos b3Pos_zero = new b3Pos();
-    public static final b3WorldTransform b3WorldTransform_identity =
-        new b3WorldTransform(b3Pos_zero, b3Quat_identity);
+    public static final b3WorldTransform b3WorldTransform_identity = new b3WorldTransform(b3Pos_zero,
+            b3Quat_identity);
     public static final b3WorldId b3_nullWorldId = new b3WorldId();
     public static final b3BodyId b3_nullBodyId = new b3BodyId();
     public static final b3ShapeId b3_nullShapeId = new b3ShapeId();
@@ -295,12 +297,14 @@ public final class B3 {
 
     private static final AtomicLong BYTE_COUNT = new AtomicLong();
     private static volatile b3AllocFcn allocator = B3::allocateAlignedBuffer;
-    private static volatile b3FreeFcn freeFcn = memory -> { };
-    private static volatile b3AssertFcn assertHandler = (condition, fileName, lineNumber) -> {
+    private static volatile b3FreeFcn freeFcn = (java.nio.ByteBuffer memory) -> {
+    };
+    private static volatile b3AssertFcn assertHandler = (String condition, String fileName,
+            int lineNumber) -> {
         System.err.printf("BOX3D ASSERTION: %s, %s, line %d%n", condition, fileName, lineNumber);
         return 1;
     };
-    private static volatile b3LogFcn logHandler = message -> System.out.println("Box3D: " + message);
+    private static volatile b3LogFcn logHandler = (String message) -> System.out.println("Box3D: " + message);
     private static volatile float lengthUnitsPerMeter = 1.0f;
     private static volatile float stallThreshold = Float.MAX_VALUE;
 
@@ -309,12 +313,13 @@ public final class B3 {
 
     public static void b3SetAllocator(B3Allocator value) {
         allocator = Objects.requireNonNull(value, "allocator");
-        freeFcn = memory -> { };
+        freeFcn = (java.nio.ByteBuffer memory) -> {
+        };
     }
 
     public static void b3SetAllocator(IntFunction<ByteBuffer> value) {
         Objects.requireNonNull(value, "allocator");
-        b3SetAllocator((size, alignment) -> value.apply(size));
+        b3SetAllocator((int size, int alignment) -> value.apply(size));
     }
 
     /**
@@ -324,7 +329,8 @@ public final class B3 {
      */
     public static void b3SetAllocator(b3AllocFcn allocFcn, b3FreeFcn releaseFcn) {
         allocator = allocFcn != null ? allocFcn : B3::allocateAlignedBuffer;
-        freeFcn = releaseFcn != null ? releaseFcn : memory -> { };
+        freeFcn = releaseFcn != null ? releaseFcn : (java.nio.ByteBuffer memory) -> {
+        };
     }
 
     /**
@@ -332,7 +338,7 @@ public final class B3 {
      * The release size is the request rounded up to the allocator alignment.
      */
     public static void b3SetAllocator(b3AllocFcn allocFcn, b3SizedFreeFcn releaseFcn) {
-        b3SetAllocator(allocFcn, (b3FreeFcn)releaseFcn);
+        b3SetAllocator(allocFcn, (b3FreeFcn) releaseFcn);
     }
 
     private static ByteBuffer allocateAlignedBuffer(int size, int alignment) {
@@ -341,7 +347,8 @@ public final class B3 {
 
     public static void b3ResetAllocator() {
         allocator = B3::allocateAlignedBuffer;
-        freeFcn = memory -> { };
+        freeFcn = (java.nio.ByteBuffer memory) -> {
+        };
     }
 
     /**
@@ -375,7 +382,7 @@ public final class B3 {
 
     public static void b3Free(ByteBuffer memory, int size) {
         if (memory != null) {
-            long alignedSize = size > 0 ? ((long)(size - 1) | 31L) + 1 : 0;
+            long alignedSize = size > 0 ? ((long) (size - 1) | 31L) + 1 : 0;
             freeFcn.invoke(memory, alignedSize);
             BYTE_COUNT.addAndGet(-size);
         }
@@ -462,7 +469,9 @@ public final class B3 {
         return milliseconds;
     }
 
-    /** Yields execution to another runnable thread. */
+    /**
+     * Yields execution to another runnable thread.
+     */
     public static void b3Yield() {
         Thread.yield();
     }
@@ -572,9 +581,9 @@ public final class B3 {
         int i = 0;
         while (i + 8 <= count) {
             int low = (data[i] & 0xFF) | (data[i + 1] & 0xFF) << 8 | (data[i + 2] & 0xFF) << 16
-                | (data[i + 3] & 0xFF) << 24;
+                    | (data[i + 3] & 0xFF) << 24;
             int high = (data[i + 4] & 0xFF) | (data[i + 5] & 0xFF) << 8 | (data[i + 6] & 0xFF) << 16
-                | (data[i + 7] & 0xFF) << 24;
+                    | (data[i + 7] & 0xFF) << 24;
             value = ((value << 5) + value) + low;
             value = ((value << 5) + value) + high;
             i += 8;
@@ -741,8 +750,8 @@ public final class B3 {
         long shapeMask = B3_MAX_SHAPES - 1L;
         long childMask = B3_MAX_CHILD_SHAPES - 1L;
         return ((low & shapeMask) << (64 - B3_SHAPE_POWER))
-            | ((high & shapeMask) << (64 - 2 * B3_SHAPE_POWER))
-            | (childIndex & childMask);
+                | ((high & shapeMask) << (64 - 2 * B3_SHAPE_POWER))
+                | (childIndex & childMask);
     }
 
     public static b3HashSet b3CreateSet(int requestedCapacity) {
@@ -916,11 +925,25 @@ public final class B3 {
         }
     }
 
-    public static boolean B3_IS_NULL(b3WorldId id) { return id.index1 == 0; }
-    public static boolean B3_IS_NULL(b3BodyId id) { return id.index1 == 0; }
-    public static boolean B3_IS_NULL(b3ShapeId id) { return id.index1 == 0; }
-    public static boolean B3_IS_NULL(b3JointId id) { return id.index1 == 0; }
-    public static boolean B3_IS_NULL(b3ContactId id) { return id.index1 == 0; }
+    public static boolean B3_IS_NULL(b3WorldId id) {
+        return id.index1 == 0;
+    }
+
+    public static boolean B3_IS_NULL(b3BodyId id) {
+        return id.index1 == 0;
+    }
+
+    public static boolean B3_IS_NULL(b3ShapeId id) {
+        return id.index1 == 0;
+    }
+
+    public static boolean B3_IS_NULL(b3JointId id) {
+        return id.index1 == 0;
+    }
+
+    public static boolean B3_IS_NULL(b3ContactId id) {
+        return id.index1 == 0;
+    }
 
     public static int b3StoreWorldId(b3WorldId id) {
         return (id.index1 & 0xFFFF) << 16 | id.generation & 0xFFFF;
@@ -932,7 +955,7 @@ public final class B3 {
 
     public static long b3StoreBodyId(b3BodyId id) {
         return (Integer.toUnsignedLong(id.index1) << 32) | ((long) id.world0 & 0xFFFFL) << 16
-            | (long) id.generation & 0xFFFFL;
+                | (long) id.generation & 0xFFFFL;
     }
 
     public static b3BodyId b3LoadBodyId(long value) {
@@ -941,7 +964,7 @@ public final class B3 {
 
     public static long b3StoreShapeId(b3ShapeId id) {
         return (Integer.toUnsignedLong(id.index1) << 32) | ((long) id.world0 & 0xFFFFL) << 16
-            | (long) id.generation & 0xFFFFL;
+                | (long) id.generation & 0xFFFFL;
     }
 
     public static b3ShapeId b3LoadShapeId(long value) {
@@ -950,7 +973,7 @@ public final class B3 {
 
     public static long b3StoreJointId(b3JointId id) {
         return (Integer.toUnsignedLong(id.index1) << 32) | ((long) id.world0 & 0xFFFFL) << 16
-            | (long) id.generation & 0xFFFFL;
+                | (long) id.generation & 0xFFFFL;
     }
 
     public static b3JointId b3LoadJointId(long value) {
@@ -1128,7 +1151,7 @@ public final class B3 {
         }
         float lengthSquared = a.x * a.x + a.y * a.y + a.z * a.z;
         if (lengthSquared > 1000.0f * Float.MIN_NORMAL) {
-            length[0] = (float)Math.sqrt(lengthSquared);
+            length[0] = (float) Math.sqrt(lengthSquared);
             float scale = 1.0f / length[0];
             return new b3Vec3(scale * a.x, scale * a.y, scale * a.z);
         }
@@ -1138,8 +1161,8 @@ public final class B3 {
 
     public static b3Vec3 b3Perp(b3Vec3 a) {
         b3Vec3 p = a.x < -0.5f || 0.5f < a.x
-            ? new b3Vec3(a.y, -a.x, 0.0f)
-            : new b3Vec3(0.0f, a.z, -a.y);
+                ? new b3Vec3(a.y, -a.x, 0.0f)
+                : new b3Vec3(0.0f, a.z, -a.y);
         return b3Normalize(p);
     }
 
@@ -1165,9 +1188,9 @@ public final class B3 {
 
     public static b3Vec3 b3Lerp(b3Vec3 a, b3Vec3 b, float alpha) {
         return new b3Vec3(
-            (1.0f - alpha) * a.x + alpha * b.x,
-            (1.0f - alpha) * a.y + alpha * b.y,
-            (1.0f - alpha) * a.z + alpha * b.z);
+                (1.0f - alpha) * a.x + alpha * b.x,
+                (1.0f - alpha) * a.y + alpha * b.y,
+                (1.0f - alpha) * a.z + alpha * b.z);
     }
 
     public static b3Vec3 b3Blend2(float s, b3Vec3 a, float t, b3Vec3 b) {
@@ -1176,8 +1199,8 @@ public final class B3 {
 
     public static b3Vec3 b3Blend3(float s, b3Vec3 a, float t, b3Vec3 b, float u, b3Vec3 c) {
         return new b3Vec3(s * a.x + t * b.x + u * c.x,
-            s * a.y + t * b.y + u * c.y,
-            s * a.z + t * b.z + u * c.z);
+                s * a.y + t * b.y + u * c.y,
+                s * a.z + t * b.z + u * c.z);
     }
 
     public static b3Vec3 b3Abs(b3Vec3 a) {
@@ -1186,7 +1209,7 @@ public final class B3 {
 
     public static b3Vec3 b3Sign(b3Vec3 a) {
         return new b3Vec3(a.x >= 0.0f ? 1.0f : -1.0f, a.y >= 0.0f ? 1.0f : -1.0f,
-            a.z >= 0.0f ? 1.0f : -1.0f);
+                a.z >= 0.0f ? 1.0f : -1.0f);
     }
 
     public static b3Vec3 b3Min(b3Vec3 a, b3Vec3 b) {
@@ -1199,7 +1222,7 @@ public final class B3 {
 
     public static b3Vec3 b3Clamp(b3Vec3 a, b3Vec3 lower, b3Vec3 upper) {
         return new b3Vec3(b3ClampFloat(a.x, lower.x, upper.x), b3ClampFloat(a.y, lower.y, upper.y),
-            b3ClampFloat(a.z, lower.z, upper.z));
+                b3ClampFloat(a.z, lower.z, upper.z));
     }
 
     public static b3Vec3 b3SafeScale(b3Vec3 a) {
@@ -1329,8 +1352,8 @@ public final class B3 {
             out.s = b3Dot(v1, m);
         } else {
             out.v = b3AbsFloat(v1.x) > 0.5f
-                ? new b3Vec3(v1.y, -v1.x, 0.0f)
-                : new b3Vec3(0.0f, v1.z, -v1.y);
+                    ? new b3Vec3(v1.y, -v1.x, 0.0f)
+                    : new b3Vec3(0.0f, v1.z, -v1.y);
             out.s = 0.0f;
         }
         return b3NormalizeQuat(out);
@@ -1398,7 +1421,7 @@ public final class B3 {
 
     public static b3Pos b3LerpPosition(b3Pos a, b3Pos b, float t) {
         return new b3Pos((1.0f - t) * a.x + t * b.x, (1.0f - t) * a.y + t * b.y,
-            (1.0f - t) * a.z + t * b.z);
+                (1.0f - t) * a.z + t * b.z);
     }
 
     public static b3Pos b3TransformWorldPoint(b3WorldTransform t, b3Vec3 p) {
@@ -1411,8 +1434,9 @@ public final class B3 {
     }
 
     public static b3Transform b3InvMulWorldTransforms(b3WorldTransform a, b3WorldTransform b) {
-        return new b3Transform(b3InvRotateVector(a.q, new b3Vec3(b.p.x - a.p.x, b.p.y - a.p.y, b.p.z - a.p.z)),
-            b3InvMulQuat(a.q, b.q));
+        return new b3Transform(
+                b3InvRotateVector(a.q, new b3Vec3(b.p.x - a.p.x, b.p.y - a.p.y, b.p.z - a.p.z)),
+                b3InvMulQuat(a.q, b.q));
     }
 
     public static b3WorldTransform b3MulWorldTransforms(b3WorldTransform a, b3Transform b) {
@@ -1430,12 +1454,12 @@ public final class B3 {
 
     public static b3AABB b3OffsetAABB(b3AABB localBox, b3Pos origin) {
         return new b3AABB(
-            new b3Vec3(b3RoundDownFloat(origin.x + localBox.lowerBound.x),
-                b3RoundDownFloat(origin.y + localBox.lowerBound.y),
-                b3RoundDownFloat(origin.z + localBox.lowerBound.z)),
-            new b3Vec3(b3RoundUpFloat(origin.x + localBox.upperBound.x),
-                b3RoundUpFloat(origin.y + localBox.upperBound.y),
-                b3RoundUpFloat(origin.z + localBox.upperBound.z)));
+                new b3Vec3(b3RoundDownFloat(origin.x + localBox.lowerBound.x),
+                        b3RoundDownFloat(origin.y + localBox.lowerBound.y),
+                        b3RoundDownFloat(origin.z + localBox.lowerBound.z)),
+                new b3Vec3(b3RoundUpFloat(origin.x + localBox.upperBound.x),
+                        b3RoundUpFloat(origin.y + localBox.upperBound.y),
+                        b3RoundUpFloat(origin.z + localBox.upperBound.z)));
     }
 
     public static float b3Det(b3Matrix3 m) {
@@ -1444,9 +1468,9 @@ public final class B3 {
 
     public static b3Vec3 b3MulMV(b3Matrix3 m, b3Vec3 a) {
         return new b3Vec3(
-            m.cx.x * a.x + m.cy.x * a.y + m.cz.x * a.z,
-            m.cx.y * a.x + m.cy.y * a.y + m.cz.y * a.z,
-            m.cx.z * a.x + m.cy.z * a.y + m.cz.z * a.z);
+                m.cx.x * a.x + m.cy.x * a.y + m.cz.x * a.z,
+                m.cx.y * a.x + m.cy.y * a.y + m.cz.y * a.z,
+                m.cx.z * a.x + m.cy.z * a.y + m.cz.z * a.z);
     }
 
     public static b3Matrix3 b3NegateMat3(b3Matrix3 a) {
@@ -1455,7 +1479,7 @@ public final class B3 {
 
     public static b3Matrix3 b3Skew(b3Vec3 v) {
         return new b3Matrix3(new b3Vec3(0.0f, v.z, -v.y),
-            new b3Vec3(-v.z, 0.0f, v.x), new b3Vec3(v.y, -v.x, 0.0f));
+                new b3Vec3(-v.z, 0.0f, v.x), new b3Vec3(v.y, -v.x, 0.0f));
     }
 
     public static b3Matrix3 b3AddMM(b3Matrix3 a, b3Matrix3 b) {
@@ -1476,7 +1500,7 @@ public final class B3 {
 
     public static b3Matrix3 b3Transpose(b3Matrix3 m) {
         return new b3Matrix3(new b3Vec3(m.cx.x, m.cy.x, m.cz.x), new b3Vec3(m.cx.y, m.cy.y, m.cz.y),
-            new b3Vec3(m.cx.z, m.cy.z, m.cz.z));
+                new b3Vec3(m.cx.z, m.cy.z, m.cz.z));
     }
 
     public static b3Matrix3 b3InvertMatrix(b3Matrix3 m) {
@@ -1484,7 +1508,7 @@ public final class B3 {
         if (b3AbsFloat(det) > 1000.0f * Float.MIN_NORMAL) {
             float invDet = 1.0f / det;
             return b3Transpose(new b3Matrix3(b3MulSV(invDet, b3Cross(m.cy, m.cz)),
-                b3MulSV(invDet, b3Cross(m.cz, m.cx)), b3MulSV(invDet, b3Cross(m.cx, m.cy))));
+                    b3MulSV(invDet, b3Cross(m.cz, m.cx)), b3MulSV(invDet, b3Cross(m.cx, m.cy))));
         }
         return new b3Matrix3();
     }
@@ -1494,7 +1518,7 @@ public final class B3 {
         if (b3AbsFloat(det) > 1000.0f * Float.MIN_NORMAL) {
             float invDet = 1.0f / det;
             return new b3Vec3(invDet * b3Dot(b3Cross(m.cy, m.cz), a),
-                invDet * b3Dot(b3Cross(m.cz, m.cx), a), invDet * b3Dot(b3Cross(m.cx, m.cy), a));
+                    invDet * b3Dot(b3Cross(m.cz, m.cx), a), invDet * b3Dot(b3Cross(m.cx, m.cy), a));
         }
         return new b3Vec3();
     }
@@ -1504,7 +1528,7 @@ public final class B3 {
         if (b3AbsFloat(det) > 1000.0f * Float.MIN_NORMAL) {
             float invDet = 1.0f / det;
             return new b3Matrix3(b3MulSV(invDet, b3Cross(m.cy, m.cz)), b3MulSV(invDet, b3Cross(m.cz, m.cx)),
-                b3MulSV(invDet, b3Cross(m.cx, m.cy)));
+                    b3MulSV(invDet, b3Cross(m.cx, m.cy)));
         }
         return new b3Matrix3();
     }
@@ -1524,9 +1548,9 @@ public final class B3 {
         float yw = q.v.y * q.s;
         float zw = q.v.z * q.s;
         return new b3Matrix3(
-            new b3Vec3(1.0f - 2.0f * (yy + zz), 2.0f * (xy + zw), 2.0f * (xz - yw)),
-            new b3Vec3(2.0f * (xy - zw), 1.0f - 2.0f * (xx + zz), 2.0f * (yz + xw)),
-            new b3Vec3(2.0f * (xz + yw), 2.0f * (yz - xw), 1.0f - 2.0f * (xx + yy)));
+                new b3Vec3(1.0f - 2.0f * (yy + zz), 2.0f * (xy + zw), 2.0f * (xz - yw)),
+                new b3Vec3(2.0f * (xy - zw), 1.0f - 2.0f * (xx + zz), 2.0f * (yz + xw)),
+                new b3Vec3(2.0f * (xz + yw), 2.0f * (yz - xw), 1.0f - 2.0f * (xx + yy)));
     }
 
     public static b3Matrix3 b3Steiner(float mass, b3Vec3 origin) {
@@ -1541,7 +1565,7 @@ public final class B3 {
 
     public static b3Matrix3 b3MakeDiagonalMatrix(float a, float b, float c) {
         return new b3Matrix3(new b3Vec3(a, 0.0f, 0.0f), new b3Vec3(0.0f, b, 0.0f),
-            new b3Vec3(0.0f, 0.0f, c));
+                new b3Vec3(0.0f, 0.0f, c));
     }
 
     public static b3Matrix3 b3SphereInertia(float mass, float radius) {
@@ -1571,7 +1595,7 @@ public final class B3 {
         float cylinderMass = B3_PI * radius * radius * cylinderHeight * density;
         float sphereMass = 4.0f / 3.0f * B3_PI * radius * radius * radius * density;
         b3Matrix3 inertia = b3AddMM(b3CylinderInertia(cylinderMass, radius, cylinderHeight),
-            b3SphereInertia(sphereMass, radius));
+                b3SphereInertia(sphereMass, radius));
         float steiner = 0.125f * sphereMass * (3.0f * radius + 2.0f * cylinderHeight) * cylinderHeight;
         inertia.cx.x += steiner;
         inertia.cz.z += steiner;
@@ -1603,7 +1627,8 @@ public final class B3 {
 
     public static boolean b3IsValidRay(b3RayCastInput input) {
         return b3IsValidVec3(input.origin) && b3IsValidVec3(input.translation)
-            && b3IsValidFloat(input.maxFraction) && input.maxFraction >= 0.0f && input.maxFraction < B3_HUGE();
+                && b3IsValidFloat(input.maxFraction) && input.maxFraction >= 0.0f
+                && input.maxFraction < B3_HUGE();
     }
 
     public static b3CastOutput b3RayCastSphere(b3Sphere shape, b3RayCastInput input) {
@@ -1681,7 +1706,8 @@ public final class B3 {
         float tolerance = 0.01f * B3_LINEAR_SLOP();
         float lengthSquared = b3LengthSquared(delta);
         if (lengthSquared < tolerance * tolerance) {
-            return b3RayCastSphere(new b3Sphere(b3MulSV(0.5f, b3Add(shape.center1, shape.center2)), shape.radius), input);
+            return b3RayCastSphere(
+                    new b3Sphere(b3MulSV(0.5f, b3Add(shape.center1, shape.center2)), shape.radius), input);
         }
 
         b3Vec3 s = b3Sub(input.origin, shape.center1);
@@ -1709,7 +1735,8 @@ public final class B3 {
             return output;
         }
         float v = u + input.maxFraction * b3Dot(input.translation, axis);
-        if ((u < -shape.radius && v < -shape.radius) || (length + shape.radius < u && length + shape.radius < v)) {
+        if ((u < -shape.radius && v < -shape.radius)
+                || (length + shape.radius < u && length + shape.radius < v)) {
             return output;
         }
 
@@ -1772,8 +1799,8 @@ public final class B3 {
 
     public static boolean b3AABB_Contains(b3AABB a, b3AABB b) {
         return a.lowerBound.x <= b.lowerBound.x && b.upperBound.x <= a.upperBound.x
-            && a.lowerBound.y <= b.lowerBound.y && b.upperBound.y <= a.upperBound.y
-            && a.lowerBound.z <= b.lowerBound.z && b.upperBound.z <= a.upperBound.z;
+                && a.lowerBound.y <= b.lowerBound.y && b.upperBound.y <= a.upperBound.y
+                && a.lowerBound.z <= b.lowerBound.z && b.upperBound.z <= a.upperBound.z;
     }
 
     public static float b3AABB_Area(b3AABB a) {
@@ -1800,8 +1827,8 @@ public final class B3 {
 
     public static boolean b3AABB_Overlaps(b3AABB a, b3AABB b) {
         return !(a.upperBound.x < b.lowerBound.x || a.lowerBound.x > b.upperBound.x
-            || a.upperBound.y < b.lowerBound.y || a.lowerBound.y > b.upperBound.y
-            || a.upperBound.z < b.lowerBound.z || a.lowerBound.z > b.upperBound.z);
+                || a.upperBound.y < b.lowerBound.y || a.lowerBound.y > b.upperBound.y
+                || a.upperBound.z < b.lowerBound.z || a.lowerBound.z > b.upperBound.z);
     }
 
     public static b3AABB b3AABB_Transform(b3Transform transform, b3AABB a) {
@@ -1815,16 +1842,17 @@ public final class B3 {
     }
 
     public static boolean b3RayCastAABB(b3AABB a, b3Vec3 p1, b3Vec3 p2,
-                                        float[] minFraction, float[] maxFraction) {
-        if (minFraction == null || minFraction.length == 0 || maxFraction == null || maxFraction.length == 0) {
+            float[] minFraction, float[] maxFraction) {
+        if (minFraction == null || minFraction.length == 0 || maxFraction == null
+                || maxFraction.length == 0) {
             throw new IllegalArgumentException("fraction outputs must have at least one element");
         }
         b3Vec3 d = b3Sub(p2, p1);
         float rayLength = b3Length(d);
         if (rayLength < Math.ulp(1.0f)) {
             if (p1.x >= a.lowerBound.x && p1.x <= a.upperBound.x
-                && p1.y >= a.lowerBound.y && p1.y <= a.upperBound.y
-                && p1.z >= a.lowerBound.z && p1.z <= a.upperBound.z) {
+                    && p1.y >= a.lowerBound.y && p1.y <= a.upperBound.y
+                    && p1.z >= a.lowerBound.z && p1.z <= a.upperBound.z) {
                 minFraction[0] = 0.0f;
                 maxFraction[0] = 0.0f;
                 return true;
@@ -1834,10 +1862,10 @@ public final class B3 {
         b3Vec3 rayDir = b3MulSV(1.0f / rayLength, d);
         float tMin = 0.0f;
         float tMax = rayLength;
-        float[] components = {rayDir.x, rayDir.y, rayDir.z};
-        float[] starts = {p1.x, p1.y, p1.z};
-        float[] lowers = {a.lowerBound.x, a.lowerBound.y, a.lowerBound.z};
-        float[] uppers = {a.upperBound.x, a.upperBound.y, a.upperBound.z};
+        float[] components = { rayDir.x, rayDir.y, rayDir.z };
+        float[] starts = { p1.x, p1.y, p1.z };
+        float[] lowers = { a.lowerBound.x, a.lowerBound.y, a.lowerBound.z };
+        float[] uppers = { a.upperBound.x, a.upperBound.y, a.upperBound.z };
         for (int axis = 0; axis < 3; ++axis) {
             float rayComponent = components[axis];
             float rayStart = starts[axis];
@@ -1891,11 +1919,12 @@ public final class B3 {
         b3Vec3 scaledLower = b3Mul(scale, shape.bounds.lowerBound);
         b3Vec3 scaledUpper = b3Mul(scale, shape.bounds.upperBound);
         return b3AABB_Transform(transform,
-            new b3AABB(b3Min(scaledLower, scaledUpper), b3Max(scaledLower, scaledUpper)));
+                new b3AABB(b3Min(scaledLower, scaledUpper), b3Max(scaledLower, scaledUpper)));
     }
 
     public static b3Triangle b3GetMeshTriangle(b3Mesh mesh, int triangleIndex) {
-        if (mesh == null || mesh.data == null || triangleIndex < 0 || triangleIndex >= mesh.data.triangleCount) {
+        if (mesh == null || mesh.data == null || triangleIndex < 0
+                || triangleIndex >= mesh.data.triangleCount) {
             throw new IllegalArgumentException("invalid mesh triangle index");
         }
         b3MeshTriangle triangle = mesh.data.triangles[triangleIndex];
@@ -1923,7 +1952,8 @@ public final class B3 {
         return result;
     }
 
-    public static b3MeshData b3CreateMesh(b3MeshDef def, int[] degenerateTriangleIndices, int degenerateCapacity) {
+    public static b3MeshData b3CreateMesh(b3MeshDef def, int[] degenerateTriangleIndices,
+            int degenerateCapacity) {
         return B3MeshPort.createMesh(def, degenerateTriangleIndices, degenerateCapacity);
     }
 
@@ -1932,25 +1962,49 @@ public final class B3 {
     }
 
     public static b3MeshData b3CreateGridMesh(int xCount, int zCount, float cellWidth,
-                                              int materialCount, boolean identifyEdges) {
+            int materialCount, boolean identifyEdges) {
         return B3MeshPort.createGridMesh(xCount, zCount, cellWidth, materialCount, identifyEdges);
     }
-    public static b3MeshNode[] b3GetMeshNodes(b3MeshData mesh){return mesh.nodes;}
-    public static b3Vec3[] b3GetMeshVertices(b3MeshData mesh){return mesh.vertices;}
-    public static b3MeshTriangle[] b3GetMeshTriangles(b3MeshData mesh){return mesh.triangles;}
-    public static byte[] b3GetMeshMaterialIndices(b3MeshData mesh){return mesh.materialIndices;}
-    public static byte[] b3GetMeshFlags(b3MeshData mesh){return mesh.flags;}
-    public static char[] b3GetHeightFieldCompressedHeights(b3HeightFieldData heightField){return heightField.compressedHeights;}
-    public static byte[] b3GetHeightFieldMaterialIndices(b3HeightFieldData heightField){return heightField.materialIndices;}
-    public static byte[] b3GetHeightFieldFlags(b3HeightFieldData heightField){return heightField.flags;}
+
+    public static b3MeshNode[] b3GetMeshNodes(b3MeshData mesh) {
+        return mesh.nodes;
+    }
+
+    public static b3Vec3[] b3GetMeshVertices(b3MeshData mesh) {
+        return mesh.vertices;
+    }
+
+    public static b3MeshTriangle[] b3GetMeshTriangles(b3MeshData mesh) {
+        return mesh.triangles;
+    }
+
+    public static byte[] b3GetMeshMaterialIndices(b3MeshData mesh) {
+        return mesh.materialIndices;
+    }
+
+    public static byte[] b3GetMeshFlags(b3MeshData mesh) {
+        return mesh.flags;
+    }
+
+    public static char[] b3GetHeightFieldCompressedHeights(b3HeightFieldData heightField) {
+        return heightField.compressedHeights;
+    }
+
+    public static byte[] b3GetHeightFieldMaterialIndices(b3HeightFieldData heightField) {
+        return heightField.materialIndices;
+    }
+
+    public static byte[] b3GetHeightFieldFlags(b3HeightFieldData heightField) {
+        return heightField.flags;
+    }
 
     public static b3MeshData b3CreateWaveMesh(int xCount, int zCount, float cellWidth, float amplitude,
-                                              float rowFrequency, float columnFrequency) {
+            float rowFrequency, float columnFrequency) {
         return B3MeshPort.createWaveMesh(xCount, zCount, cellWidth, amplitude, rowFrequency, columnFrequency);
     }
 
     public static b3MeshData b3CreateTorusMesh(int radialResolution, int tubularResolution,
-                                               float radius, float thickness) {
+            float radius, float thickness) {
         return B3MeshPort.createTorusMesh(radialResolution, tubularResolution, radius, thickness);
     }
 
@@ -1962,7 +2016,8 @@ public final class B3 {
         return B3MeshPort.createBoxMesh(center, extent, true, true);
     }
 
-    public static b3MeshData b3CreatePlatformMesh(b3Vec3 center, float height, float topWidth, float bottomWidth) {
+    public static b3MeshData b3CreatePlatformMesh(b3Vec3 center, float height, float topWidth,
+            float bottomWidth) {
         return B3MeshPort.createPlatformMesh(center, height, topWidth, bottomWidth);
     }
 
@@ -1978,7 +2033,8 @@ public final class B3 {
         return B3MeshPort.shapeCastMesh(mesh, input);
     }
 
-    public static int b3CollideMoverAndMesh(b3PlaneResult[] planes, int capacity, b3Mesh shape, b3Capsule mover) {
+    public static int b3CollideMoverAndMesh(b3PlaneResult[] planes, int capacity, b3Mesh shape,
+            b3Capsule mover) {
         return B3MeshPort.collideMoverAndMesh(planes, capacity, shape, mover);
     }
 
@@ -1990,13 +2046,15 @@ public final class B3 {
         return B3HeightFieldPort.createHeightField(def);
     }
 
-    public static b3HeightFieldData b3CreateGrid(int rowCount, int columnCount, b3Vec3 scale, boolean makeHoles) {
+    public static b3HeightFieldData b3CreateGrid(int rowCount, int columnCount, b3Vec3 scale,
+            boolean makeHoles) {
         return B3HeightFieldPort.createGrid(rowCount, columnCount, scale, makeHoles);
     }
 
     public static b3HeightFieldData b3CreateWave(int rowCount, int columnCount, b3Vec3 scale,
-                                                 float rowFrequency, float columnFrequency, boolean makeHoles) {
-        return B3HeightFieldPort.createWave(rowCount, columnCount, scale, rowFrequency, columnFrequency, makeHoles);
+            float rowFrequency, float columnFrequency, boolean makeHoles) {
+        return B3HeightFieldPort.createWave(rowCount, columnCount, scale, rowFrequency, columnFrequency,
+                makeHoles);
     }
 
     public static void b3DestroyHeightField(b3HeightFieldData heightField) {
@@ -2016,17 +2074,17 @@ public final class B3 {
     }
 
     public static boolean b3OverlapHeightField(b3HeightFieldData shape, b3Transform shapeTransform,
-                                               b3ShapeProxy proxy) {
+            b3ShapeProxy proxy) {
         return B3HeightFieldPort.overlapHeightField(shape, shapeTransform, proxy);
     }
 
     public static void b3QueryHeightField(b3HeightFieldData heightField, b3AABB bounds,
-                                          b3MeshQueryFcn fcn, Object context) {
+            b3MeshQueryFcn fcn, Object context) {
         B3HeightFieldPort.queryHeightField(heightField, bounds, fcn, context);
     }
 
     public static int b3CollideMoverAndHeightField(b3PlaneResult[] planes, int capacity,
-                                                   b3HeightFieldData shape, b3Capsule mover) {
+            b3HeightFieldData shape, b3Capsule mover) {
         return B3HeightFieldPort.collideMoverAndHeightField(planes, capacity, shape, mover);
     }
 
@@ -2055,7 +2113,7 @@ public final class B3 {
     }
 
     public static int b3DynamicTree_CreateProxy(b3DynamicTree tree, b3AABB aabb,
-                                                long categoryBits, long userData) {
+            long categoryBits, long userData) {
         return B3DynamicTreePort.createProxy(tree, aabb, categoryBits, userData);
     }
 
@@ -2080,12 +2138,16 @@ public final class B3 {
     }
 
     public static long b3DynamicTree_GetUserData(b3DynamicTree tree, int proxyId) {
-        if (tree.version == B3PairedTree.VERSION) return B3DynamicTreePort.currentProxy(tree, proxyId).userData;
+        if (tree.version == B3PairedTree.VERSION) {
+            return B3DynamicTreePort.currentProxy(tree, proxyId).userData;
+        }
         return tree.nodes[proxyId].userData;
     }
 
     public static b3AABB b3DynamicTree_GetAABB(b3DynamicTree tree, int proxyId) {
-        if (tree.version == B3PairedTree.VERSION) return tree.nodes[B3DynamicTreePort.currentProxy(tree, proxyId).node].aabb.copy();
+        if (tree.version == B3PairedTree.VERSION) {
+            return tree.nodes[B3DynamicTreePort.currentProxy(tree, proxyId).node].aabb.copy();
+        }
         return new b3AABB(tree.nodes[proxyId].aabb);
     }
 
@@ -2122,28 +2184,28 @@ public final class B3 {
     }
 
     public static b3TreeStats b3DynamicTree_Query(b3DynamicTree tree, b3AABB aabb, long maskBits,
-                                                  boolean requireAllBits, b3TreeQueryCallbackFcn callback,
-                                                  Object context) {
+            boolean requireAllBits, b3TreeQueryCallbackFcn callback,
+            Object context) {
         return B3DynamicTreePort.query(tree, aabb, maskBits, requireAllBits, callback, context);
     }
 
     public static b3TreeStats b3DynamicTree_QueryClosest(b3DynamicTree tree, b3Vec3 point, long maskBits,
-                                                         boolean requireAllBits,
-                                                         b3TreeQueryClosestCallbackFcn callback,
-                                                         Object context, float[] minDistanceSqr) {
+            boolean requireAllBits,
+            b3TreeQueryClosestCallbackFcn callback,
+            Object context, float[] minDistanceSqr) {
         return B3DynamicTreePort.queryClosest(tree, point, maskBits, requireAllBits,
-            callback, context, minDistanceSqr);
+                callback, context, minDistanceSqr);
     }
 
     public static b3TreeStats b3DynamicTree_RayCast(b3DynamicTree tree, b3RayCastInput input,
-                                                    long maskBits, boolean requireAllBits,
-                                                    b3TreeRayCastCallbackFcn callback, Object context) {
+            long maskBits, boolean requireAllBits,
+            b3TreeRayCastCallbackFcn callback, Object context) {
         return B3DynamicTreePort.rayCast(tree, input, maskBits, requireAllBits, callback, context);
     }
 
     public static b3TreeStats b3DynamicTree_BoxCast(b3DynamicTree tree, b3BoxCastInput input,
-                                                    long maskBits, boolean requireAllBits,
-                                                    b3TreeBoxCastCallbackFcn callback, Object context) {
+            long maskBits, boolean requireAllBits,
+            b3TreeBoxCastCallbackFcn callback, Object context) {
         return B3DynamicTreePort.boxCast(tree, input, maskBits, requireAllBits, callback, context);
     }
 
@@ -2170,25 +2232,33 @@ public final class B3 {
     }
 
     public static int b3GetGraphColor(int index) {
-        int[] colors = {b3_colorRed,b3_colorOrange,b3_colorYellow,b3_colorLimeGreen,b3_colorSpringGreen,
-            b3_colorAqua,b3_colorDodgerBlue,b3_colorBlueViolet,b3_colorMagenta,b3_colorDeepPink,
-            b3_colorCrimson,b3_colorCoral,b3_colorGold,b3_colorGreenYellow,b3_colorMediumSeaGreen,
-            b3_colorTurquoise,b3_colorDeepSkyBlue,b3_colorCornflowerBlue,b3_colorMediumSlateBlue,
-            b3_colorMediumOrchid,b3_colorHotPink,b3_colorTomato,b3_colorKhaki,b3_colorSilver};
+        int[] colors = { b3_colorRed, b3_colorOrange, b3_colorYellow, b3_colorLimeGreen, b3_colorSpringGreen,
+                b3_colorAqua, b3_colorDodgerBlue, b3_colorBlueViolet, b3_colorMagenta, b3_colorDeepPink,
+                b3_colorCrimson, b3_colorCoral, b3_colorGold, b3_colorGreenYellow, b3_colorMediumSeaGreen,
+                b3_colorTurquoise, b3_colorDeepSkyBlue, b3_colorCornflowerBlue, b3_colorMediumSlateBlue,
+                b3_colorMediumOrchid, b3_colorHotPink, b3_colorTomato, b3_colorKhaki, b3_colorSilver };
         return colors[b3ClampInt(index, 0, colors.length - 1)];
     }
 
     public static b3DebugDraw b3DefaultDebugDraw() {
         b3DebugDraw draw = new b3DebugDraw();
-        draw.DrawShapeFcn = (shape, transform, color, context) -> true;
-        draw.DrawSegmentFcn = (p1, p2, color, context) -> { };
-        draw.DrawTransformFcn = (transform, context) -> { };
-        draw.DrawPointFcn = (point, size, color, context) -> { };
-        draw.DrawSphereFcn = (center, radius, color, alpha, context) -> { };
-        draw.DrawCapsuleFcn = (p1, p2, radius, color, alpha, context) -> { };
-        draw.DrawBoundsFcn = (bounds, color, context) -> { };
-        draw.DrawBoxFcn = (extents, transform, color, context) -> { };
-        draw.DrawStringFcn = (point, text, color, context) -> { };
+        draw.DrawShapeFcn = (Object shape, b3WorldTransform transform, int color, Object context) -> true;
+        draw.DrawSegmentFcn = (b3Pos p1, b3Pos p2, int color, Object context) -> {
+        };
+        draw.DrawTransformFcn = (b3WorldTransform transform, Object context) -> {
+        };
+        draw.DrawPointFcn = (b3Pos point, float size, int color, Object context) -> {
+        };
+        draw.DrawSphereFcn = (b3Pos center, float radius, int color, float alpha, Object context) -> {
+        };
+        draw.DrawCapsuleFcn = (b3Pos p1, b3Pos p2, float radius, int color, float alpha, Object context) -> {
+        };
+        draw.DrawBoundsFcn = (b3AABB bounds, int color, Object context) -> {
+        };
+        draw.DrawBoxFcn = (b3Vec3 extents, b3WorldTransform transform, int color, Object context) -> {
+        };
+        draw.DrawStringFcn = (b3Pos point, String text, int color, Object context) -> {
+        };
         float h = 100.0f * b3GetLengthUnitsPerMeter();
         draw.drawingBounds = new b3AABB(new b3Vec3(-h, -h, -h), new b3Vec3(h, h, h));
         draw.jointScale = 1.0f;
@@ -2252,13 +2322,49 @@ public final class B3 {
     }
 
     public static b3ParallelJointDef b3DefaultParallelJointDef() {
-        b3ParallelJointDef def=new b3ParallelJointDef();def.base=b3DefaultJointDef();def.hertz=1.0f;def.dampingRatio=1.0f;def.maxTorque=Float.MAX_VALUE;return def;
+        b3ParallelJointDef def = new b3ParallelJointDef();
+        def.base = b3DefaultJointDef();
+        def.hertz = 1.0f;
+        def.dampingRatio = 1.0f;
+        def.maxTorque = Float.MAX_VALUE;
+        return def;
     }
-    public static b3WeldJointDef b3DefaultWeldJointDef(){b3WeldJointDef def=new b3WeldJointDef();def.base=b3DefaultJointDef();return def;}
-    public static b3SphericalJointDef b3DefaultSphericalJointDef(){b3SphericalJointDef def=new b3SphericalJointDef();def.base=b3DefaultJointDef();def.targetRotation=b3Quat_identity.copy();return def;}
-    public static b3RevoluteJointDef b3DefaultRevoluteJointDef(){b3RevoluteJointDef def=new b3RevoluteJointDef();def.base=b3DefaultJointDef();return def;}
-    public static b3PrismaticJointDef b3DefaultPrismaticJointDef(){b3PrismaticJointDef def=new b3PrismaticJointDef();def.base=b3DefaultJointDef();return def;}
-    public static b3WheelJointDef b3DefaultWheelJointDef(){b3WheelJointDef def=new b3WheelJointDef();def.base=b3DefaultJointDef();def.enableSuspensionSpring=true;def.suspensionHertz=1.0f;def.suspensionDampingRatio=0.7f;def.steeringHertz=1.0f;def.steeringDampingRatio=0.7f;return def;}
+
+    public static b3WeldJointDef b3DefaultWeldJointDef() {
+        b3WeldJointDef def = new b3WeldJointDef();
+        def.base = b3DefaultJointDef();
+        return def;
+    }
+
+    public static b3SphericalJointDef b3DefaultSphericalJointDef() {
+        b3SphericalJointDef def = new b3SphericalJointDef();
+        def.base = b3DefaultJointDef();
+        def.targetRotation = b3Quat_identity.copy();
+        return def;
+    }
+
+    public static b3RevoluteJointDef b3DefaultRevoluteJointDef() {
+        b3RevoluteJointDef def = new b3RevoluteJointDef();
+        def.base = b3DefaultJointDef();
+        return def;
+    }
+
+    public static b3PrismaticJointDef b3DefaultPrismaticJointDef() {
+        b3PrismaticJointDef def = new b3PrismaticJointDef();
+        def.base = b3DefaultJointDef();
+        return def;
+    }
+
+    public static b3WheelJointDef b3DefaultWheelJointDef() {
+        b3WheelJointDef def = new b3WheelJointDef();
+        def.base = b3DefaultJointDef();
+        def.enableSuspensionSpring = true;
+        def.suspensionHertz = 1.0f;
+        def.suspensionDampingRatio = 0.7f;
+        def.steeringHertz = 1.0f;
+        def.steeringDampingRatio = 0.7f;
+        return def;
+    }
 
     public static b3ExplosionDef b3DefaultExplosionDef() {
         b3ExplosionDef def = new b3ExplosionDef();
@@ -2428,7 +2534,7 @@ public final class B3 {
     }
 
     public static void b3World_SetContactTuning(b3WorldId worldId, float hertz,
-                                                float dampingRatio, float contactSpeed) {
+            float dampingRatio, float contactSpeed) {
         B3WorldPort.setContactTuning(worldId, hertz, dampingRatio, contactSpeed);
     }
 
@@ -2484,11 +2590,13 @@ public final class B3 {
         B3WorldPort.setRestitutionCallback(worldId, callback);
     }
 
-    public static void b3World_SetCustomFilterCallback(b3WorldId worldId, b3CustomFilterFcn callback, Object context) {
+    public static void b3World_SetCustomFilterCallback(b3WorldId worldId, b3CustomFilterFcn callback,
+            Object context) {
         B3WorldPort.setCustomFilterCallback(worldId, callback, context);
     }
 
-    public static void b3World_SetPreSolveCallback(b3WorldId worldId, b3PreSolveFcn callback, Object context) {
+    public static void b3World_SetPreSolveCallback(b3WorldId worldId, b3PreSolveFcn callback,
+            Object context) {
         B3WorldPort.setPreSolveCallback(worldId, callback, context);
     }
 
@@ -2561,7 +2669,7 @@ public final class B3 {
     }
 
     public static void b3Body_SetTargetTransform(b3BodyId bodyId, b3WorldTransform target,
-                                                  float timeStep, boolean wake) {
+            float timeStep, boolean wake) {
         B3WorldPort.setBodyTargetTransform(bodyId, target, timeStep, wake);
     }
 
@@ -2604,14 +2712,38 @@ public final class B3 {
     public static void b3Body_SetAngularVelocity(b3BodyId bodyId, b3Vec3 velocity) {
         B3WorldPort.setBodyAngularVelocity(bodyId, velocity);
     }
-    public static b3Vec3 b3Body_GetLocalPointVelocity(b3BodyId id,b3Vec3 point){return B3WorldPort.getBodyLocalPointVelocity(id,point);}
-    public static b3Vec3 b3Body_GetWorldPointVelocity(b3BodyId id,b3Pos point){return B3WorldPort.getBodyWorldPointVelocity(id,point);}
-    public static void b3Body_ApplyForce(b3BodyId id,b3Vec3 force,b3Pos point,boolean wake){B3WorldPort.applyBodyForce(id,force,point,wake);}
-    public static void b3Body_ApplyForceToCenter(b3BodyId id,b3Vec3 force,boolean wake){B3WorldPort.applyBodyForceToCenter(id,force,wake);}
-    public static void b3Body_ApplyTorque(b3BodyId id,b3Vec3 torque,boolean wake){B3WorldPort.applyBodyTorque(id,torque,wake);}
-    public static void b3Body_ApplyLinearImpulse(b3BodyId id,b3Vec3 impulse,b3Pos point,boolean wake){B3WorldPort.applyBodyLinearImpulse(id,impulse,point,wake);}
-    public static void b3Body_ApplyLinearImpulseToCenter(b3BodyId id,b3Vec3 impulse,boolean wake){B3WorldPort.applyBodyLinearImpulseToCenter(id,impulse,wake);}
-    public static void b3Body_ApplyAngularImpulse(b3BodyId id,b3Vec3 impulse,boolean wake){B3WorldPort.applyBodyAngularImpulse(id,impulse,wake);}
+
+    public static b3Vec3 b3Body_GetLocalPointVelocity(b3BodyId id, b3Vec3 point) {
+        return B3WorldPort.getBodyLocalPointVelocity(id, point);
+    }
+
+    public static b3Vec3 b3Body_GetWorldPointVelocity(b3BodyId id, b3Pos point) {
+        return B3WorldPort.getBodyWorldPointVelocity(id, point);
+    }
+
+    public static void b3Body_ApplyForce(b3BodyId id, b3Vec3 force, b3Pos point, boolean wake) {
+        B3WorldPort.applyBodyForce(id, force, point, wake);
+    }
+
+    public static void b3Body_ApplyForceToCenter(b3BodyId id, b3Vec3 force, boolean wake) {
+        B3WorldPort.applyBodyForceToCenter(id, force, wake);
+    }
+
+    public static void b3Body_ApplyTorque(b3BodyId id, b3Vec3 torque, boolean wake) {
+        B3WorldPort.applyBodyTorque(id, torque, wake);
+    }
+
+    public static void b3Body_ApplyLinearImpulse(b3BodyId id, b3Vec3 impulse, b3Pos point, boolean wake) {
+        B3WorldPort.applyBodyLinearImpulse(id, impulse, point, wake);
+    }
+
+    public static void b3Body_ApplyLinearImpulseToCenter(b3BodyId id, b3Vec3 impulse, boolean wake) {
+        B3WorldPort.applyBodyLinearImpulseToCenter(id, impulse, wake);
+    }
+
+    public static void b3Body_ApplyAngularImpulse(b3BodyId id, b3Vec3 impulse, boolean wake) {
+        B3WorldPort.applyBodyAngularImpulse(id, impulse, wake);
+    }
 
     public static float b3Body_GetMass(b3BodyId bodyId) {
         return B3WorldPort.getBodyMass(bodyId);
@@ -2661,9 +2793,17 @@ public final class B3 {
         return B3WorldPort.getBodySafetyFactor(bodyId);
     }
 
-    public static float b3Body_GetMinExtent(b3BodyId bodyId) { return B3WorldPort.getBodyMinExtent(bodyId); }
-    public static b3Vec3 b3Body_GetMaxExtent(b3BodyId bodyId) { return B3WorldPort.getBodyMaxExtent(bodyId); }
-    public static b3Vec3 b3Body_GetMaxExtentOrigin(b3BodyId bodyId) { return B3WorldPort.getBodyMaxExtentOrigin(bodyId); }
+    public static float b3Body_GetMinExtent(b3BodyId bodyId) {
+        return B3WorldPort.getBodyMinExtent(bodyId);
+    }
+
+    public static b3Vec3 b3Body_GetMaxExtent(b3BodyId bodyId) {
+        return B3WorldPort.getBodyMaxExtent(bodyId);
+    }
+
+    public static b3Vec3 b3Body_GetMaxExtentOrigin(b3BodyId bodyId) {
+        return B3WorldPort.getBodyMaxExtentOrigin(bodyId);
+    }
 
     public static void b3Body_SetMassData(b3BodyId bodyId, b3MassData massData) {
         B3WorldPort.setBodyMassData(bodyId, massData);
@@ -2773,21 +2913,56 @@ public final class B3 {
         return B3WorldPort.getBodyShapeCount(bodyId);
     }
 
-    public static int b3Body_GetShapes(b3BodyId bodyId,b3ShapeId[] shapeArray,int capacity){return B3WorldPort.getBodyShapes(bodyId,shapeArray,capacity);}
+    public static int b3Body_GetShapes(b3BodyId bodyId, b3ShapeId[] shapeArray, int capacity) {
+        return B3WorldPort.getBodyShapes(bodyId, shapeArray, capacity);
+    }
 
     public static int b3Body_GetJointCount(b3BodyId bodyId) {
         return B3WorldPort.getBodyJointCount(bodyId);
     }
-    public static int b3Body_GetJoints(b3BodyId bodyId,b3JointId[] jointArray,int capacity){return B3WorldPort.getBodyJoints(bodyId,jointArray,capacity);}
-    public static int b3Body_GetContactCapacity(b3BodyId bodyId){return B3WorldPort.getBodyContactCapacity(bodyId);}
-    public static int b3Body_GetContactData(b3BodyId bodyId,b3ContactData[]data,int capacity){return B3WorldPort.getBodyContactData(bodyId,data,capacity);}
 
-    public static b3AABB b3Body_ComputeAABB(b3BodyId bodyId) { return B3WorldPort.computeBodyAabb(bodyId); }
-    public static float b3Body_GetClosestPoint(b3BodyId bodyId,b3Vec3 result,b3Vec3 target){return B3WorldPort.getBodyClosestPoint(bodyId,result,target);}
-    public static b3BodyCastResult b3Body_CastRay(b3BodyId bodyId,b3Pos origin,b3Vec3 translation,b3QueryFilter filter,float maxFraction,b3WorldTransform bodyTransform){return B3WorldPort.castBodyRay(bodyId,origin,translation,filter,maxFraction,bodyTransform);}
-    public static b3BodyCastResult b3Body_CastShape(b3BodyId bodyId,b3Pos origin,b3ShapeProxy proxy,b3Vec3 translation,b3QueryFilter filter,float maxFraction,boolean canEncroach,b3WorldTransform bodyTransform){return B3WorldPort.castBodyShape(bodyId,origin,proxy,translation,filter,maxFraction,canEncroach,bodyTransform);}
-    public static boolean b3Body_OverlapShape(b3BodyId bodyId,b3Pos origin,b3ShapeProxy proxy,b3QueryFilter filter,b3WorldTransform bodyTransform){return B3WorldPort.overlapBodyShape(bodyId,origin,proxy,filter,bodyTransform);}
-    public static int b3Body_CollideMover(b3BodyId bodyId,b3BodyPlaneResult[] bodyPlanes,int planeCapacity,b3Pos origin,b3Capsule mover,b3QueryFilter filter,b3WorldTransform bodyTransform){return B3WorldPort.collideBodyMover(bodyId,bodyPlanes,planeCapacity,origin,mover,filter,bodyTransform);}
+    public static int b3Body_GetJoints(b3BodyId bodyId, b3JointId[] jointArray, int capacity) {
+        return B3WorldPort.getBodyJoints(bodyId, jointArray, capacity);
+    }
+
+    public static int b3Body_GetContactCapacity(b3BodyId bodyId) {
+        return B3WorldPort.getBodyContactCapacity(bodyId);
+    }
+
+    public static int b3Body_GetContactData(b3BodyId bodyId, b3ContactData[] data, int capacity) {
+        return B3WorldPort.getBodyContactData(bodyId, data, capacity);
+    }
+
+    public static b3AABB b3Body_ComputeAABB(b3BodyId bodyId) {
+        return B3WorldPort.computeBodyAabb(bodyId);
+    }
+
+    public static float b3Body_GetClosestPoint(b3BodyId bodyId, b3Vec3 result, b3Vec3 target) {
+        return B3WorldPort.getBodyClosestPoint(bodyId, result, target);
+    }
+
+    public static b3BodyCastResult b3Body_CastRay(b3BodyId bodyId, b3Pos origin, b3Vec3 translation,
+            b3QueryFilter filter, float maxFraction, b3WorldTransform bodyTransform) {
+        return B3WorldPort.castBodyRay(bodyId, origin, translation, filter, maxFraction, bodyTransform);
+    }
+
+    public static b3BodyCastResult b3Body_CastShape(b3BodyId bodyId, b3Pos origin, b3ShapeProxy proxy,
+            b3Vec3 translation, b3QueryFilter filter, float maxFraction, boolean canEncroach,
+            b3WorldTransform bodyTransform) {
+        return B3WorldPort.castBodyShape(bodyId, origin, proxy, translation, filter, maxFraction, canEncroach,
+                bodyTransform);
+    }
+
+    public static boolean b3Body_OverlapShape(b3BodyId bodyId, b3Pos origin, b3ShapeProxy proxy,
+            b3QueryFilter filter, b3WorldTransform bodyTransform) {
+        return B3WorldPort.overlapBodyShape(bodyId, origin, proxy, filter, bodyTransform);
+    }
+
+    public static int b3Body_CollideMover(b3BodyId bodyId, b3BodyPlaneResult[] bodyPlanes, int planeCapacity,
+            b3Pos origin, b3Capsule mover, b3QueryFilter filter, b3WorldTransform bodyTransform) {
+        return B3WorldPort.collideBodyMover(bodyId, bodyPlanes, planeCapacity, origin, mover, filter,
+                bodyTransform);
+    }
 
     /**
      * Sweep a mover against the body's convex shapes between two supplied poses.
@@ -2795,196 +2970,1109 @@ public final class B3 {
      * the returned point is in world space.
      */
     public static b3BodyTOIResult b3Body_TimeOfImpactMover(b3BodyId bodyId, b3Pos origin,
-        b3Capsule mover, b3Vec3 moverTranslation, b3QueryFilter filter,
-        b3WorldTransform bodyTransform1, b3WorldTransform bodyTransform2) {
+            b3Capsule mover, b3Vec3 moverTranslation, b3QueryFilter filter,
+            b3WorldTransform bodyTransform1, b3WorldTransform bodyTransform2) {
         return B3WorldPort.timeOfImpactBodyMover(bodyId, origin, mover, moverTranslation,
-            filter, bodyTransform1, bodyTransform2);
+                filter, bodyTransform1, bodyTransform2);
     }
-    public static b3JointId b3CreateDistanceJoint(b3WorldId worldId,b3DistanceJointDef def){return B3WorldPort.createDistanceJoint(worldId,def);}
-    public static b3JointId b3CreateFilterJoint(b3WorldId worldId,b3FilterJointDef def){return B3WorldPort.createFilterJoint(worldId,def);}
-    public static b3JointId b3CreateMotorJoint(b3WorldId worldId,b3MotorJointDef def){return B3WorldPort.createMotorJoint(worldId,def);}
-    public static b3JointId b3CreateParallelJoint(b3WorldId worldId,b3ParallelJointDef def){return B3WorldPort.createParallelJoint(worldId,def);}
-    public static b3JointId b3CreateWeldJoint(b3WorldId worldId,b3WeldJointDef def){return B3WorldPort.createWeldJoint(worldId,def);}
-    public static b3JointId b3CreateSphericalJoint(b3WorldId worldId,b3SphericalJointDef def){return B3WorldPort.createSphericalJoint(worldId,def);}
-    public static b3JointId b3CreateRevoluteJoint(b3WorldId worldId,b3RevoluteJointDef def){return B3WorldPort.createRevoluteJoint(worldId,def);}
-    public static b3JointId b3CreatePrismaticJoint(b3WorldId worldId,b3PrismaticJointDef def){return B3WorldPort.createPrismaticJoint(worldId,def);}
-    public static b3JointId b3CreateWheelJoint(b3WorldId worldId,b3WheelJointDef def){return B3WorldPort.createWheelJoint(worldId,def);}
-    public static void b3DestroyJoint(b3JointId jointId,boolean wakeAttached){B3WorldPort.destroyJoint(jointId,wakeAttached);}
+
+    public static b3JointId b3CreateDistanceJoint(b3WorldId worldId, b3DistanceJointDef def) {
+        return B3WorldPort.createDistanceJoint(worldId, def);
+    }
+
+    public static b3JointId b3CreateFilterJoint(b3WorldId worldId, b3FilterJointDef def) {
+        return B3WorldPort.createFilterJoint(worldId, def);
+    }
+
+    public static b3JointId b3CreateMotorJoint(b3WorldId worldId, b3MotorJointDef def) {
+        return B3WorldPort.createMotorJoint(worldId, def);
+    }
+
+    public static b3JointId b3CreateParallelJoint(b3WorldId worldId, b3ParallelJointDef def) {
+        return B3WorldPort.createParallelJoint(worldId, def);
+    }
+
+    public static b3JointId b3CreateWeldJoint(b3WorldId worldId, b3WeldJointDef def) {
+        return B3WorldPort.createWeldJoint(worldId, def);
+    }
+
+    public static b3JointId b3CreateSphericalJoint(b3WorldId worldId, b3SphericalJointDef def) {
+        return B3WorldPort.createSphericalJoint(worldId, def);
+    }
+
+    public static b3JointId b3CreateRevoluteJoint(b3WorldId worldId, b3RevoluteJointDef def) {
+        return B3WorldPort.createRevoluteJoint(worldId, def);
+    }
+
+    public static b3JointId b3CreatePrismaticJoint(b3WorldId worldId, b3PrismaticJointDef def) {
+        return B3WorldPort.createPrismaticJoint(worldId, def);
+    }
+
+    public static b3JointId b3CreateWheelJoint(b3WorldId worldId, b3WheelJointDef def) {
+        return B3WorldPort.createWheelJoint(worldId, def);
+    }
+
+    public static void b3DestroyJoint(b3JointId jointId, boolean wakeAttached) {
+        B3WorldPort.destroyJoint(jointId, wakeAttached);
+    }
+
     public static boolean b3Joint_IsAwake(b3JointId jointId) {
         return B3WorldPort.isJointAwake(jointId);
     }
 
-    public static boolean b3Joint_IsValid(b3JointId jointId){return B3WorldPort.isJointValid(jointId);}
-    public static int b3Joint_GetType(b3JointId jointId){return B3WorldPort.getJointType(jointId);}
-    public static b3BodyId b3Joint_GetBodyA(b3JointId jointId){return B3WorldPort.getJointBodyA(jointId);}
-    public static b3BodyId b3Joint_GetBodyB(b3JointId jointId){return B3WorldPort.getJointBodyB(jointId);}
-    public static b3WorldId b3Joint_GetWorld(b3JointId jointId){return B3WorldPort.getJointWorld(jointId);}
-    public static void b3Joint_SetLocalFrameA(b3JointId jointId,b3Transform frame){B3WorldPort.setJointLocalFrameA(jointId,frame);}
-    public static b3Transform b3Joint_GetLocalFrameA(b3JointId jointId){return B3WorldPort.getJointLocalFrameA(jointId);}
-    public static void b3Joint_SetLocalFrameB(b3JointId jointId,b3Transform frame){B3WorldPort.setJointLocalFrameB(jointId,frame);}
-    public static b3Transform b3Joint_GetLocalFrameB(b3JointId jointId){return B3WorldPort.getJointLocalFrameB(jointId);}
-    public static void b3Joint_SetCollideConnected(b3JointId jointId,boolean collide){B3WorldPort.setJointCollideConnected(jointId,collide);}
-    public static boolean b3Joint_GetCollideConnected(b3JointId jointId){return B3WorldPort.getJointCollideConnected(jointId);}
-    public static void b3Joint_SetUserData(b3JointId jointId,Object userData){B3WorldPort.setJointUserData(jointId,userData);}
-    public static Object b3Joint_GetUserData(b3JointId jointId){return B3WorldPort.getJointUserData(jointId);}
-    public static void b3Joint_WakeBodies(b3JointId jointId){B3WorldPort.wakeJointBodies(jointId);}
-    public static b3Vec3 b3Joint_GetConstraintForce(b3JointId jointId){return B3WorldPort.getJointConstraintForce(jointId);}
-    public static b3Vec3 b3Joint_GetConstraintTorque(b3JointId jointId){return B3WorldPort.getJointConstraintTorque(jointId);}
-    public static float b3Joint_GetLinearSeparation(b3JointId jointId){return B3WorldPort.getJointLinearSeparation(jointId);}
-    public static float b3Joint_GetAngularSeparation(b3JointId jointId){return B3WorldPort.getJointAngularSeparation(jointId);}
-    public static void b3Joint_SetConstraintTuning(b3JointId jointId,float hertz,float dampingRatio){B3WorldPort.setJointConstraintTuning(jointId,hertz,dampingRatio);}
-    public static void b3Joint_GetConstraintTuning(b3JointId jointId,float[] hertz,float[] dampingRatio){B3WorldPort.getJointConstraintTuning(jointId,hertz,dampingRatio);}
-    public static void b3Joint_SetForceThreshold(b3JointId jointId,float threshold){B3WorldPort.setJointForceThreshold(jointId,threshold);}
-    public static float b3Joint_GetForceThreshold(b3JointId jointId){return B3WorldPort.getJointForceThreshold(jointId);}
-    public static void b3Joint_SetTorqueThreshold(b3JointId jointId,float threshold){B3WorldPort.setJointTorqueThreshold(jointId,threshold);}
-    public static float b3Joint_GetTorqueThreshold(b3JointId jointId){return B3WorldPort.getJointTorqueThreshold(jointId);}
-    public static void b3DistanceJoint_SetLength(b3JointId jointId,float length){B3WorldPort.setDistanceJointLength(jointId,length);}
-    public static float b3DistanceJoint_GetLength(b3JointId jointId){return B3WorldPort.getDistanceJointLength(jointId);}
-    public static void b3DistanceJoint_EnableSpring(b3JointId jointId,boolean enable){B3WorldPort.enableDistanceJointSpring(jointId,enable);}
-    public static boolean b3DistanceJoint_IsSpringEnabled(b3JointId jointId){return B3WorldPort.isDistanceJointSpringEnabled(jointId);}
-    public static void b3DistanceJoint_SetSpringForceRange(b3JointId jointId,float lower,float upper){B3WorldPort.setDistanceJointSpringForceRange(jointId,lower,upper);}
-    public static void b3DistanceJoint_GetSpringForceRange(b3JointId jointId,float[] lower,float[] upper){B3WorldPort.getDistanceJointSpringForceRange(jointId,lower,upper);}
-    public static void b3DistanceJoint_SetSpringHertz(b3JointId jointId,float hertz){B3WorldPort.setDistanceJointSpringHertz(jointId,hertz);}
-    public static float b3DistanceJoint_GetSpringHertz(b3JointId jointId){return B3WorldPort.getDistanceJointSpringHertz(jointId);}
-    public static void b3DistanceJoint_SetSpringDampingRatio(b3JointId jointId,float ratio){B3WorldPort.setDistanceJointSpringDampingRatio(jointId,ratio);}
-    public static float b3DistanceJoint_GetSpringDampingRatio(b3JointId jointId){return B3WorldPort.getDistanceJointSpringDampingRatio(jointId);}
-    public static void b3DistanceJoint_EnableLimit(b3JointId jointId,boolean enable){B3WorldPort.enableDistanceJointLimit(jointId,enable);}
-    public static boolean b3DistanceJoint_IsLimitEnabled(b3JointId jointId){return B3WorldPort.isDistanceJointLimitEnabled(jointId);}
-    public static void b3DistanceJoint_SetLengthRange(b3JointId jointId,float min,float max){B3WorldPort.setDistanceJointLengthRange(jointId,min,max);}
-    public static float b3DistanceJoint_GetMinLength(b3JointId jointId){return B3WorldPort.getDistanceJointMinLength(jointId);}
-    public static float b3DistanceJoint_GetMaxLength(b3JointId jointId){return B3WorldPort.getDistanceJointMaxLength(jointId);}
-    public static float b3DistanceJoint_GetCurrentLength(b3JointId jointId){return B3WorldPort.getDistanceJointCurrentLength(jointId);}
-    public static void b3DistanceJoint_EnableMotor(b3JointId jointId,boolean enable){B3WorldPort.enableDistanceJointMotor(jointId,enable);}
-    public static boolean b3DistanceJoint_IsMotorEnabled(b3JointId jointId){return B3WorldPort.isDistanceJointMotorEnabled(jointId);}
-    public static void b3DistanceJoint_SetMotorSpeed(b3JointId jointId,float speed){B3WorldPort.setDistanceJointMotorSpeed(jointId,speed);}
-    public static float b3DistanceJoint_GetMotorSpeed(b3JointId jointId){return B3WorldPort.getDistanceJointMotorSpeed(jointId);}
-    public static void b3DistanceJoint_SetMaxMotorForce(b3JointId jointId,float force){B3WorldPort.setDistanceJointMaxMotorForce(jointId,force);}
-    public static float b3DistanceJoint_GetMaxMotorForce(b3JointId jointId){return B3WorldPort.getDistanceJointMaxMotorForce(jointId);}
-    public static float b3DistanceJoint_GetMotorForce(b3JointId jointId){return B3WorldPort.getDistanceJointMotorForce(jointId);}
-    public static void b3MotorJoint_SetLinearVelocity(b3JointId id,b3Vec3 value){B3WorldPort.setMotorJointLinearVelocity(id,value);}
-    public static b3Vec3 b3MotorJoint_GetLinearVelocity(b3JointId id){return B3WorldPort.getMotorJointLinearVelocity(id);}
-    public static void b3MotorJoint_SetAngularVelocity(b3JointId id,b3Vec3 value){B3WorldPort.setMotorJointAngularVelocity(id,value);}
-    public static b3Vec3 b3MotorJoint_GetAngularVelocity(b3JointId id){return B3WorldPort.getMotorJointAngularVelocity(id);}
-    public static void b3MotorJoint_SetMaxVelocityForce(b3JointId id,float value){B3WorldPort.setMotorJointMaxVelocityForce(id,value);}
-    public static float b3MotorJoint_GetMaxVelocityForce(b3JointId id){return B3WorldPort.getMotorJointMaxVelocityForce(id);}
-    public static void b3MotorJoint_SetMaxVelocityTorque(b3JointId id,float value){B3WorldPort.setMotorJointMaxVelocityTorque(id,value);}
-    public static float b3MotorJoint_GetMaxVelocityTorque(b3JointId id){return B3WorldPort.getMotorJointMaxVelocityTorque(id);}
-    public static void b3MotorJoint_SetLinearHertz(b3JointId id,float value){B3WorldPort.setMotorJointLinearHertz(id,value);}
-    public static float b3MotorJoint_GetLinearHertz(b3JointId id){return B3WorldPort.getMotorJointLinearHertz(id);}
-    public static void b3MotorJoint_SetLinearDampingRatio(b3JointId id,float value){B3WorldPort.setMotorJointLinearDampingRatio(id,value);}
-    public static float b3MotorJoint_GetLinearDampingRatio(b3JointId id){return B3WorldPort.getMotorJointLinearDampingRatio(id);}
-    public static void b3MotorJoint_SetAngularHertz(b3JointId id,float value){B3WorldPort.setMotorJointAngularHertz(id,value);}
-    public static float b3MotorJoint_GetAngularHertz(b3JointId id){return B3WorldPort.getMotorJointAngularHertz(id);}
-    public static void b3MotorJoint_SetAngularDampingRatio(b3JointId id,float value){B3WorldPort.setMotorJointAngularDampingRatio(id,value);}
-    public static float b3MotorJoint_GetAngularDampingRatio(b3JointId id){return B3WorldPort.getMotorJointAngularDampingRatio(id);}
-    public static void b3MotorJoint_SetMaxSpringForce(b3JointId id,float value){B3WorldPort.setMotorJointMaxSpringForce(id,value);}
-    public static float b3MotorJoint_GetMaxSpringForce(b3JointId id){return B3WorldPort.getMotorJointMaxSpringForce(id);}
-    public static void b3MotorJoint_SetMaxSpringTorque(b3JointId id,float value){B3WorldPort.setMotorJointMaxSpringTorque(id,value);}
-    public static float b3MotorJoint_GetMaxSpringTorque(b3JointId id){return B3WorldPort.getMotorJointMaxSpringTorque(id);}
-    public static void b3ParallelJoint_SetSpringHertz(b3JointId id,float value){B3WorldPort.setParallelJointHertz(id,value);}
-    public static float b3ParallelJoint_GetSpringHertz(b3JointId id){return B3WorldPort.getParallelJointHertz(id);}
-    public static void b3ParallelJoint_SetSpringDampingRatio(b3JointId id,float value){B3WorldPort.setParallelJointDampingRatio(id,value);}
-    public static float b3ParallelJoint_GetSpringDampingRatio(b3JointId id){return B3WorldPort.getParallelJointDampingRatio(id);}
-    public static void b3ParallelJoint_SetMaxTorque(b3JointId id,float value){B3WorldPort.setParallelJointMaxTorque(id,value);}
-    public static float b3ParallelJoint_GetMaxTorque(b3JointId id){return B3WorldPort.getParallelJointMaxTorque(id);}
-    public static void b3WeldJoint_SetLinearHertz(b3JointId id,float v){B3WorldPort.setWeldLinearHertz(id,v);}public static float b3WeldJoint_GetLinearHertz(b3JointId id){return B3WorldPort.getWeldLinearHertz(id);}
-    public static void b3WeldJoint_SetLinearDampingRatio(b3JointId id,float v){B3WorldPort.setWeldLinearDamping(id,v);}public static float b3WeldJoint_GetLinearDampingRatio(b3JointId id){return B3WorldPort.getWeldLinearDamping(id);}
-    public static void b3WeldJoint_SetAngularHertz(b3JointId id,float v){B3WorldPort.setWeldAngularHertz(id,v);}public static float b3WeldJoint_GetAngularHertz(b3JointId id){return B3WorldPort.getWeldAngularHertz(id);}
-    public static void b3WeldJoint_SetAngularDampingRatio(b3JointId id,float v){B3WorldPort.setWeldAngularDamping(id,v);}public static float b3WeldJoint_GetAngularDampingRatio(b3JointId id){return B3WorldPort.getWeldAngularDamping(id);}
-    public static void b3SphericalJoint_EnableConeLimit(b3JointId id,boolean v){B3WorldPort.enableSphericalCone(id,v);}public static boolean b3SphericalJoint_IsConeLimitEnabled(b3JointId id){return B3WorldPort.isSphericalConeEnabled(id);}public static float b3SphericalJoint_GetConeLimit(b3JointId id){return B3WorldPort.getSphericalConeLimit(id);}public static void b3SphericalJoint_SetConeLimit(b3JointId id,float v){B3WorldPort.setSphericalConeLimit(id,v);}public static float b3SphericalJoint_GetConeAngle(b3JointId id){return B3WorldPort.getSphericalConeAngle(id);}
-    public static void b3SphericalJoint_EnableTwistLimit(b3JointId id,boolean v){B3WorldPort.enableSphericalTwist(id,v);}public static boolean b3SphericalJoint_IsTwistLimitEnabled(b3JointId id){return B3WorldPort.isSphericalTwistEnabled(id);}public static float b3SphericalJoint_GetLowerTwistLimit(b3JointId id){return B3WorldPort.getSphericalLowerTwist(id);}public static float b3SphericalJoint_GetUpperTwistLimit(b3JointId id){return B3WorldPort.getSphericalUpperTwist(id);}public static void b3SphericalJoint_SetTwistLimits(b3JointId id,float lo,float hi){B3WorldPort.setSphericalTwistLimits(id,lo,hi);}public static float b3SphericalJoint_GetTwistAngle(b3JointId id){return B3WorldPort.getSphericalTwistAngle(id);}
-    public static void b3SphericalJoint_EnableSpring(b3JointId id,boolean v){B3WorldPort.enableSphericalSpring(id,v);}public static boolean b3SphericalJoint_IsSpringEnabled(b3JointId id){return B3WorldPort.isSphericalSpringEnabled(id);}public static void b3SphericalJoint_SetSpringHertz(b3JointId id,float v){B3WorldPort.setSphericalHertz(id,v);}public static float b3SphericalJoint_GetSpringHertz(b3JointId id){return B3WorldPort.getSphericalHertz(id);}public static void b3SphericalJoint_SetSpringDampingRatio(b3JointId id,float v){B3WorldPort.setSphericalDamping(id,v);}public static float b3SphericalJoint_GetSpringDampingRatio(b3JointId id){return B3WorldPort.getSphericalDamping(id);}public static void b3SphericalJoint_SetTargetRotation(b3JointId id,b3Quat q){B3WorldPort.setSphericalTarget(id,q);}public static b3Quat b3SphericalJoint_GetTargetRotation(b3JointId id){return B3WorldPort.getSphericalTarget(id);}
-    public static void b3SphericalJoint_EnableMotor(b3JointId id,boolean v){B3WorldPort.enableSphericalMotor(id,v);}public static boolean b3SphericalJoint_IsMotorEnabled(b3JointId id){return B3WorldPort.isSphericalMotorEnabled(id);}public static void b3SphericalJoint_SetMotorVelocity(b3JointId id,b3Vec3 v){B3WorldPort.setSphericalMotorVelocity(id,v);}public static b3Vec3 b3SphericalJoint_GetMotorVelocity(b3JointId id){return B3WorldPort.getSphericalMotorVelocity(id);}public static b3Vec3 b3SphericalJoint_GetMotorTorque(b3JointId id){return B3WorldPort.getSphericalMotorTorque(id);}public static void b3SphericalJoint_SetMaxMotorTorque(b3JointId id,float v){B3WorldPort.setSphericalMaxMotorTorque(id,v);}public static float b3SphericalJoint_GetMaxMotorTorque(b3JointId id){return B3WorldPort.getSphericalMaxMotorTorque(id);}
-    public static void b3RevoluteJoint_EnableSpring(b3JointId id,boolean v){B3WorldPort.enableRevoluteSpring(id,v);}public static boolean b3RevoluteJoint_IsSpringEnabled(b3JointId id){return B3WorldPort.isRevoluteSpringEnabled(id);}public static void b3RevoluteJoint_SetSpringHertz(b3JointId id,float v){B3WorldPort.setRevoluteHertz(id,v);}public static float b3RevoluteJoint_GetSpringHertz(b3JointId id){return B3WorldPort.getRevoluteHertz(id);}public static void b3RevoluteJoint_SetSpringDampingRatio(b3JointId id,float v){B3WorldPort.setRevoluteDamping(id,v);}public static float b3RevoluteJoint_GetSpringDampingRatio(b3JointId id){return B3WorldPort.getRevoluteDamping(id);}public static void b3RevoluteJoint_SetTargetAngle(b3JointId id,float v){B3WorldPort.setRevoluteTarget(id,v);}public static float b3RevoluteJoint_GetTargetAngle(b3JointId id){return B3WorldPort.getRevoluteTarget(id);}public static float b3RevoluteJoint_GetAngle(b3JointId id){return B3WorldPort.getRevoluteAngle(id);}
-    public static void b3RevoluteJoint_EnableLimit(b3JointId id,boolean v){B3WorldPort.enableRevoluteLimit(id,v);}public static boolean b3RevoluteJoint_IsLimitEnabled(b3JointId id){return B3WorldPort.isRevoluteLimitEnabled(id);}public static float b3RevoluteJoint_GetLowerLimit(b3JointId id){return B3WorldPort.getRevoluteLower(id);}public static float b3RevoluteJoint_GetUpperLimit(b3JointId id){return B3WorldPort.getRevoluteUpper(id);}public static void b3RevoluteJoint_SetLimits(b3JointId id,float lo,float hi){B3WorldPort.setRevoluteLimits(id,lo,hi);}
-    public static void b3RevoluteJoint_EnableMotor(b3JointId id,boolean v){B3WorldPort.enableRevoluteMotor(id,v);}public static boolean b3RevoluteJoint_IsMotorEnabled(b3JointId id){return B3WorldPort.isRevoluteMotorEnabled(id);}public static void b3RevoluteJoint_SetMotorSpeed(b3JointId id,float v){B3WorldPort.setRevoluteMotorSpeed(id,v);}public static float b3RevoluteJoint_GetMotorSpeed(b3JointId id){return B3WorldPort.getRevoluteMotorSpeed(id);}public static float b3RevoluteJoint_GetMotorTorque(b3JointId id){return B3WorldPort.getRevoluteMotorTorque(id);}public static void b3RevoluteJoint_SetMaxMotorTorque(b3JointId id,float v){B3WorldPort.setRevoluteMaxMotorTorque(id,v);}public static float b3RevoluteJoint_GetMaxMotorTorque(b3JointId id){return B3WorldPort.getRevoluteMaxMotorTorque(id);}
-    public static void b3PrismaticJoint_EnableSpring(b3JointId id,boolean v){B3WorldPort.enablePrismaticSpring(id,v);}public static boolean b3PrismaticJoint_IsSpringEnabled(b3JointId id){return B3WorldPort.isPrismaticSpringEnabled(id);}public static void b3PrismaticJoint_SetSpringHertz(b3JointId id,float v){B3WorldPort.setPrismaticHertz(id,v);}public static float b3PrismaticJoint_GetSpringHertz(b3JointId id){return B3WorldPort.getPrismaticHertz(id);}public static void b3PrismaticJoint_SetSpringDampingRatio(b3JointId id,float v){B3WorldPort.setPrismaticDamping(id,v);}public static float b3PrismaticJoint_GetSpringDampingRatio(b3JointId id){return B3WorldPort.getPrismaticDamping(id);}public static void b3PrismaticJoint_SetTargetTranslation(b3JointId id,float v){B3WorldPort.setPrismaticTarget(id,v);}public static float b3PrismaticJoint_GetTargetTranslation(b3JointId id){return B3WorldPort.getPrismaticTarget(id);}
-    public static void b3PrismaticJoint_EnableLimit(b3JointId id,boolean v){B3WorldPort.enablePrismaticLimit(id,v);}public static boolean b3PrismaticJoint_IsLimitEnabled(b3JointId id){return B3WorldPort.isPrismaticLimitEnabled(id);}public static float b3PrismaticJoint_GetLowerLimit(b3JointId id){return B3WorldPort.getPrismaticLower(id);}public static float b3PrismaticJoint_GetUpperLimit(b3JointId id){return B3WorldPort.getPrismaticUpper(id);}public static void b3PrismaticJoint_SetLimits(b3JointId id,float lo,float hi){B3WorldPort.setPrismaticLimits(id,lo,hi);}
-    public static void b3PrismaticJoint_EnableMotor(b3JointId id,boolean v){B3WorldPort.enablePrismaticMotor(id,v);}public static boolean b3PrismaticJoint_IsMotorEnabled(b3JointId id){return B3WorldPort.isPrismaticMotorEnabled(id);}public static void b3PrismaticJoint_SetMotorSpeed(b3JointId id,float v){B3WorldPort.setPrismaticMotorSpeed(id,v);}public static float b3PrismaticJoint_GetMotorSpeed(b3JointId id){return B3WorldPort.getPrismaticMotorSpeed(id);}public static void b3PrismaticJoint_SetMaxMotorForce(b3JointId id,float v){B3WorldPort.setPrismaticMaxMotorForce(id,v);}public static float b3PrismaticJoint_GetMaxMotorForce(b3JointId id){return B3WorldPort.getPrismaticMaxMotorForce(id);}public static float b3PrismaticJoint_GetMotorForce(b3JointId id){return B3WorldPort.getPrismaticMotorForce(id);}public static float b3PrismaticJoint_GetTranslation(b3JointId id){return B3WorldPort.getPrismaticTranslation(id);}public static float b3PrismaticJoint_GetSpeed(b3JointId id){return B3WorldPort.getPrismaticSpeed(id);}
-    public static void b3WheelJoint_EnableSuspension(b3JointId id,boolean v){B3WorldPort.enableWheelSuspension(id,v);}public static boolean b3WheelJoint_IsSuspensionEnabled(b3JointId id){return B3WorldPort.isWheelSuspensionEnabled(id);}public static void b3WheelJoint_SetSuspensionHertz(b3JointId id,float v){B3WorldPort.setWheelSuspensionHertz(id,v);}public static float b3WheelJoint_GetSuspensionHertz(b3JointId id){return B3WorldPort.getWheelSuspensionHertz(id);}public static void b3WheelJoint_SetSuspensionDampingRatio(b3JointId id,float v){B3WorldPort.setWheelSuspensionDamping(id,v);}public static float b3WheelJoint_GetSuspensionDampingRatio(b3JointId id){return B3WorldPort.getWheelSuspensionDamping(id);}
-    public static void b3WheelJoint_EnableSuspensionLimit(b3JointId id,boolean v){B3WorldPort.enableWheelSuspensionLimit(id,v);}public static boolean b3WheelJoint_IsSuspensionLimitEnabled(b3JointId id){return B3WorldPort.isWheelSuspensionLimitEnabled(id);}public static float b3WheelJoint_GetLowerSuspensionLimit(b3JointId id){return B3WorldPort.getWheelLowerSuspensionLimit(id);}public static float b3WheelJoint_GetUpperSuspensionLimit(b3JointId id){return B3WorldPort.getWheelUpperSuspensionLimit(id);}public static void b3WheelJoint_SetSuspensionLimits(b3JointId id,float lo,float hi){B3WorldPort.setWheelSuspensionLimits(id,lo,hi);}
-    public static void b3WheelJoint_EnableSpinMotor(b3JointId id,boolean v){B3WorldPort.enableWheelSpinMotor(id,v);}public static boolean b3WheelJoint_IsSpinMotorEnabled(b3JointId id){return B3WorldPort.isWheelSpinMotorEnabled(id);}public static void b3WheelJoint_SetSpinMotorSpeed(b3JointId id,float v){B3WorldPort.setWheelSpinMotorSpeed(id,v);}public static float b3WheelJoint_GetSpinMotorSpeed(b3JointId id){return B3WorldPort.getWheelSpinMotorSpeed(id);}public static void b3WheelJoint_SetMaxSpinTorque(b3JointId id,float v){B3WorldPort.setWheelMaxSpinTorque(id,v);}public static float b3WheelJoint_GetMaxSpinTorque(b3JointId id){return B3WorldPort.getWheelMaxSpinTorque(id);}public static float b3WheelJoint_GetSpinSpeed(b3JointId id){return B3WorldPort.getWheelSpinSpeed(id);}public static float b3WheelJoint_GetSpinTorque(b3JointId id){return B3WorldPort.getWheelSpinTorque(id);}
-    public static void b3WheelJoint_EnableSteering(b3JointId id,boolean v){B3WorldPort.enableWheelSteering(id,v);}public static boolean b3WheelJoint_IsSteeringEnabled(b3JointId id){return B3WorldPort.isWheelSteeringEnabled(id);}public static void b3WheelJoint_SetSteeringHertz(b3JointId id,float v){B3WorldPort.setWheelSteeringHertz(id,v);}public static float b3WheelJoint_GetSteeringHertz(b3JointId id){return B3WorldPort.getWheelSteeringHertz(id);}public static void b3WheelJoint_SetSteeringDampingRatio(b3JointId id,float v){B3WorldPort.setWheelSteeringDamping(id,v);}public static float b3WheelJoint_GetSteeringDampingRatio(b3JointId id){return B3WorldPort.getWheelSteeringDamping(id);}public static void b3WheelJoint_SetMaxSteeringTorque(b3JointId id,float v){B3WorldPort.setWheelMaxSteeringTorque(id,v);}public static float b3WheelJoint_GetMaxSteeringTorque(b3JointId id){return B3WorldPort.getWheelMaxSteeringTorque(id);}
-    public static void b3WheelJoint_EnableSteeringLimit(b3JointId id,boolean v){B3WorldPort.enableWheelSteeringLimit(id,v);}public static boolean b3WheelJoint_IsSteeringLimitEnabled(b3JointId id){return B3WorldPort.isWheelSteeringLimitEnabled(id);}public static float b3WheelJoint_GetLowerSteeringLimit(b3JointId id){return B3WorldPort.getWheelLowerSteeringLimit(id);}public static float b3WheelJoint_GetUpperSteeringLimit(b3JointId id){return B3WorldPort.getWheelUpperSteeringLimit(id);}public static void b3WheelJoint_SetSteeringLimits(b3JointId id,float lo,float hi){B3WorldPort.setWheelSteeringLimits(id,lo,hi);}public static void b3WheelJoint_SetTargetSteeringAngle(b3JointId id,float v){B3WorldPort.setWheelTargetSteeringAngle(id,v);}public static float b3WheelJoint_GetTargetSteeringAngle(b3JointId id){return B3WorldPort.getWheelTargetSteeringAngle(id);}public static float b3WheelJoint_GetSteeringAngle(b3JointId id){return B3WorldPort.getWheelSteeringAngle(id);}public static float b3WheelJoint_GetSteeringTorque(b3JointId id){return B3WorldPort.getWheelSteeringTorque(id);}
-    public static b3ShapeId b3CreateSphereShape(b3BodyId bodyId,b3ShapeDef def,b3Sphere sphere){return B3WorldPort.createSphereShape(bodyId,def,sphere);}
-    public static b3ShapeId b3CreateCapsuleShape(b3BodyId bodyId,b3ShapeDef def,b3Capsule capsule){return B3WorldPort.createCapsuleShape(bodyId,def,capsule);}
-    public static b3ShapeId b3CreateHullShape(b3BodyId bodyId,b3ShapeDef def,b3HullData hull){return B3WorldPort.createHullShape(bodyId,def,hull);}
-    public static b3ShapeId b3CreateTransformedHullShape(b3BodyId bodyId,b3ShapeDef def,b3HullData hull,b3Transform transform,b3Vec3 scale){return B3WorldPort.createTransformedHullShape(bodyId,def,hull,transform,scale);}
-    public static b3ShapeId b3CreateMeshShape(b3BodyId bodyId,b3ShapeDef def,b3MeshData mesh,b3Vec3 scale){return B3WorldPort.createMeshShape(bodyId,def,mesh,scale);}
-    public static b3ShapeId b3CreateHeightFieldShape(b3BodyId bodyId,b3ShapeDef def,b3HeightFieldData heightField){return B3WorldPort.createHeightFieldShape(bodyId,def,heightField);}
-    public static b3ShapeId b3CreateCompoundShape(b3BodyId bodyId,b3ShapeDef def,b3CompoundData compound){return B3WorldPort.createCompoundShape(bodyId,def,compound);}
-    public static b3ShapeId b3CreateBakedCompoundShape(b3BodyId bodyId,b3ShapeDef def,b3CompoundData compound){return B3WorldPort.createCompoundShape(bodyId,def,compound);}
-    public static void b3DestroyShape(b3ShapeId shapeId,boolean updateBodyMass){B3WorldPort.destroyShape(shapeId,updateBodyMass);}
-    public static boolean b3Shape_IsValid(b3ShapeId shapeId){return B3WorldPort.isShapeValid(shapeId);}
-    public static int b3Shape_GetType(b3ShapeId shapeId){return B3WorldPort.getShapeType(shapeId);}
-    public static b3BodyId b3Shape_GetBody(b3ShapeId shapeId){return B3WorldPort.getShapeBody(shapeId);}
-    public static b3WorldId b3Shape_GetWorld(b3ShapeId shapeId){return B3WorldPort.getShapeWorld(shapeId);}
-    public static boolean b3Shape_IsSensor(b3ShapeId shapeId){return B3WorldPort.isShapeSensor(shapeId);}
-    public static void b3Shape_SetName(b3ShapeId shapeId,String name){B3WorldPort.setShapeName(shapeId,name);}
-    public static String b3Shape_GetName(b3ShapeId shapeId){return B3WorldPort.getShapeName(shapeId);}
-    public static void b3Shape_SetUserData(b3ShapeId shapeId,Object value){B3WorldPort.setShapeUserData(shapeId,value);}
-    public static Object b3Shape_GetUserData(b3ShapeId shapeId){return B3WorldPort.getShapeUserData(shapeId);}
-    public static void b3Shape_SetDensity(b3ShapeId shapeId,float density,boolean updateBodyMass){B3WorldPort.setShapeDensity(shapeId,density,updateBodyMass);}
-    public static float b3Shape_GetDensity(b3ShapeId shapeId){return B3WorldPort.getShapeDensity(shapeId);}
-    public static void b3Shape_SetFriction(b3ShapeId shapeId,float friction){B3WorldPort.setShapeFriction(shapeId,friction);}
-    public static float b3Shape_GetFriction(b3ShapeId shapeId){return B3WorldPort.getShapeFriction(shapeId);}
-    public static void b3Shape_SetRestitution(b3ShapeId shapeId,float restitution){B3WorldPort.setShapeRestitution(shapeId,restitution);}
-    public static float b3Shape_GetRestitution(b3ShapeId shapeId){return B3WorldPort.getShapeRestitution(shapeId);}
-    public static void b3Shape_SetSurfaceMaterial(b3ShapeId shapeId,b3SurfaceMaterial material){B3WorldPort.setShapeMaterial(shapeId,material);}
-    public static b3SurfaceMaterial b3Shape_GetSurfaceMaterial(b3ShapeId shapeId){return B3WorldPort.getShapeMaterial(shapeId);}
-    public static int b3Shape_GetMeshMaterialCount(b3ShapeId shapeId){return B3WorldPort.getShapeMaterialCount(shapeId);}
-    public static void b3Shape_SetMeshMaterial(b3ShapeId shapeId,b3SurfaceMaterial material,int index){B3WorldPort.setShapeMeshMaterial(shapeId,material,index);}
-    public static b3SurfaceMaterial b3Shape_GetMeshSurfaceMaterial(b3ShapeId shapeId,int index){return B3WorldPort.getShapeMeshMaterial(shapeId,index);}
-    public static b3Filter b3Shape_GetFilter(b3ShapeId shapeId){return B3WorldPort.getShapeFilter(shapeId);}
-    public static void b3Shape_SetFilter(b3ShapeId shapeId,b3Filter filter,boolean invokeContacts){B3WorldPort.setShapeFilter(shapeId,filter,invokeContacts);}
-    public static void b3Shape_EnableSensorEvents(b3ShapeId id,boolean flag){B3WorldPort.enableShapeSensorEvents(id,flag);}
-    public static boolean b3Shape_AreSensorEventsEnabled(b3ShapeId id){return B3WorldPort.areShapeSensorEventsEnabled(id);}
-    public static void b3Shape_EnableContactEvents(b3ShapeId id,boolean flag){B3WorldPort.enableShapeContactEvents(id,flag);}
-    public static boolean b3Shape_AreContactEventsEnabled(b3ShapeId id){return B3WorldPort.areShapeContactEventsEnabled(id);}
-    public static void b3Shape_EnablePreSolveEvents(b3ShapeId id,boolean flag){B3WorldPort.enableShapePreSolveEvents(id,flag);}
-    public static boolean b3Shape_ArePreSolveEventsEnabled(b3ShapeId id){return B3WorldPort.areShapePreSolveEventsEnabled(id);}
-    public static void b3Shape_EnableHitEvents(b3ShapeId id,boolean flag){B3WorldPort.enableShapeHitEvents(id,flag);}
-    public static boolean b3Shape_AreHitEventsEnabled(b3ShapeId id){return B3WorldPort.areShapeHitEventsEnabled(id);}
-    public static b3AABB b3Shape_GetAABB(b3ShapeId id){return B3WorldPort.getShapeAabb(id);}
-    public static b3MassData b3Shape_ComputeMassData(b3ShapeId id){return B3WorldPort.computeShapeMass(id);}
-    public static b3WorldCastOutput b3Shape_RayCast(b3ShapeId id,b3Pos origin,b3Vec3 translation){return B3WorldPort.rayCastShape(id,origin,translation);}
-    public static b3Vec3 b3Shape_GetClosestPoint(b3ShapeId id,b3Vec3 target){return B3WorldPort.getShapeClosestPoint(id,target);}
-    public static b3Sphere b3Shape_GetSphere(b3ShapeId id){return B3WorldPort.getShapeSphere(id);}
-    public static b3Capsule b3Shape_GetCapsule(b3ShapeId id){return B3WorldPort.getShapeCapsule(id);}
-    public static void b3Shape_SetSphere(b3ShapeId id,b3Sphere sphere){B3WorldPort.setShapeSphere(id,sphere);}
-    public static void b3Shape_SetCapsule(b3ShapeId id,b3Capsule capsule){B3WorldPort.setShapeCapsule(id,capsule);}
-    public static void b3Shape_SetHull(b3ShapeId id,b3HullData hull){B3WorldPort.setShapeHull(id,hull);}
-    public static void b3Shape_SetMesh(b3ShapeId id,b3MeshData mesh,b3Vec3 scale){B3WorldPort.setShapeMesh(id,mesh,scale);}
-    public static void b3Shape_ApplyWind(b3ShapeId id,b3Vec3 wind,float drag,float lift,float maxSpeed,boolean wake){B3WorldPort.applyShapeWind(id,wind,drag,lift,maxSpeed,wake);}
+    public static boolean b3Joint_IsValid(b3JointId jointId) {
+        return B3WorldPort.isJointValid(jointId);
+    }
+
+    public static int b3Joint_GetType(b3JointId jointId) {
+        return B3WorldPort.getJointType(jointId);
+    }
+
+    public static b3BodyId b3Joint_GetBodyA(b3JointId jointId) {
+        return B3WorldPort.getJointBodyA(jointId);
+    }
+
+    public static b3BodyId b3Joint_GetBodyB(b3JointId jointId) {
+        return B3WorldPort.getJointBodyB(jointId);
+    }
+
+    public static b3WorldId b3Joint_GetWorld(b3JointId jointId) {
+        return B3WorldPort.getJointWorld(jointId);
+    }
+
+    public static void b3Joint_SetLocalFrameA(b3JointId jointId, b3Transform frame) {
+        B3WorldPort.setJointLocalFrameA(jointId, frame);
+    }
+
+    public static b3Transform b3Joint_GetLocalFrameA(b3JointId jointId) {
+        return B3WorldPort.getJointLocalFrameA(jointId);
+    }
+
+    public static void b3Joint_SetLocalFrameB(b3JointId jointId, b3Transform frame) {
+        B3WorldPort.setJointLocalFrameB(jointId, frame);
+    }
+
+    public static b3Transform b3Joint_GetLocalFrameB(b3JointId jointId) {
+        return B3WorldPort.getJointLocalFrameB(jointId);
+    }
+
+    public static void b3Joint_SetCollideConnected(b3JointId jointId, boolean collide) {
+        B3WorldPort.setJointCollideConnected(jointId, collide);
+    }
+
+    public static boolean b3Joint_GetCollideConnected(b3JointId jointId) {
+        return B3WorldPort.getJointCollideConnected(jointId);
+    }
+
+    public static void b3Joint_SetUserData(b3JointId jointId, Object userData) {
+        B3WorldPort.setJointUserData(jointId, userData);
+    }
+
+    public static Object b3Joint_GetUserData(b3JointId jointId) {
+        return B3WorldPort.getJointUserData(jointId);
+    }
+
+    public static void b3Joint_WakeBodies(b3JointId jointId) {
+        B3WorldPort.wakeJointBodies(jointId);
+    }
+
+    public static b3Vec3 b3Joint_GetConstraintForce(b3JointId jointId) {
+        return B3WorldPort.getJointConstraintForce(jointId);
+    }
+
+    public static b3Vec3 b3Joint_GetConstraintTorque(b3JointId jointId) {
+        return B3WorldPort.getJointConstraintTorque(jointId);
+    }
+
+    public static float b3Joint_GetLinearSeparation(b3JointId jointId) {
+        return B3WorldPort.getJointLinearSeparation(jointId);
+    }
+
+    public static float b3Joint_GetAngularSeparation(b3JointId jointId) {
+        return B3WorldPort.getJointAngularSeparation(jointId);
+    }
+
+    public static void b3Joint_SetConstraintTuning(b3JointId jointId, float hertz, float dampingRatio) {
+        B3WorldPort.setJointConstraintTuning(jointId, hertz, dampingRatio);
+    }
+
+    public static void b3Joint_GetConstraintTuning(b3JointId jointId, float[] hertz, float[] dampingRatio) {
+        B3WorldPort.getJointConstraintTuning(jointId, hertz, dampingRatio);
+    }
+
+    public static void b3Joint_SetForceThreshold(b3JointId jointId, float threshold) {
+        B3WorldPort.setJointForceThreshold(jointId, threshold);
+    }
+
+    public static float b3Joint_GetForceThreshold(b3JointId jointId) {
+        return B3WorldPort.getJointForceThreshold(jointId);
+    }
+
+    public static void b3Joint_SetTorqueThreshold(b3JointId jointId, float threshold) {
+        B3WorldPort.setJointTorqueThreshold(jointId, threshold);
+    }
+
+    public static float b3Joint_GetTorqueThreshold(b3JointId jointId) {
+        return B3WorldPort.getJointTorqueThreshold(jointId);
+    }
+
+    public static void b3DistanceJoint_SetLength(b3JointId jointId, float length) {
+        B3WorldPort.setDistanceJointLength(jointId, length);
+    }
+
+    public static float b3DistanceJoint_GetLength(b3JointId jointId) {
+        return B3WorldPort.getDistanceJointLength(jointId);
+    }
+
+    public static void b3DistanceJoint_EnableSpring(b3JointId jointId, boolean enable) {
+        B3WorldPort.enableDistanceJointSpring(jointId, enable);
+    }
+
+    public static boolean b3DistanceJoint_IsSpringEnabled(b3JointId jointId) {
+        return B3WorldPort.isDistanceJointSpringEnabled(jointId);
+    }
+
+    public static void b3DistanceJoint_SetSpringForceRange(b3JointId jointId, float lower, float upper) {
+        B3WorldPort.setDistanceJointSpringForceRange(jointId, lower, upper);
+    }
+
+    public static void b3DistanceJoint_GetSpringForceRange(b3JointId jointId, float[] lower, float[] upper) {
+        B3WorldPort.getDistanceJointSpringForceRange(jointId, lower, upper);
+    }
+
+    public static void b3DistanceJoint_SetSpringHertz(b3JointId jointId, float hertz) {
+        B3WorldPort.setDistanceJointSpringHertz(jointId, hertz);
+    }
+
+    public static float b3DistanceJoint_GetSpringHertz(b3JointId jointId) {
+        return B3WorldPort.getDistanceJointSpringHertz(jointId);
+    }
+
+    public static void b3DistanceJoint_SetSpringDampingRatio(b3JointId jointId, float ratio) {
+        B3WorldPort.setDistanceJointSpringDampingRatio(jointId, ratio);
+    }
+
+    public static float b3DistanceJoint_GetSpringDampingRatio(b3JointId jointId) {
+        return B3WorldPort.getDistanceJointSpringDampingRatio(jointId);
+    }
+
+    public static void b3DistanceJoint_EnableLimit(b3JointId jointId, boolean enable) {
+        B3WorldPort.enableDistanceJointLimit(jointId, enable);
+    }
+
+    public static boolean b3DistanceJoint_IsLimitEnabled(b3JointId jointId) {
+        return B3WorldPort.isDistanceJointLimitEnabled(jointId);
+    }
+
+    public static void b3DistanceJoint_SetLengthRange(b3JointId jointId, float min, float max) {
+        B3WorldPort.setDistanceJointLengthRange(jointId, min, max);
+    }
+
+    public static float b3DistanceJoint_GetMinLength(b3JointId jointId) {
+        return B3WorldPort.getDistanceJointMinLength(jointId);
+    }
+
+    public static float b3DistanceJoint_GetMaxLength(b3JointId jointId) {
+        return B3WorldPort.getDistanceJointMaxLength(jointId);
+    }
+
+    public static float b3DistanceJoint_GetCurrentLength(b3JointId jointId) {
+        return B3WorldPort.getDistanceJointCurrentLength(jointId);
+    }
+
+    public static void b3DistanceJoint_EnableMotor(b3JointId jointId, boolean enable) {
+        B3WorldPort.enableDistanceJointMotor(jointId, enable);
+    }
+
+    public static boolean b3DistanceJoint_IsMotorEnabled(b3JointId jointId) {
+        return B3WorldPort.isDistanceJointMotorEnabled(jointId);
+    }
+
+    public static void b3DistanceJoint_SetMotorSpeed(b3JointId jointId, float speed) {
+        B3WorldPort.setDistanceJointMotorSpeed(jointId, speed);
+    }
+
+    public static float b3DistanceJoint_GetMotorSpeed(b3JointId jointId) {
+        return B3WorldPort.getDistanceJointMotorSpeed(jointId);
+    }
+
+    public static void b3DistanceJoint_SetMaxMotorForce(b3JointId jointId, float force) {
+        B3WorldPort.setDistanceJointMaxMotorForce(jointId, force);
+    }
+
+    public static float b3DistanceJoint_GetMaxMotorForce(b3JointId jointId) {
+        return B3WorldPort.getDistanceJointMaxMotorForce(jointId);
+    }
+
+    public static float b3DistanceJoint_GetMotorForce(b3JointId jointId) {
+        return B3WorldPort.getDistanceJointMotorForce(jointId);
+    }
+
+    public static void b3MotorJoint_SetLinearVelocity(b3JointId id, b3Vec3 value) {
+        B3WorldPort.setMotorJointLinearVelocity(id, value);
+    }
+
+    public static b3Vec3 b3MotorJoint_GetLinearVelocity(b3JointId id) {
+        return B3WorldPort.getMotorJointLinearVelocity(id);
+    }
+
+    public static void b3MotorJoint_SetAngularVelocity(b3JointId id, b3Vec3 value) {
+        B3WorldPort.setMotorJointAngularVelocity(id, value);
+    }
+
+    public static b3Vec3 b3MotorJoint_GetAngularVelocity(b3JointId id) {
+        return B3WorldPort.getMotorJointAngularVelocity(id);
+    }
+
+    public static void b3MotorJoint_SetMaxVelocityForce(b3JointId id, float value) {
+        B3WorldPort.setMotorJointMaxVelocityForce(id, value);
+    }
+
+    public static float b3MotorJoint_GetMaxVelocityForce(b3JointId id) {
+        return B3WorldPort.getMotorJointMaxVelocityForce(id);
+    }
+
+    public static void b3MotorJoint_SetMaxVelocityTorque(b3JointId id, float value) {
+        B3WorldPort.setMotorJointMaxVelocityTorque(id, value);
+    }
+
+    public static float b3MotorJoint_GetMaxVelocityTorque(b3JointId id) {
+        return B3WorldPort.getMotorJointMaxVelocityTorque(id);
+    }
+
+    public static void b3MotorJoint_SetLinearHertz(b3JointId id, float value) {
+        B3WorldPort.setMotorJointLinearHertz(id, value);
+    }
+
+    public static float b3MotorJoint_GetLinearHertz(b3JointId id) {
+        return B3WorldPort.getMotorJointLinearHertz(id);
+    }
+
+    public static void b3MotorJoint_SetLinearDampingRatio(b3JointId id, float value) {
+        B3WorldPort.setMotorJointLinearDampingRatio(id, value);
+    }
+
+    public static float b3MotorJoint_GetLinearDampingRatio(b3JointId id) {
+        return B3WorldPort.getMotorJointLinearDampingRatio(id);
+    }
+
+    public static void b3MotorJoint_SetAngularHertz(b3JointId id, float value) {
+        B3WorldPort.setMotorJointAngularHertz(id, value);
+    }
+
+    public static float b3MotorJoint_GetAngularHertz(b3JointId id) {
+        return B3WorldPort.getMotorJointAngularHertz(id);
+    }
+
+    public static void b3MotorJoint_SetAngularDampingRatio(b3JointId id, float value) {
+        B3WorldPort.setMotorJointAngularDampingRatio(id, value);
+    }
+
+    public static float b3MotorJoint_GetAngularDampingRatio(b3JointId id) {
+        return B3WorldPort.getMotorJointAngularDampingRatio(id);
+    }
+
+    public static void b3MotorJoint_SetMaxSpringForce(b3JointId id, float value) {
+        B3WorldPort.setMotorJointMaxSpringForce(id, value);
+    }
+
+    public static float b3MotorJoint_GetMaxSpringForce(b3JointId id) {
+        return B3WorldPort.getMotorJointMaxSpringForce(id);
+    }
+
+    public static void b3MotorJoint_SetMaxSpringTorque(b3JointId id, float value) {
+        B3WorldPort.setMotorJointMaxSpringTorque(id, value);
+    }
+
+    public static float b3MotorJoint_GetMaxSpringTorque(b3JointId id) {
+        return B3WorldPort.getMotorJointMaxSpringTorque(id);
+    }
+
+    public static void b3ParallelJoint_SetSpringHertz(b3JointId id, float value) {
+        B3WorldPort.setParallelJointHertz(id, value);
+    }
+
+    public static float b3ParallelJoint_GetSpringHertz(b3JointId id) {
+        return B3WorldPort.getParallelJointHertz(id);
+    }
+
+    public static void b3ParallelJoint_SetSpringDampingRatio(b3JointId id, float value) {
+        B3WorldPort.setParallelJointDampingRatio(id, value);
+    }
+
+    public static float b3ParallelJoint_GetSpringDampingRatio(b3JointId id) {
+        return B3WorldPort.getParallelJointDampingRatio(id);
+    }
+
+    public static void b3ParallelJoint_SetMaxTorque(b3JointId id, float value) {
+        B3WorldPort.setParallelJointMaxTorque(id, value);
+    }
+
+    public static float b3ParallelJoint_GetMaxTorque(b3JointId id) {
+        return B3WorldPort.getParallelJointMaxTorque(id);
+    }
+
+    public static void b3WeldJoint_SetLinearHertz(b3JointId id, float v) {
+        B3WorldPort.setWeldLinearHertz(id, v);
+    }
+
+    public static float b3WeldJoint_GetLinearHertz(b3JointId id) {
+        return B3WorldPort.getWeldLinearHertz(id);
+    }
+
+    public static void b3WeldJoint_SetLinearDampingRatio(b3JointId id, float v) {
+        B3WorldPort.setWeldLinearDamping(id, v);
+    }
+
+    public static float b3WeldJoint_GetLinearDampingRatio(b3JointId id) {
+        return B3WorldPort.getWeldLinearDamping(id);
+    }
+
+    public static void b3WeldJoint_SetAngularHertz(b3JointId id, float v) {
+        B3WorldPort.setWeldAngularHertz(id, v);
+    }
+
+    public static float b3WeldJoint_GetAngularHertz(b3JointId id) {
+        return B3WorldPort.getWeldAngularHertz(id);
+    }
+
+    public static void b3WeldJoint_SetAngularDampingRatio(b3JointId id, float v) {
+        B3WorldPort.setWeldAngularDamping(id, v);
+    }
+
+    public static float b3WeldJoint_GetAngularDampingRatio(b3JointId id) {
+        return B3WorldPort.getWeldAngularDamping(id);
+    }
+
+    public static void b3SphericalJoint_EnableConeLimit(b3JointId id, boolean v) {
+        B3WorldPort.enableSphericalCone(id, v);
+    }
+
+    public static boolean b3SphericalJoint_IsConeLimitEnabled(b3JointId id) {
+        return B3WorldPort.isSphericalConeEnabled(id);
+    }
+
+    public static float b3SphericalJoint_GetConeLimit(b3JointId id) {
+        return B3WorldPort.getSphericalConeLimit(id);
+    }
+
+    public static void b3SphericalJoint_SetConeLimit(b3JointId id, float v) {
+        B3WorldPort.setSphericalConeLimit(id, v);
+    }
+
+    public static float b3SphericalJoint_GetConeAngle(b3JointId id) {
+        return B3WorldPort.getSphericalConeAngle(id);
+    }
+
+    public static void b3SphericalJoint_EnableTwistLimit(b3JointId id, boolean v) {
+        B3WorldPort.enableSphericalTwist(id, v);
+    }
+
+    public static boolean b3SphericalJoint_IsTwistLimitEnabled(b3JointId id) {
+        return B3WorldPort.isSphericalTwistEnabled(id);
+    }
+
+    public static float b3SphericalJoint_GetLowerTwistLimit(b3JointId id) {
+        return B3WorldPort.getSphericalLowerTwist(id);
+    }
+
+    public static float b3SphericalJoint_GetUpperTwistLimit(b3JointId id) {
+        return B3WorldPort.getSphericalUpperTwist(id);
+    }
+
+    public static void b3SphericalJoint_SetTwistLimits(b3JointId id, float lo, float hi) {
+        B3WorldPort.setSphericalTwistLimits(id, lo, hi);
+    }
+
+    public static float b3SphericalJoint_GetTwistAngle(b3JointId id) {
+        return B3WorldPort.getSphericalTwistAngle(id);
+    }
+
+    public static void b3SphericalJoint_EnableSpring(b3JointId id, boolean v) {
+        B3WorldPort.enableSphericalSpring(id, v);
+    }
+
+    public static boolean b3SphericalJoint_IsSpringEnabled(b3JointId id) {
+        return B3WorldPort.isSphericalSpringEnabled(id);
+    }
+
+    public static void b3SphericalJoint_SetSpringHertz(b3JointId id, float v) {
+        B3WorldPort.setSphericalHertz(id, v);
+    }
+
+    public static float b3SphericalJoint_GetSpringHertz(b3JointId id) {
+        return B3WorldPort.getSphericalHertz(id);
+    }
+
+    public static void b3SphericalJoint_SetSpringDampingRatio(b3JointId id, float v) {
+        B3WorldPort.setSphericalDamping(id, v);
+    }
+
+    public static float b3SphericalJoint_GetSpringDampingRatio(b3JointId id) {
+        return B3WorldPort.getSphericalDamping(id);
+    }
+
+    public static void b3SphericalJoint_SetTargetRotation(b3JointId id, b3Quat q) {
+        B3WorldPort.setSphericalTarget(id, q);
+    }
+
+    public static b3Quat b3SphericalJoint_GetTargetRotation(b3JointId id) {
+        return B3WorldPort.getSphericalTarget(id);
+    }
+
+    public static void b3SphericalJoint_EnableMotor(b3JointId id, boolean v) {
+        B3WorldPort.enableSphericalMotor(id, v);
+    }
+
+    public static boolean b3SphericalJoint_IsMotorEnabled(b3JointId id) {
+        return B3WorldPort.isSphericalMotorEnabled(id);
+    }
+
+    public static void b3SphericalJoint_SetMotorVelocity(b3JointId id, b3Vec3 v) {
+        B3WorldPort.setSphericalMotorVelocity(id, v);
+    }
+
+    public static b3Vec3 b3SphericalJoint_GetMotorVelocity(b3JointId id) {
+        return B3WorldPort.getSphericalMotorVelocity(id);
+    }
+
+    public static b3Vec3 b3SphericalJoint_GetMotorTorque(b3JointId id) {
+        return B3WorldPort.getSphericalMotorTorque(id);
+    }
+
+    public static void b3SphericalJoint_SetMaxMotorTorque(b3JointId id, float v) {
+        B3WorldPort.setSphericalMaxMotorTorque(id, v);
+    }
+
+    public static float b3SphericalJoint_GetMaxMotorTorque(b3JointId id) {
+        return B3WorldPort.getSphericalMaxMotorTorque(id);
+    }
+
+    public static void b3RevoluteJoint_EnableSpring(b3JointId id, boolean v) {
+        B3WorldPort.enableRevoluteSpring(id, v);
+    }
+
+    public static boolean b3RevoluteJoint_IsSpringEnabled(b3JointId id) {
+        return B3WorldPort.isRevoluteSpringEnabled(id);
+    }
+
+    public static void b3RevoluteJoint_SetSpringHertz(b3JointId id, float v) {
+        B3WorldPort.setRevoluteHertz(id, v);
+    }
+
+    public static float b3RevoluteJoint_GetSpringHertz(b3JointId id) {
+        return B3WorldPort.getRevoluteHertz(id);
+    }
+
+    public static void b3RevoluteJoint_SetSpringDampingRatio(b3JointId id, float v) {
+        B3WorldPort.setRevoluteDamping(id, v);
+    }
+
+    public static float b3RevoluteJoint_GetSpringDampingRatio(b3JointId id) {
+        return B3WorldPort.getRevoluteDamping(id);
+    }
+
+    public static void b3RevoluteJoint_SetTargetAngle(b3JointId id, float v) {
+        B3WorldPort.setRevoluteTarget(id, v);
+    }
+
+    public static float b3RevoluteJoint_GetTargetAngle(b3JointId id) {
+        return B3WorldPort.getRevoluteTarget(id);
+    }
+
+    public static float b3RevoluteJoint_GetAngle(b3JointId id) {
+        return B3WorldPort.getRevoluteAngle(id);
+    }
+
+    public static void b3RevoluteJoint_EnableLimit(b3JointId id, boolean v) {
+        B3WorldPort.enableRevoluteLimit(id, v);
+    }
+
+    public static boolean b3RevoluteJoint_IsLimitEnabled(b3JointId id) {
+        return B3WorldPort.isRevoluteLimitEnabled(id);
+    }
+
+    public static float b3RevoluteJoint_GetLowerLimit(b3JointId id) {
+        return B3WorldPort.getRevoluteLower(id);
+    }
+
+    public static float b3RevoluteJoint_GetUpperLimit(b3JointId id) {
+        return B3WorldPort.getRevoluteUpper(id);
+    }
+
+    public static void b3RevoluteJoint_SetLimits(b3JointId id, float lo, float hi) {
+        B3WorldPort.setRevoluteLimits(id, lo, hi);
+    }
+
+    public static void b3RevoluteJoint_EnableMotor(b3JointId id, boolean v) {
+        B3WorldPort.enableRevoluteMotor(id, v);
+    }
+
+    public static boolean b3RevoluteJoint_IsMotorEnabled(b3JointId id) {
+        return B3WorldPort.isRevoluteMotorEnabled(id);
+    }
+
+    public static void b3RevoluteJoint_SetMotorSpeed(b3JointId id, float v) {
+        B3WorldPort.setRevoluteMotorSpeed(id, v);
+    }
+
+    public static float b3RevoluteJoint_GetMotorSpeed(b3JointId id) {
+        return B3WorldPort.getRevoluteMotorSpeed(id);
+    }
+
+    public static float b3RevoluteJoint_GetMotorTorque(b3JointId id) {
+        return B3WorldPort.getRevoluteMotorTorque(id);
+    }
+
+    public static void b3RevoluteJoint_SetMaxMotorTorque(b3JointId id, float v) {
+        B3WorldPort.setRevoluteMaxMotorTorque(id, v);
+    }
+
+    public static float b3RevoluteJoint_GetMaxMotorTorque(b3JointId id) {
+        return B3WorldPort.getRevoluteMaxMotorTorque(id);
+    }
+
+    public static void b3PrismaticJoint_EnableSpring(b3JointId id, boolean v) {
+        B3WorldPort.enablePrismaticSpring(id, v);
+    }
+
+    public static boolean b3PrismaticJoint_IsSpringEnabled(b3JointId id) {
+        return B3WorldPort.isPrismaticSpringEnabled(id);
+    }
+
+    public static void b3PrismaticJoint_SetSpringHertz(b3JointId id, float v) {
+        B3WorldPort.setPrismaticHertz(id, v);
+    }
+
+    public static float b3PrismaticJoint_GetSpringHertz(b3JointId id) {
+        return B3WorldPort.getPrismaticHertz(id);
+    }
+
+    public static void b3PrismaticJoint_SetSpringDampingRatio(b3JointId id, float v) {
+        B3WorldPort.setPrismaticDamping(id, v);
+    }
+
+    public static float b3PrismaticJoint_GetSpringDampingRatio(b3JointId id) {
+        return B3WorldPort.getPrismaticDamping(id);
+    }
+
+    public static void b3PrismaticJoint_SetTargetTranslation(b3JointId id, float v) {
+        B3WorldPort.setPrismaticTarget(id, v);
+    }
+
+    public static float b3PrismaticJoint_GetTargetTranslation(b3JointId id) {
+        return B3WorldPort.getPrismaticTarget(id);
+    }
+
+    public static void b3PrismaticJoint_EnableLimit(b3JointId id, boolean v) {
+        B3WorldPort.enablePrismaticLimit(id, v);
+    }
+
+    public static boolean b3PrismaticJoint_IsLimitEnabled(b3JointId id) {
+        return B3WorldPort.isPrismaticLimitEnabled(id);
+    }
+
+    public static float b3PrismaticJoint_GetLowerLimit(b3JointId id) {
+        return B3WorldPort.getPrismaticLower(id);
+    }
+
+    public static float b3PrismaticJoint_GetUpperLimit(b3JointId id) {
+        return B3WorldPort.getPrismaticUpper(id);
+    }
+
+    public static void b3PrismaticJoint_SetLimits(b3JointId id, float lo, float hi) {
+        B3WorldPort.setPrismaticLimits(id, lo, hi);
+    }
+
+    public static void b3PrismaticJoint_EnableMotor(b3JointId id, boolean v) {
+        B3WorldPort.enablePrismaticMotor(id, v);
+    }
+
+    public static boolean b3PrismaticJoint_IsMotorEnabled(b3JointId id) {
+        return B3WorldPort.isPrismaticMotorEnabled(id);
+    }
+
+    public static void b3PrismaticJoint_SetMotorSpeed(b3JointId id, float v) {
+        B3WorldPort.setPrismaticMotorSpeed(id, v);
+    }
+
+    public static float b3PrismaticJoint_GetMotorSpeed(b3JointId id) {
+        return B3WorldPort.getPrismaticMotorSpeed(id);
+    }
+
+    public static void b3PrismaticJoint_SetMaxMotorForce(b3JointId id, float v) {
+        B3WorldPort.setPrismaticMaxMotorForce(id, v);
+    }
+
+    public static float b3PrismaticJoint_GetMaxMotorForce(b3JointId id) {
+        return B3WorldPort.getPrismaticMaxMotorForce(id);
+    }
+
+    public static float b3PrismaticJoint_GetMotorForce(b3JointId id) {
+        return B3WorldPort.getPrismaticMotorForce(id);
+    }
+
+    public static float b3PrismaticJoint_GetTranslation(b3JointId id) {
+        return B3WorldPort.getPrismaticTranslation(id);
+    }
+
+    public static float b3PrismaticJoint_GetSpeed(b3JointId id) {
+        return B3WorldPort.getPrismaticSpeed(id);
+    }
+
+    public static void b3WheelJoint_EnableSuspension(b3JointId id, boolean v) {
+        B3WorldPort.enableWheelSuspension(id, v);
+    }
+
+    public static boolean b3WheelJoint_IsSuspensionEnabled(b3JointId id) {
+        return B3WorldPort.isWheelSuspensionEnabled(id);
+    }
+
+    public static void b3WheelJoint_SetSuspensionHertz(b3JointId id, float v) {
+        B3WorldPort.setWheelSuspensionHertz(id, v);
+    }
+
+    public static float b3WheelJoint_GetSuspensionHertz(b3JointId id) {
+        return B3WorldPort.getWheelSuspensionHertz(id);
+    }
+
+    public static void b3WheelJoint_SetSuspensionDampingRatio(b3JointId id, float v) {
+        B3WorldPort.setWheelSuspensionDamping(id, v);
+    }
+
+    public static float b3WheelJoint_GetSuspensionDampingRatio(b3JointId id) {
+        return B3WorldPort.getWheelSuspensionDamping(id);
+    }
+
+    public static void b3WheelJoint_EnableSuspensionLimit(b3JointId id, boolean v) {
+        B3WorldPort.enableWheelSuspensionLimit(id, v);
+    }
+
+    public static boolean b3WheelJoint_IsSuspensionLimitEnabled(b3JointId id) {
+        return B3WorldPort.isWheelSuspensionLimitEnabled(id);
+    }
+
+    public static float b3WheelJoint_GetLowerSuspensionLimit(b3JointId id) {
+        return B3WorldPort.getWheelLowerSuspensionLimit(id);
+    }
+
+    public static float b3WheelJoint_GetUpperSuspensionLimit(b3JointId id) {
+        return B3WorldPort.getWheelUpperSuspensionLimit(id);
+    }
+
+    public static void b3WheelJoint_SetSuspensionLimits(b3JointId id, float lo, float hi) {
+        B3WorldPort.setWheelSuspensionLimits(id, lo, hi);
+    }
+
+    public static void b3WheelJoint_EnableSpinMotor(b3JointId id, boolean v) {
+        B3WorldPort.enableWheelSpinMotor(id, v);
+    }
+
+    public static boolean b3WheelJoint_IsSpinMotorEnabled(b3JointId id) {
+        return B3WorldPort.isWheelSpinMotorEnabled(id);
+    }
+
+    public static void b3WheelJoint_SetSpinMotorSpeed(b3JointId id, float v) {
+        B3WorldPort.setWheelSpinMotorSpeed(id, v);
+    }
+
+    public static float b3WheelJoint_GetSpinMotorSpeed(b3JointId id) {
+        return B3WorldPort.getWheelSpinMotorSpeed(id);
+    }
+
+    public static void b3WheelJoint_SetMaxSpinTorque(b3JointId id, float v) {
+        B3WorldPort.setWheelMaxSpinTorque(id, v);
+    }
+
+    public static float b3WheelJoint_GetMaxSpinTorque(b3JointId id) {
+        return B3WorldPort.getWheelMaxSpinTorque(id);
+    }
+
+    public static float b3WheelJoint_GetSpinSpeed(b3JointId id) {
+        return B3WorldPort.getWheelSpinSpeed(id);
+    }
+
+    public static float b3WheelJoint_GetSpinTorque(b3JointId id) {
+        return B3WorldPort.getWheelSpinTorque(id);
+    }
+
+    public static void b3WheelJoint_EnableSteering(b3JointId id, boolean v) {
+        B3WorldPort.enableWheelSteering(id, v);
+    }
+
+    public static boolean b3WheelJoint_IsSteeringEnabled(b3JointId id) {
+        return B3WorldPort.isWheelSteeringEnabled(id);
+    }
+
+    public static void b3WheelJoint_SetSteeringHertz(b3JointId id, float v) {
+        B3WorldPort.setWheelSteeringHertz(id, v);
+    }
+
+    public static float b3WheelJoint_GetSteeringHertz(b3JointId id) {
+        return B3WorldPort.getWheelSteeringHertz(id);
+    }
+
+    public static void b3WheelJoint_SetSteeringDampingRatio(b3JointId id, float v) {
+        B3WorldPort.setWheelSteeringDamping(id, v);
+    }
+
+    public static float b3WheelJoint_GetSteeringDampingRatio(b3JointId id) {
+        return B3WorldPort.getWheelSteeringDamping(id);
+    }
+
+    public static void b3WheelJoint_SetMaxSteeringTorque(b3JointId id, float v) {
+        B3WorldPort.setWheelMaxSteeringTorque(id, v);
+    }
+
+    public static float b3WheelJoint_GetMaxSteeringTorque(b3JointId id) {
+        return B3WorldPort.getWheelMaxSteeringTorque(id);
+    }
+
+    public static void b3WheelJoint_EnableSteeringLimit(b3JointId id, boolean v) {
+        B3WorldPort.enableWheelSteeringLimit(id, v);
+    }
+
+    public static boolean b3WheelJoint_IsSteeringLimitEnabled(b3JointId id) {
+        return B3WorldPort.isWheelSteeringLimitEnabled(id);
+    }
+
+    public static float b3WheelJoint_GetLowerSteeringLimit(b3JointId id) {
+        return B3WorldPort.getWheelLowerSteeringLimit(id);
+    }
+
+    public static float b3WheelJoint_GetUpperSteeringLimit(b3JointId id) {
+        return B3WorldPort.getWheelUpperSteeringLimit(id);
+    }
+
+    public static void b3WheelJoint_SetSteeringLimits(b3JointId id, float lo, float hi) {
+        B3WorldPort.setWheelSteeringLimits(id, lo, hi);
+    }
+
+    public static void b3WheelJoint_SetTargetSteeringAngle(b3JointId id, float v) {
+        B3WorldPort.setWheelTargetSteeringAngle(id, v);
+    }
+
+    public static float b3WheelJoint_GetTargetSteeringAngle(b3JointId id) {
+        return B3WorldPort.getWheelTargetSteeringAngle(id);
+    }
+
+    public static float b3WheelJoint_GetSteeringAngle(b3JointId id) {
+        return B3WorldPort.getWheelSteeringAngle(id);
+    }
+
+    public static float b3WheelJoint_GetSteeringTorque(b3JointId id) {
+        return B3WorldPort.getWheelSteeringTorque(id);
+    }
+
+    public static b3ShapeId b3CreateSphereShape(b3BodyId bodyId, b3ShapeDef def, b3Sphere sphere) {
+        return B3WorldPort.createSphereShape(bodyId, def, sphere);
+    }
+
+    public static b3ShapeId b3CreateCapsuleShape(b3BodyId bodyId, b3ShapeDef def, b3Capsule capsule) {
+        return B3WorldPort.createCapsuleShape(bodyId, def, capsule);
+    }
+
+    public static b3ShapeId b3CreateHullShape(b3BodyId bodyId, b3ShapeDef def, b3HullData hull) {
+        return B3WorldPort.createHullShape(bodyId, def, hull);
+    }
+
+    public static b3ShapeId b3CreateTransformedHullShape(b3BodyId bodyId, b3ShapeDef def, b3HullData hull,
+            b3Transform transform, b3Vec3 scale) {
+        return B3WorldPort.createTransformedHullShape(bodyId, def, hull, transform, scale);
+    }
+
+    public static b3ShapeId b3CreateMeshShape(b3BodyId bodyId, b3ShapeDef def, b3MeshData mesh,
+            b3Vec3 scale) {
+        return B3WorldPort.createMeshShape(bodyId, def, mesh, scale);
+    }
+
+    public static b3ShapeId b3CreateHeightFieldShape(b3BodyId bodyId, b3ShapeDef def,
+            b3HeightFieldData heightField) {
+        return B3WorldPort.createHeightFieldShape(bodyId, def, heightField);
+    }
+
+    public static b3ShapeId b3CreateCompoundShape(b3BodyId bodyId, b3ShapeDef def, b3CompoundData compound) {
+        return B3WorldPort.createCompoundShape(bodyId, def, compound);
+    }
+
+    public static b3ShapeId b3CreateBakedCompoundShape(b3BodyId bodyId, b3ShapeDef def,
+            b3CompoundData compound) {
+        return B3WorldPort.createCompoundShape(bodyId, def, compound);
+    }
+
+    public static void b3DestroyShape(b3ShapeId shapeId, boolean updateBodyMass) {
+        B3WorldPort.destroyShape(shapeId, updateBodyMass);
+    }
+
+    public static boolean b3Shape_IsValid(b3ShapeId shapeId) {
+        return B3WorldPort.isShapeValid(shapeId);
+    }
+
+    public static int b3Shape_GetType(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeType(shapeId);
+    }
+
+    public static b3BodyId b3Shape_GetBody(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeBody(shapeId);
+    }
+
+    public static b3WorldId b3Shape_GetWorld(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeWorld(shapeId);
+    }
+
+    public static boolean b3Shape_IsSensor(b3ShapeId shapeId) {
+        return B3WorldPort.isShapeSensor(shapeId);
+    }
+
+    public static void b3Shape_SetName(b3ShapeId shapeId, String name) {
+        B3WorldPort.setShapeName(shapeId, name);
+    }
+
+    public static String b3Shape_GetName(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeName(shapeId);
+    }
+
+    public static void b3Shape_SetUserData(b3ShapeId shapeId, Object value) {
+        B3WorldPort.setShapeUserData(shapeId, value);
+    }
+
+    public static Object b3Shape_GetUserData(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeUserData(shapeId);
+    }
+
+    public static void b3Shape_SetDensity(b3ShapeId shapeId, float density, boolean updateBodyMass) {
+        B3WorldPort.setShapeDensity(shapeId, density, updateBodyMass);
+    }
+
+    public static float b3Shape_GetDensity(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeDensity(shapeId);
+    }
+
+    public static void b3Shape_SetFriction(b3ShapeId shapeId, float friction) {
+        B3WorldPort.setShapeFriction(shapeId, friction);
+    }
+
+    public static float b3Shape_GetFriction(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeFriction(shapeId);
+    }
+
+    public static void b3Shape_SetRestitution(b3ShapeId shapeId, float restitution) {
+        B3WorldPort.setShapeRestitution(shapeId, restitution);
+    }
+
+    public static float b3Shape_GetRestitution(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeRestitution(shapeId);
+    }
+
+    public static void b3Shape_SetSurfaceMaterial(b3ShapeId shapeId, b3SurfaceMaterial material) {
+        B3WorldPort.setShapeMaterial(shapeId, material);
+    }
+
+    public static b3SurfaceMaterial b3Shape_GetSurfaceMaterial(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeMaterial(shapeId);
+    }
+
+    public static int b3Shape_GetMeshMaterialCount(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeMaterialCount(shapeId);
+    }
+
+    public static void b3Shape_SetMeshMaterial(b3ShapeId shapeId, b3SurfaceMaterial material, int index) {
+        B3WorldPort.setShapeMeshMaterial(shapeId, material, index);
+    }
+
+    public static b3SurfaceMaterial b3Shape_GetMeshSurfaceMaterial(b3ShapeId shapeId, int index) {
+        return B3WorldPort.getShapeMeshMaterial(shapeId, index);
+    }
+
+    public static b3Filter b3Shape_GetFilter(b3ShapeId shapeId) {
+        return B3WorldPort.getShapeFilter(shapeId);
+    }
+
+    public static void b3Shape_SetFilter(b3ShapeId shapeId, b3Filter filter, boolean invokeContacts) {
+        B3WorldPort.setShapeFilter(shapeId, filter, invokeContacts);
+    }
+
+    public static void b3Shape_EnableSensorEvents(b3ShapeId id, boolean flag) {
+        B3WorldPort.enableShapeSensorEvents(id, flag);
+    }
+
+    public static boolean b3Shape_AreSensorEventsEnabled(b3ShapeId id) {
+        return B3WorldPort.areShapeSensorEventsEnabled(id);
+    }
+
+    public static void b3Shape_EnableContactEvents(b3ShapeId id, boolean flag) {
+        B3WorldPort.enableShapeContactEvents(id, flag);
+    }
+
+    public static boolean b3Shape_AreContactEventsEnabled(b3ShapeId id) {
+        return B3WorldPort.areShapeContactEventsEnabled(id);
+    }
+
+    public static void b3Shape_EnablePreSolveEvents(b3ShapeId id, boolean flag) {
+        B3WorldPort.enableShapePreSolveEvents(id, flag);
+    }
+
+    public static boolean b3Shape_ArePreSolveEventsEnabled(b3ShapeId id) {
+        return B3WorldPort.areShapePreSolveEventsEnabled(id);
+    }
+
+    public static void b3Shape_EnableHitEvents(b3ShapeId id, boolean flag) {
+        B3WorldPort.enableShapeHitEvents(id, flag);
+    }
+
+    public static boolean b3Shape_AreHitEventsEnabled(b3ShapeId id) {
+        return B3WorldPort.areShapeHitEventsEnabled(id);
+    }
+
+    public static b3AABB b3Shape_GetAABB(b3ShapeId id) {
+        return B3WorldPort.getShapeAabb(id);
+    }
+
+    public static b3MassData b3Shape_ComputeMassData(b3ShapeId id) {
+        return B3WorldPort.computeShapeMass(id);
+    }
+
+    public static b3WorldCastOutput b3Shape_RayCast(b3ShapeId id, b3Pos origin, b3Vec3 translation) {
+        return B3WorldPort.rayCastShape(id, origin, translation);
+    }
+
+    public static b3Vec3 b3Shape_GetClosestPoint(b3ShapeId id, b3Vec3 target) {
+        return B3WorldPort.getShapeClosestPoint(id, target);
+    }
+
+    public static b3Sphere b3Shape_GetSphere(b3ShapeId id) {
+        return B3WorldPort.getShapeSphere(id);
+    }
+
+    public static b3Capsule b3Shape_GetCapsule(b3ShapeId id) {
+        return B3WorldPort.getShapeCapsule(id);
+    }
+
+    public static void b3Shape_SetSphere(b3ShapeId id, b3Sphere sphere) {
+        B3WorldPort.setShapeSphere(id, sphere);
+    }
+
+    public static void b3Shape_SetCapsule(b3ShapeId id, b3Capsule capsule) {
+        B3WorldPort.setShapeCapsule(id, capsule);
+    }
+
+    public static void b3Shape_SetHull(b3ShapeId id, b3HullData hull) {
+        B3WorldPort.setShapeHull(id, hull);
+    }
+
+    public static void b3Shape_SetMesh(b3ShapeId id, b3MeshData mesh, b3Vec3 scale) {
+        B3WorldPort.setShapeMesh(id, mesh, scale);
+    }
+
+    public static void b3Shape_ApplyWind(b3ShapeId id, b3Vec3 wind, float drag, float lift, float maxSpeed,
+            boolean wake) {
+        B3WorldPort.applyShapeWind(id, wind, drag, lift, maxSpeed, wake);
+    }
+
     public static b3CompoundData b3Shape_GetCompound(b3ShapeId shapeId) {
         return B3WorldPort.getShapeCompound(shapeId);
     }
 
-    public static b3HullData b3Shape_GetHull(b3ShapeId id){return B3WorldPort.getShapeHull(id);}
-    public static b3Mesh b3Shape_GetMesh(b3ShapeId id){return B3WorldPort.getShapeMesh(id);}
-    public static b3HeightFieldData b3Shape_GetHeightField(b3ShapeId id){return B3WorldPort.getShapeHeightField(id);}
-    public static int b3Shape_GetContactCapacity(b3ShapeId id){return B3WorldPort.getShapeContactCapacity(id);}
-    public static int b3Shape_GetContactData(b3ShapeId id,b3ContactData[]data,int capacity){return B3WorldPort.getShapeContactData(id,data,capacity);}
-    public static int b3Shape_GetSensorCapacity(b3ShapeId id){return B3WorldPort.getShapeSensorCapacity(id);}
-    public static int b3Shape_GetSensorData(b3ShapeId id,b3ShapeId[]data,int capacity){return B3WorldPort.getShapeSensorData(id,data,capacity);}
-    public static boolean b3Contact_IsValid(b3ContactId id){return B3WorldPort.isContactValid(id);}
-    public static b3ContactData b3Contact_GetData(b3ContactId id){return B3WorldPort.getContactData(id);}
-    public static b3ContactEvents b3World_GetContactEvents(b3WorldId id){return B3WorldPort.getContactEvents(id);}
-    public static b3SensorEvents b3World_GetSensorEvents(b3WorldId id){return B3WorldPort.getSensorEvents(id);}
-    public static b3BodyEvents b3World_GetBodyEvents(b3WorldId id){return B3WorldPort.getBodyEvents(id);}
-    public static b3JointEvents b3World_GetJointEvents(b3WorldId id){return B3WorldPort.getJointEvents(id);}
-    public static b3Counters b3World_GetCounters(b3WorldId id){return B3WorldPort.getCounters(id);}
-    public static void b3World_Step(b3WorldId id,float timeStep,int subStepCount){B3WorldPort.stepWorld(id,timeStep,subStepCount);}
-    public static void b3World_Draw(b3WorldId id,b3DebugDraw draw,long maskBits){B3WorldPort.drawWorld(id,draw,maskBits);}
-    public static b3Recording b3CreateRecording(int byteCapacity){return B3RecordingPort.create(byteCapacity);}
-    public static void b3DestroyRecording(b3Recording recording){B3RecordingPort.destroy(recording);}
-    public static byte[] b3Recording_GetData(b3Recording recording){return B3RecordingPort.getData(recording);}
-    public static int b3Recording_GetSize(b3Recording recording){return B3RecordingPort.getSize(recording);}
-    public static boolean b3SaveRecordingToFile(b3Recording recording,String path){return B3RecordingPort.save(recording,path);}
-    public static b3Recording b3LoadRecordingFromFile(String path){return B3RecordingPort.load(path);}
-    public static void b3World_StartRecording(b3WorldId worldId,b3Recording recording){B3WorldPort.startRecording(worldId,recording);}
-    public static void b3World_StopRecording(b3WorldId worldId){B3WorldPort.stopRecording(worldId);}
-    public static boolean b3ValidateReplay(byte[]data,int size,int workerCount){return B3RecordingPort.validateReplay(data,size,workerCount);}
+    public static b3HullData b3Shape_GetHull(b3ShapeId id) {
+        return B3WorldPort.getShapeHull(id);
+    }
+
+    public static b3Mesh b3Shape_GetMesh(b3ShapeId id) {
+        return B3WorldPort.getShapeMesh(id);
+    }
+
+    public static b3HeightFieldData b3Shape_GetHeightField(b3ShapeId id) {
+        return B3WorldPort.getShapeHeightField(id);
+    }
+
+    public static int b3Shape_GetContactCapacity(b3ShapeId id) {
+        return B3WorldPort.getShapeContactCapacity(id);
+    }
+
+    public static int b3Shape_GetContactData(b3ShapeId id, b3ContactData[] data, int capacity) {
+        return B3WorldPort.getShapeContactData(id, data, capacity);
+    }
+
+    public static int b3Shape_GetSensorCapacity(b3ShapeId id) {
+        return B3WorldPort.getShapeSensorCapacity(id);
+    }
+
+    public static int b3Shape_GetSensorData(b3ShapeId id, b3ShapeId[] data, int capacity) {
+        return B3WorldPort.getShapeSensorData(id, data, capacity);
+    }
+
+    public static boolean b3Contact_IsValid(b3ContactId id) {
+        return B3WorldPort.isContactValid(id);
+    }
+
+    public static b3ContactData b3Contact_GetData(b3ContactId id) {
+        return B3WorldPort.getContactData(id);
+    }
+
+    public static b3ContactEvents b3World_GetContactEvents(b3WorldId id) {
+        return B3WorldPort.getContactEvents(id);
+    }
+
+    public static b3SensorEvents b3World_GetSensorEvents(b3WorldId id) {
+        return B3WorldPort.getSensorEvents(id);
+    }
+
+    public static b3BodyEvents b3World_GetBodyEvents(b3WorldId id) {
+        return B3WorldPort.getBodyEvents(id);
+    }
+
+    public static b3JointEvents b3World_GetJointEvents(b3WorldId id) {
+        return B3WorldPort.getJointEvents(id);
+    }
+
+    public static b3Counters b3World_GetCounters(b3WorldId id) {
+        return B3WorldPort.getCounters(id);
+    }
+
+    public static void b3World_Step(b3WorldId id, float timeStep, int subStepCount) {
+        B3WorldPort.stepWorld(id, timeStep, subStepCount);
+    }
+
+    public static void b3World_Draw(b3WorldId id, b3DebugDraw draw, long maskBits) {
+        B3WorldPort.drawWorld(id, draw, maskBits);
+    }
+
+    public static b3Recording b3CreateRecording(int byteCapacity) {
+        return B3RecordingPort.create(byteCapacity);
+    }
+
+    public static void b3DestroyRecording(b3Recording recording) {
+        B3RecordingPort.destroy(recording);
+    }
+
+    public static byte[] b3Recording_GetData(b3Recording recording) {
+        return B3RecordingPort.getData(recording);
+    }
+
+    public static int b3Recording_GetSize(b3Recording recording) {
+        return B3RecordingPort.getSize(recording);
+    }
+
+    public static boolean b3SaveRecordingToFile(b3Recording recording, String path) {
+        return B3RecordingPort.save(recording, path);
+    }
+
+    public static b3Recording b3LoadRecordingFromFile(String path) {
+        return B3RecordingPort.load(path);
+    }
+
+    public static void b3World_StartRecording(b3WorldId worldId, b3Recording recording) {
+        B3WorldPort.startRecording(worldId, recording);
+    }
+
+    public static void b3World_StopRecording(b3WorldId worldId) {
+        B3WorldPort.stopRecording(worldId);
+    }
+
+    public static boolean b3ValidateReplay(byte[] data, int size, int workerCount) {
+        return B3RecordingPort.validateReplay(data, size, workerCount);
+    }
+
     public static b3RecPlayer b3CreatePlayer(byte[] data, int size, int workerCount) {
         return B3RecPlayerPort.create(data, size, workerCount);
     }
@@ -2993,41 +4081,157 @@ public final class B3 {
         B3RecPlayerPort.destroy(player);
     }
 
-    public static b3RecPlayer b3RecPlayer_Create(byte[]data,int size,int workerCount){return B3RecPlayerPort.create(data,size,workerCount);}
-    public static void b3RecPlayer_Destroy(b3RecPlayer player){B3RecPlayerPort.destroy(player);}
-    public static boolean b3RecPlayer_StepFrame(b3RecPlayer player){return B3RecPlayerPort.stepFrame(player);}
-    public static void b3RecPlayer_SubStepFrame(b3RecPlayer player){B3RecPlayerPort.subStepFrame(player);}
-    public static void b3RecPlayer_Restart(b3RecPlayer player){B3RecPlayerPort.restart(player);}
-    public static void b3RecPlayer_SeekFrame(b3RecPlayer player,int targetFrame){B3RecPlayerPort.seekFrame(player,targetFrame);}
-    public static void b3RecPlayer_SetKeyframePolicy(b3RecPlayer player,long budgetBytes,int minIntervalFrames){B3RecPlayerPort.setKeyframePolicy(player,budgetBytes,minIntervalFrames);}
-    public static long b3RecPlayer_GetKeyframeBudget(b3RecPlayer player){return B3RecPlayerPort.getKeyframeBudget(player);}
-    public static int b3RecPlayer_GetKeyframeMinInterval(b3RecPlayer player){return B3RecPlayerPort.getKeyframeMinInterval(player);}
-    public static int b3RecPlayer_GetKeyframeInterval(b3RecPlayer player){return B3RecPlayerPort.getKeyframeInterval(player);}
-    public static long b3RecPlayer_GetKeyframeBytes(b3RecPlayer player){return B3RecPlayerPort.getKeyframeBytes(player);}
-    public static b3WorldId b3RecPlayer_GetWorldId(b3RecPlayer player){return B3RecPlayerPort.getWorldId(player);}
-    public static int b3RecPlayer_GetFrame(b3RecPlayer player){return B3RecPlayerPort.getFrame(player);}
-    public static int b3RecPlayer_GetFrameCount(b3RecPlayer player){return B3RecPlayerPort.getFrameCount(player);}
-    public static boolean b3RecPlayer_IsAtEnd(b3RecPlayer player){return B3RecPlayerPort.isAtEnd(player);}
-    public static boolean b3RecPlayer_IsAtPreStep(b3RecPlayer player){return B3RecPlayerPort.isAtPreStep(player);}
-    public static boolean b3RecPlayer_HasDiverged(b3RecPlayer player){return B3RecPlayerPort.hasDiverged(player);}
-    public static b3RecPlayerInfo b3RecPlayer_GetInfo(b3RecPlayer player){return B3RecPlayerPort.getInfo(player);}
-    public static int b3RecPlayer_GetDivergeFrame(b3RecPlayer player){return B3RecPlayerPort.getDivergeFrame(player);}
-    public static void b3RecPlayer_SetWorkerCount(b3RecPlayer player,int count){B3RecPlayerPort.setWorkerCount(player,count);}
-    public static int b3RecPlayer_GetBodyCount(b3RecPlayer player){return B3RecPlayerPort.getBodyCount(player);}
-    public static b3BodyId b3RecPlayer_GetBodyId(b3RecPlayer player,int index){return B3RecPlayerPort.getBodyId(player,index);}
-    public static int b3RecPlayer_GetFrameQueryCount(b3RecPlayer player){return B3RecPlayerPort.getFrameQueryCount(player);}
-    public static b3RecQueryInfo b3RecPlayer_GetFrameQuery(b3RecPlayer player,int index){return B3RecPlayerPort.getFrameQuery(player,index);}
-    public static b3RecQueryHit b3RecPlayer_GetFrameQueryHit(b3RecPlayer player,int queryIndex,int hitIndex){return B3RecPlayerPort.getFrameQueryHit(player,queryIndex,hitIndex);}
-    public static void b3RecPlayer_DrawFrameQueries(b3RecPlayer player,b3DebugDraw draw,int queryIndex,int selectedIndex){B3RecPlayerPort.drawFrameQueries(player,draw,queryIndex,selectedIndex);}
-    public static void b3RecPlayer_SetDebugShapeCallbacks(b3RecPlayer player,b3CreateDebugShapeCallback createDebugShape,b3DestroyDebugShapeCallback destroyDebugShape,Object context){B3RecPlayerPort.setDebugShapeCallbacks(player,createDebugShape,destroyDebugShape,context);}
-    public static b3AABB b3World_GetBounds(b3WorldId id){return B3WorldPort.getWorldBounds(id);}
-    public static b3TreeStats b3World_OverlapAABB(b3WorldId id,b3AABB aabb,b3QueryFilter filter,b3OverlapResultFcn callback,Object context){return B3WorldPort.overlapWorldAabb(id,aabb,filter,callback,context);}
-    public static b3TreeStats b3World_OverlapShape(b3WorldId id,b3Pos origin,b3ShapeProxy proxy,b3QueryFilter filter,b3OverlapResultFcn callback,Object context){return B3WorldPort.overlapWorldShape(id,origin,proxy,filter,callback,context);}
-    public static b3TreeStats b3World_CastRay(b3WorldId id,b3Pos origin,b3Vec3 translation,b3QueryFilter filter,b3CastResultFcn callback,Object context){return B3WorldPort.castWorldRay(id,origin,translation,filter,callback,context);}
-    public static b3RayResult b3World_CastRayClosest(b3WorldId id,b3Pos origin,b3Vec3 translation,b3QueryFilter filter){return B3WorldPort.castWorldRayClosest(id,origin,translation,filter);}
-    public static b3TreeStats b3World_CastShape(b3WorldId id,b3Pos origin,b3ShapeProxy proxy,b3Vec3 translation,b3QueryFilter filter,b3CastResultFcn callback,Object context){return B3WorldPort.castWorldShape(id,origin,proxy,translation,filter,callback,context);}
-    public static float b3World_CastMover(b3WorldId id,b3Pos origin,b3Capsule mover,b3Vec3 translation,b3QueryFilter filter,b3MoverFilterFcn callback,Object context){return B3WorldPort.castWorldMover(id,origin,mover,translation,filter,callback,context);}
-    public static void b3World_CollideMover(b3WorldId id,b3Pos origin,b3Capsule mover,b3QueryFilter filter,b3PlaneResultFcn callback,Object context){B3WorldPort.collideWorldMover(id,origin,mover,filter,callback,context);}
+    public static b3RecPlayer b3RecPlayer_Create(byte[] data, int size, int workerCount) {
+        return B3RecPlayerPort.create(data, size, workerCount);
+    }
+
+    public static void b3RecPlayer_Destroy(b3RecPlayer player) {
+        B3RecPlayerPort.destroy(player);
+    }
+
+    public static boolean b3RecPlayer_StepFrame(b3RecPlayer player) {
+        return B3RecPlayerPort.stepFrame(player);
+    }
+
+    public static void b3RecPlayer_SubStepFrame(b3RecPlayer player) {
+        B3RecPlayerPort.subStepFrame(player);
+    }
+
+    public static void b3RecPlayer_Restart(b3RecPlayer player) {
+        B3RecPlayerPort.restart(player);
+    }
+
+    public static void b3RecPlayer_SeekFrame(b3RecPlayer player, int targetFrame) {
+        B3RecPlayerPort.seekFrame(player, targetFrame);
+    }
+
+    public static void b3RecPlayer_SetKeyframePolicy(b3RecPlayer player, long budgetBytes,
+            int minIntervalFrames) {
+        B3RecPlayerPort.setKeyframePolicy(player, budgetBytes, minIntervalFrames);
+    }
+
+    public static long b3RecPlayer_GetKeyframeBudget(b3RecPlayer player) {
+        return B3RecPlayerPort.getKeyframeBudget(player);
+    }
+
+    public static int b3RecPlayer_GetKeyframeMinInterval(b3RecPlayer player) {
+        return B3RecPlayerPort.getKeyframeMinInterval(player);
+    }
+
+    public static int b3RecPlayer_GetKeyframeInterval(b3RecPlayer player) {
+        return B3RecPlayerPort.getKeyframeInterval(player);
+    }
+
+    public static long b3RecPlayer_GetKeyframeBytes(b3RecPlayer player) {
+        return B3RecPlayerPort.getKeyframeBytes(player);
+    }
+
+    public static b3WorldId b3RecPlayer_GetWorldId(b3RecPlayer player) {
+        return B3RecPlayerPort.getWorldId(player);
+    }
+
+    public static int b3RecPlayer_GetFrame(b3RecPlayer player) {
+        return B3RecPlayerPort.getFrame(player);
+    }
+
+    public static int b3RecPlayer_GetFrameCount(b3RecPlayer player) {
+        return B3RecPlayerPort.getFrameCount(player);
+    }
+
+    public static boolean b3RecPlayer_IsAtEnd(b3RecPlayer player) {
+        return B3RecPlayerPort.isAtEnd(player);
+    }
+
+    public static boolean b3RecPlayer_IsAtPreStep(b3RecPlayer player) {
+        return B3RecPlayerPort.isAtPreStep(player);
+    }
+
+    public static boolean b3RecPlayer_HasDiverged(b3RecPlayer player) {
+        return B3RecPlayerPort.hasDiverged(player);
+    }
+
+    public static b3RecPlayerInfo b3RecPlayer_GetInfo(b3RecPlayer player) {
+        return B3RecPlayerPort.getInfo(player);
+    }
+
+    public static int b3RecPlayer_GetDivergeFrame(b3RecPlayer player) {
+        return B3RecPlayerPort.getDivergeFrame(player);
+    }
+
+    public static void b3RecPlayer_SetWorkerCount(b3RecPlayer player, int count) {
+        B3RecPlayerPort.setWorkerCount(player, count);
+    }
+
+    public static int b3RecPlayer_GetBodyCount(b3RecPlayer player) {
+        return B3RecPlayerPort.getBodyCount(player);
+    }
+
+    public static b3BodyId b3RecPlayer_GetBodyId(b3RecPlayer player, int index) {
+        return B3RecPlayerPort.getBodyId(player, index);
+    }
+
+    public static int b3RecPlayer_GetFrameQueryCount(b3RecPlayer player) {
+        return B3RecPlayerPort.getFrameQueryCount(player);
+    }
+
+    public static b3RecQueryInfo b3RecPlayer_GetFrameQuery(b3RecPlayer player, int index) {
+        return B3RecPlayerPort.getFrameQuery(player, index);
+    }
+
+    public static b3RecQueryHit b3RecPlayer_GetFrameQueryHit(b3RecPlayer player, int queryIndex,
+            int hitIndex) {
+        return B3RecPlayerPort.getFrameQueryHit(player, queryIndex, hitIndex);
+    }
+
+    public static void b3RecPlayer_DrawFrameQueries(b3RecPlayer player, b3DebugDraw draw, int queryIndex,
+            int selectedIndex) {
+        B3RecPlayerPort.drawFrameQueries(player, draw, queryIndex, selectedIndex);
+    }
+
+    public static void b3RecPlayer_SetDebugShapeCallbacks(b3RecPlayer player,
+            b3CreateDebugShapeCallback createDebugShape, b3DestroyDebugShapeCallback destroyDebugShape,
+            Object context) {
+        B3RecPlayerPort.setDebugShapeCallbacks(player, createDebugShape, destroyDebugShape, context);
+    }
+
+    public static b3AABB b3World_GetBounds(b3WorldId id) {
+        return B3WorldPort.getWorldBounds(id);
+    }
+
+    public static b3TreeStats b3World_OverlapAABB(b3WorldId id, b3AABB aabb, b3QueryFilter filter,
+            b3OverlapResultFcn callback, Object context) {
+        return B3WorldPort.overlapWorldAabb(id, aabb, filter, callback, context);
+    }
+
+    public static b3TreeStats b3World_OverlapShape(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
+            b3QueryFilter filter, b3OverlapResultFcn callback, Object context) {
+        return B3WorldPort.overlapWorldShape(id, origin, proxy, filter, callback, context);
+    }
+
+    public static b3TreeStats b3World_CastRay(b3WorldId id, b3Pos origin, b3Vec3 translation,
+            b3QueryFilter filter, b3CastResultFcn callback, Object context) {
+        return B3WorldPort.castWorldRay(id, origin, translation, filter, callback, context);
+    }
+
+    public static b3RayResult b3World_CastRayClosest(b3WorldId id, b3Pos origin, b3Vec3 translation,
+            b3QueryFilter filter) {
+        return B3WorldPort.castWorldRayClosest(id, origin, translation, filter);
+    }
+
+    public static b3TreeStats b3World_CastShape(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
+            b3Vec3 translation, b3QueryFilter filter, b3CastResultFcn callback, Object context) {
+        return B3WorldPort.castWorldShape(id, origin, proxy, translation, filter, callback, context);
+    }
+
+    public static float b3World_CastMover(b3WorldId id, b3Pos origin, b3Capsule mover, b3Vec3 translation,
+            b3QueryFilter filter, b3MoverFilterFcn callback, Object context) {
+        return B3WorldPort.castWorldMover(id, origin, mover, translation, filter, callback, context);
+    }
+
+    public static void b3World_CollideMover(b3WorldId id, b3Pos origin, b3Capsule mover, b3QueryFilter filter,
+            b3PlaneResultFcn callback, Object context) {
+        B3WorldPort.collideWorldMover(id, origin, mover, filter, callback, context);
+    }
 
     public static b3CompoundData b3CreateCompound(b3CompoundDef def) {
         return B3CompoundPort.createCompound(def);
@@ -3074,7 +4278,9 @@ public final class B3 {
      * Invalid or unsupported blobs return null.
      */
     public static b3CompoundData b3ValidateCompound(byte[] bytes, int byteCount) {
-        if (bytes == null || byteCount < B3CompoundFormat.HEADER_BYTES || byteCount > bytes.length) return null;
+        if (bytes == null || byteCount < B3CompoundFormat.HEADER_BYTES || byteCount > bytes.length) {
+            return null;
+        }
         try {
             return B3CompoundFormat.read(byteCount == bytes.length ? bytes : Arrays.copyOf(bytes, byteCount));
         } catch (IllegalArgumentException failure) {
@@ -3107,9 +4313,9 @@ public final class B3 {
     }
 
     public static int b3BroadPhase_CreateProxy(b3BroadPhase broadPhase, int proxyType, b3AABB aabb,
-                                               long categoryBits, int shapeIndex, boolean forcePairCreation) {
+            long categoryBits, int shapeIndex, boolean forcePairCreation) {
         return B3BroadPhasePort.createProxy(broadPhase, proxyType, aabb, categoryBits,
-            shapeIndex, forcePairCreation);
+                shapeIndex, forcePairCreation);
     }
 
     public static void b3BroadPhase_DestroyProxy(b3BroadPhase broadPhase, int proxyKey) {
@@ -3141,7 +4347,7 @@ public final class B3 {
     }
 
     public static boolean b3OverlapCompound(b3CompoundData shape, b3Transform shapeTransform,
-                                            b3ShapeProxy proxy) {
+            b3ShapeProxy proxy) {
         return B3CompoundPort.overlapCompound(shape, shapeTransform, proxy);
     }
 
@@ -3154,16 +4360,17 @@ public final class B3 {
     }
 
     public static void b3QueryCompound(b3CompoundData compound, b3AABB aabb,
-                                       b3CompoundQueryFcn fcn, Object context) {
+            b3CompoundQueryFcn fcn, Object context) {
         B3CompoundPort.queryCompound(compound, aabb, fcn, context);
     }
 
     public static int b3CollideMoverAndCompound(b3PlaneResult[] planes, int capacity,
-                                                b3CompoundData shape, b3Capsule mover) {
+            b3CompoundData shape, b3Capsule mover) {
         return B3CompoundPort.collideMoverAndCompound(planes, capacity, shape, mover);
     }
 
-    public static b3Sweep b3MakeCompoundChildSweep(b3Transform compoundTransform, b3Transform childTransform) {
+    public static b3Sweep b3MakeCompoundChildSweep(b3Transform compoundTransform,
+            b3Transform childTransform) {
         b3Transform transform = b3MulTransforms(compoundTransform, childTransform);
         b3Sweep sweep = new b3Sweep();
         sweep.localCenter = new b3Vec3();
@@ -3176,7 +4383,7 @@ public final class B3 {
 
     public static boolean b3OverlapSphere(b3Sphere shape, b3Transform shapeTransform, b3ShapeProxy proxy) {
         b3DistanceInput input = new b3DistanceInput();
-        input.proxyA = new b3ShapeProxy(new b3Vec3[] {shape.center}, 1, shape.radius);
+        input.proxyA = new b3ShapeProxy(new b3Vec3[] { shape.center }, 1, shape.radius);
         input.proxyB = proxy;
         input.transform = b3InvMulTransforms(shapeTransform, b3Transform_identity);
         input.useRadii = true;
@@ -3185,7 +4392,7 @@ public final class B3 {
 
     public static boolean b3OverlapCapsule(b3Capsule shape, b3Transform shapeTransform, b3ShapeProxy proxy) {
         b3DistanceInput input = new b3DistanceInput();
-        input.proxyA = new b3ShapeProxy(new b3Vec3[] {shape.center1, shape.center2}, 2, shape.radius);
+        input.proxyA = new b3ShapeProxy(new b3Vec3[] { shape.center1, shape.center2 }, 2, shape.radius);
         input.proxyB = proxy;
         input.transform = b3InvMulTransforms(shapeTransform, b3Transform_identity);
         input.useRadii = true;
@@ -3197,7 +4404,9 @@ public final class B3 {
         b3Vec3 closest = b3PointToSegmentDistance(mover.center1, mover.center2, shape.center);
         float[] distance = new float[1];
         b3Vec3 normal = b3GetLengthAndNormalize(distance, b3Sub(closest, shape.center));
-        if (distance[0] > totalRadius) return 0;
+        if (distance[0] > totalRadius) {
+            return 0;
+        }
         if (distance[0] < B3_LINEAR_SLOP()) {
             float[] length = new float[1];
             b3Vec3 axis = b3GetLengthAndNormalize(length, b3Sub(mover.center2, mover.center1));
@@ -3213,10 +4422,12 @@ public final class B3 {
     public static int b3CollideMoverAndCapsule(b3PlaneResult result, b3Capsule shape, b3Capsule mover) {
         float totalRadius = mover.radius + shape.radius;
         b3SegmentDistanceResult approach = b3SegmentDistance(shape.center1, shape.center2,
-            mover.center1, mover.center2);
+                mover.center1, mover.center2);
         float[] distance = new float[1];
         b3Vec3 normal = b3GetLengthAndNormalize(distance, b3Sub(approach.point2, approach.point1));
-        if (distance[0] > totalRadius) return 0;
+        if (distance[0] > totalRadius) {
+            return 0;
+        }
         if (distance[0] < B3_LINEAR_SLOP()) {
             float[] length = new float[1];
             b3Vec3 axis = b3GetLengthAndNormalize(length, b3Sub(mover.center2, mover.center1));
@@ -3292,7 +4503,8 @@ public final class B3 {
             s2 = 0.0f;
         } else {
             float denom = a * e - b * b;
-            s1 = denom > 1000.0f * Float.MIN_NORMAL ? b3ClampFloat((b * f - c * e) / denom, 0.0f, 1.0f) : 0.0f;
+            s1 = denom > 1000.0f * Float.MIN_NORMAL ? b3ClampFloat((b * f - c * e) / denom, 0.0f, 1.0f)
+                    : 0.0f;
             s2 = (b * s1 + f) / e;
             if (s2 < 0.0f) {
                 s1 = b3ClampFloat(-c / a, 0.0f, 1.0f);
@@ -3332,7 +4544,7 @@ public final class B3 {
 
     private static float[] b3BarycentricCoordsEdge(b3Vec3 a, b3Vec3 b) {
         b3Vec3 ab = b3Sub(b, a);
-        return new float[] {b3Dot(b, ab), -b3Dot(a, ab), b3Dot(ab, ab)};
+        return new float[] { b3Dot(b, ab), -b3Dot(a, ab), b3Dot(ab, ab) };
     }
 
     private static float[] b3BarycentricCoordsTri(b3Vec3 a, b3Vec3 b, b3Vec3 c) {
@@ -3340,10 +4552,10 @@ public final class B3 {
         b3Vec3 ac = b3Sub(c, a);
         b3Vec3 abXac = b3Cross(ab, ac);
         return new float[] {
-            b3Dot(b3Cross(b, c), abXac),
-            b3Dot(b3Cross(c, a), abXac),
-            b3Dot(b3Cross(a, b), abXac),
-            b3Dot(abXac, abXac)
+                b3Dot(b3Cross(b, c), abXac),
+                b3Dot(b3Cross(c, a), abXac),
+                b3Dot(b3Cross(a, b), abXac),
+                b3Dot(abXac, abXac)
         };
     }
 
@@ -3351,11 +4563,11 @@ public final class B3 {
         float divisor = b3ScalarTripleProduct(b3Sub(b, a), b3Sub(c, a), b3Sub(d, a));
         float sign = divisor < 0.0f ? -1.0f : 1.0f;
         return new float[] {
-            sign * b3ScalarTripleProduct(b, c, d),
-            sign * b3ScalarTripleProduct(a, d, c),
-            sign * b3ScalarTripleProduct(a, b, d),
-            sign * b3ScalarTripleProduct(a, c, b),
-            sign * divisor
+                sign * b3ScalarTripleProduct(b, c, d),
+                sign * b3ScalarTripleProduct(a, d, c),
+                sign * b3ScalarTripleProduct(a, b, d),
+                sign * b3ScalarTripleProduct(a, c, b),
+                sign * divisor
         };
     }
 
@@ -3370,7 +4582,7 @@ public final class B3 {
                 return b3Length(b3Cross(b3Sub(v[1].w, v[0].w), b3Sub(v[2].w, v[0].w))) / 2.0f;
             case 4:
                 return b3ScalarTripleProduct(b3Sub(v[1].w, v[0].w), b3Sub(v[2].w, v[0].w),
-                    b3Sub(v[3].w, v[0].w)) / 6.0f;
+                        b3Sub(v[3].w, v[0].w)) / 6.0f;
             default:
                 throw new IllegalStateException("invalid simplex count " + simplex.count);
         }
@@ -3392,7 +4604,7 @@ public final class B3 {
     }
 
     private static boolean b3SetSimplex2(b3Simplex simplex, b3SimplexVertex a, b3SimplexVertex b,
-                                          float weightA, float weightB, float divisor) {
+            float weightA, float weightB, float divisor) {
         if (divisor <= 0.0f) {
             return false;
         }
@@ -3406,8 +4618,8 @@ public final class B3 {
     }
 
     private static boolean b3SetSimplex2ByDivision(b3Simplex simplex, b3SimplexVertex a,
-                                                    b3SimplexVertex b, float weightA,
-                                                    float weightB, float divisor) {
+            b3SimplexVertex b, float weightA,
+            float weightB, float divisor) {
         if (divisor <= 0.0f) {
             return false;
         }
@@ -3420,7 +4632,7 @@ public final class B3 {
     }
 
     private static boolean b3SetSimplex3(b3Simplex simplex, b3SimplexVertex a, b3SimplexVertex b,
-                                          b3SimplexVertex c, float wa, float wb, float wc, float divisor) {
+            b3SimplexVertex c, float wa, float wb, float wc, float divisor) {
         if (divisor <= 0.0f) {
             return false;
         }
@@ -3568,29 +4780,30 @@ public final class B3 {
         b3SimplexVertex[] v = simplex.vertices;
         switch (simplex.count) {
             case 1:
-                return new b3Vec3[] {v[0].wA.copy(), v[0].wB.copy()};
+                return new b3Vec3[] { v[0].wA.copy(), v[0].wB.copy() };
             case 2:
                 return new b3Vec3[] {
-                    b3Blend2(v[0].a, v[0].wA, v[1].a, v[1].wA),
-                    b3Blend2(v[0].a, v[0].wB, v[1].a, v[1].wB)
+                        b3Blend2(v[0].a, v[0].wA, v[1].a, v[1].wA),
+                        b3Blend2(v[0].a, v[0].wB, v[1].a, v[1].wB)
                 };
             case 3:
                 return new b3Vec3[] {
-                    b3Blend3(v[0].a, v[0].wA, v[1].a, v[1].wA, v[2].a, v[2].wA),
-                    b3Blend3(v[0].a, v[0].wB, v[1].a, v[1].wB, v[2].a, v[2].wB)
+                        b3Blend3(v[0].a, v[0].wA, v[1].a, v[1].wA, v[2].a, v[2].wA),
+                        b3Blend3(v[0].a, v[0].wB, v[1].a, v[1].wB, v[2].a, v[2].wB)
                 };
             case 4:
                 b3Vec3 sum = b3Add(b3Blend2(v[0].a, v[0].wA, v[1].a, v[1].wA),
-                    b3Blend2(v[2].a, v[2].wA, v[3].a, v[3].wA));
-                return new b3Vec3[] {sum, sum.copy()};
+                        b3Blend2(v[2].a, v[2].wA, v[3].a, v[3].wA));
+                return new b3Vec3[] { sum, sum.copy() };
             default:
                 throw new IllegalStateException("invalid simplex count " + simplex.count);
         }
     }
 
     public static b3DistanceOutput b3ShapeDistance(b3DistanceInput input, b3SimplexCache cache,
-                                                    b3Simplex[] simplexes, int simplexCapacity) {
-        if (input == null || input.proxyA == null || input.proxyB == null || input.transform == null || cache == null) {
+            b3Simplex[] simplexes, int simplexCapacity) {
+        if (input == null || input.proxyA == null || input.proxyB == null || input.transform == null
+                || cache == null) {
             throw new IllegalArgumentException("distance input and cache are required");
         }
         if (cache.count < 0 || cache.count > 4) {
@@ -3771,7 +4984,7 @@ public final class B3 {
 
     public static b3CastOutput b3ShapeCast(b3ShapeCastPairInput input) {
         if (input == null || input.proxyA == null || input.proxyB == null || input.transform == null
-            || input.translationB == null) {
+                || input.translationB == null) {
             throw new IllegalArgumentException("complete shape cast input is required");
         }
         float linearSlop = B3_LINEAR_SLOP();
@@ -3843,7 +5056,7 @@ public final class B3 {
 
     public static b3CastOutput b3ShapeCastSphere(b3Sphere sphere, b3ShapeCastInput input) {
         b3ShapeCastPairInput pair = new b3ShapeCastPairInput();
-        pair.proxyA = new b3ShapeProxy(new b3Vec3[] {sphere.center}, 1, sphere.radius);
+        pair.proxyA = new b3ShapeProxy(new b3Vec3[] { sphere.center }, 1, sphere.radius);
         pair.proxyB = input.proxy;
         pair.transform = b3Transform_identity.copy();
         pair.translationB = input.translation.copy();
@@ -3854,7 +5067,7 @@ public final class B3 {
 
     public static b3CastOutput b3ShapeCastCapsule(b3Capsule capsule, b3ShapeCastInput input) {
         b3ShapeCastPairInput pair = new b3ShapeCastPairInput();
-        pair.proxyA = new b3ShapeProxy(new b3Vec3[] {capsule.center1, capsule.center2}, 2, capsule.radius);
+        pair.proxyA = new b3ShapeProxy(new b3Vec3[] { capsule.center1, capsule.center2 }, 2, capsule.radius);
         pair.proxyB = input.proxy;
         pair.transform = b3Transform_identity.copy();
         pair.translationB = input.translation.copy();
@@ -3865,7 +5078,8 @@ public final class B3 {
 
     public static b3Transform b3GetSweepTransform(b3Sweep sweep, float time) {
         b3Quat rotation = b3NLerp(sweep.q1, sweep.q2, time);
-        b3Vec3 position = b3Sub(b3Lerp(sweep.c1, sweep.c2, time), b3RotateVector(rotation, sweep.localCenter));
+        b3Vec3 position = b3Sub(b3Lerp(sweep.c1, sweep.c2, time),
+                b3RotateVector(rotation, sweep.localCenter));
         return new b3Transform(position, rotation);
     }
 
@@ -3906,18 +5120,18 @@ public final class B3 {
     }
 
     private static boolean b3CheckFastEdges(b3Transform transformA, b3Vec3 localEdgeA,
-                                             b3Transform transformB, b3Vec3 localEdgeB, b3Vec3 axis0) {
+            b3Transform transformB, b3Vec3 localEdgeB, b3Vec3 axis0) {
         b3Vec3 edgeA = b3RotateVector(transformA.q, localEdgeA);
         b3Vec3 edgeB = b3RotateVector(transformB.q, localEdgeB);
         return b3Dot(b3Cross(edgeA, edgeB), axis0) < 0.0f;
     }
 
     private static void b3ConfigureEdgeSeparation(B3SeparationFunction function,
-                                                   b3Vec3 vertexA1, b3Vec3 vertexA2,
-                                                   b3Vec3 vertexB1, b3Vec3 vertexB2,
-                                                   b3Quat rotationA, b3Quat rotationB,
-                                                   b3Vec3 deltaP, float toleranceSquared,
-                                                   b3Vec3 fallbackNormal) {
+            b3Vec3 vertexA1, b3Vec3 vertexA2,
+            b3Vec3 vertexB1, b3Vec3 vertexB2,
+            b3Quat rotationA, b3Quat rotationB,
+            b3Vec3 deltaP, float toleranceSquared,
+            b3Vec3 fallbackNormal) {
         b3Vec3 localEdgeA = b3Normalize(b3Sub(vertexA2, vertexA1));
         b3Vec3 localEdgeB = b3Normalize(b3Sub(vertexB2, vertexB1));
         b3Vec3 edgeA = b3RotateVector(rotationA, localEdgeA);
@@ -3929,13 +5143,13 @@ public final class B3 {
             return;
         }
         b3Vec3 delta = b3Add(b3Sub(b3RotateVector(rotationB, vertexB1),
-            b3RotateVector(rotationA, vertexA1)), deltaP);
+                b3RotateVector(rotationA, vertexA1)), deltaP);
         if (b3Dot(delta, axis) < 0.0f) {
             axis = b3Neg(axis);
             localEdgeB = b3Neg(localEdgeB);
         }
         boolean fastEdges = b3CheckFastEdges(b3GetFinalSweepTransform(function.sweepA), localEdgeA,
-            b3GetFinalSweepTransform(function.sweepB), localEdgeB, axis);
+                b3GetFinalSweepTransform(function.sweepB), localEdgeB, axis);
         if (fastEdges) {
             function.type = B3_SEPARATION_VERTICES;
             function.witness1 = b3Normalize(axis);
@@ -3947,9 +5161,9 @@ public final class B3 {
     }
 
     private static B3SeparationFunction b3MakeSeparationFunction(b3SimplexCache cache,
-                                                                  b3ShapeProxy proxyA, b3Sweep sweepA,
-                                                                  b3ShapeProxy proxyB, b3Sweep sweepB,
-                                                                  b3Vec3 worldNormal, float time) {
+            b3ShapeProxy proxyA, b3Sweep sweepA,
+            b3ShapeProxy proxyB, b3Sweep sweepB,
+            b3Vec3 worldNormal, float time) {
         if (cache.count < 1 || cache.count > 3 || !b3IsNormalized(worldNormal)) {
             throw new IllegalArgumentException("invalid separation cache or normal");
         }
@@ -3959,8 +5173,8 @@ public final class B3 {
         function.sweepA = sweepA.copy();
         function.sweepB = sweepB.copy();
         function.type = B3_SEPARATION_UNKNOWN;
-        int[] indexA = {cache.indexA[0], cache.indexA[1], cache.indexA[2]};
-        int[] indexB = {cache.indexB[0], cache.indexB[1], cache.indexB[2]};
+        int[] indexA = { cache.indexA[0], cache.indexA[1], cache.indexA[2] };
+        int[] indexB = { cache.indexB[0], cache.indexB[1], cache.indexB[2] };
         int uniqueA = b3UniqueCount(cache.count, indexA);
         int uniqueB = b3UniqueCount(cache.count, indexB);
         b3Transform transformA = b3GetSweepTransform(sweepA, time);
@@ -3975,9 +5189,9 @@ public final class B3 {
         if (cache.count == 2) {
             if (uniqueA == 2 && uniqueB == 2) {
                 b3ConfigureEdgeSeparation(function,
-                    proxyA.points[indexA[0]], proxyA.points[indexA[1]],
-                    proxyB.points[indexB[0]], proxyB.points[indexB[1]],
-                    transformA.q, transformB.q, deltaP, 0.05f * 0.05f, worldNormal);
+                        proxyA.points[indexA[0]], proxyA.points[indexA[1]],
+                        proxyB.points[indexB[0]], proxyB.points[indexB[1]],
+                        transformA.q, transformB.q, deltaP, 0.05f * 0.05f, worldNormal);
             } else {
                 function.type = B3_SEPARATION_VERTICES;
                 function.witness1 = worldNormal.copy();
@@ -3994,7 +5208,7 @@ public final class B3 {
             b3Vec3 localPointA = b3MulSV(1.0f / 3.0f, b3Add(b3Add(a1, a2), a3));
             b3Vec3 localPointB = proxyB.points[indexB[0]];
             b3Vec3 delta = b3Add(b3Sub(b3RotateVector(transformB.q, localPointB),
-                b3RotateVector(transformA.q, localPointA)), deltaP);
+                    b3RotateVector(transformA.q, localPointA)), deltaP);
             if (b3Dot(delta, axis) < 0.0f) {
                 localAxis = b3Neg(localAxis);
             }
@@ -4012,7 +5226,7 @@ public final class B3 {
             b3Vec3 localPointA = proxyA.points[indexA[0]];
             b3Vec3 localPointB = b3MulSV(1.0f / 3.0f, b3Add(b3Add(b1, b2), b3));
             b3Vec3 delta = b3Sub(b3Sub(b3RotateVector(transformA.q, localPointA),
-                b3RotateVector(transformB.q, localPointB)), deltaP);
+                    b3RotateVector(transformB.q, localPointB)), deltaP);
             if (b3Dot(delta, axis) < 0.0f) {
                 localAxis = b3Neg(localAxis);
             }
@@ -4029,24 +5243,25 @@ public final class B3 {
             indexB[1] = indexB[2];
         }
         b3ConfigureEdgeSeparation(function,
-            proxyA.points[indexA[0]], proxyA.points[indexA[1]],
-            proxyB.points[indexB[0]], proxyB.points[indexB[1]],
-            transformA.q, transformB.q, deltaP, 0.005f * 0.005f, worldNormal);
+                proxyA.points[indexA[0]], proxyA.points[indexA[1]],
+                proxyB.points[indexB[0]], proxyB.points[indexB[1]],
+                transformA.q, transformB.q, deltaP, 0.005f * 0.005f, worldNormal);
         return function;
     }
 
-    private static float b3FindMinSeparation(B3SeparationFunction function, int[] indexA, int[] indexB, float time) {
+    private static float b3FindMinSeparation(B3SeparationFunction function, int[] indexA, int[] indexB,
+            float time) {
         b3Transform transformA = b3GetSweepTransform(function.sweepA, time);
         b3Transform transformB = b3GetSweepTransform(function.sweepB, time);
         if (function.type == B3_SEPARATION_VERTICES) {
             b3Vec3 axis = function.witness1;
             indexA[0] = b3GetPointSupport(function.proxyA.points, function.proxyA.count,
-                b3InvRotateVector(transformA.q, axis));
+                    b3InvRotateVector(transformA.q, axis));
             indexB[0] = b3GetPointSupport(function.proxyB.points, function.proxyB.count,
-                b3InvRotateVector(transformB.q, b3Neg(axis)));
+                    b3InvRotateVector(transformB.q, b3Neg(axis)));
             b3Vec3 delta = b3Add(b3Sub(b3RotateVector(transformB.q, function.proxyB.points[indexB[0]]),
-                b3RotateVector(transformA.q, function.proxyA.points[indexA[0]])),
-                b3Sub(transformB.p, transformA.p));
+                    b3RotateVector(transformA.q, function.proxyA.points[indexA[0]])),
+                    b3Sub(transformB.p, transformA.p));
             return b3Dot(delta, axis);
         }
         if (function.type == B3_SEPARATION_EDGES) {
@@ -4054,55 +5269,56 @@ public final class B3 {
             b3Vec3 edgeB = b3RotateVector(transformB.q, function.witness2);
             b3Vec3 axis = b3Normalize(b3Cross(edgeA, edgeB));
             indexA[0] = b3GetPointSupport(function.proxyA.points, function.proxyA.count,
-                b3InvRotateVector(transformA.q, axis));
+                    b3InvRotateVector(transformA.q, axis));
             indexB[0] = b3GetPointSupport(function.proxyB.points, function.proxyB.count,
-                b3Neg(b3InvRotateVector(transformB.q, axis)));
+                    b3Neg(b3InvRotateVector(transformB.q, axis)));
             b3Vec3 delta = b3Add(b3Sub(b3RotateVector(transformB.q, function.proxyB.points[indexB[0]]),
-                b3RotateVector(transformA.q, function.proxyA.points[indexA[0]])),
-                b3Sub(transformB.p, transformA.p));
+                    b3RotateVector(transformA.q, function.proxyA.points[indexA[0]])),
+                    b3Sub(transformB.p, transformA.p));
             return b3Dot(delta, axis);
         }
         if (function.type == B3_SEPARATION_FACE_A) {
             b3Vec3 normal = b3RotateVector(transformA.q, function.witness1);
             indexA[0] = -1;
             indexB[0] = b3GetPointSupport(function.proxyB.points, function.proxyB.count,
-                b3Neg(b3InvRotateVector(transformB.q, normal)));
+                    b3Neg(b3InvRotateVector(transformB.q, normal)));
             return b3Dot(b3Sub(b3TransformPoint(transformB, function.proxyB.points[indexB[0]]),
-                b3TransformPoint(transformA, function.witness2)), normal);
+                    b3TransformPoint(transformA, function.witness2)), normal);
         }
         if (function.type == B3_SEPARATION_FACE_B) {
             b3Vec3 normal = b3RotateVector(transformB.q, function.witness1);
             indexA[0] = b3GetPointSupport(function.proxyA.points, function.proxyA.count,
-                b3Neg(b3InvRotateVector(transformA.q, normal)));
+                    b3Neg(b3InvRotateVector(transformA.q, normal)));
             indexB[0] = -1;
             return b3Dot(b3Sub(b3TransformPoint(transformA, function.proxyA.points[indexA[0]]),
-                b3TransformPoint(transformB, function.witness2)), normal);
+                    b3TransformPoint(transformB, function.witness2)), normal);
         }
         throw new IllegalStateException("unknown separation type");
     }
 
-    private static float b3EvaluateSeparation(B3SeparationFunction function, int indexA, int indexB, float time) {
+    private static float b3EvaluateSeparation(B3SeparationFunction function, int indexA, int indexB,
+            float time) {
         b3Transform transformA = b3GetSweepTransform(function.sweepA, time);
         b3Transform transformB = b3GetSweepTransform(function.sweepB, time);
         if (function.type == B3_SEPARATION_VERTICES) {
             return b3Dot(b3Sub(b3TransformPoint(transformB, function.proxyB.points[indexB]),
-                b3TransformPoint(transformA, function.proxyA.points[indexA])), function.witness1);
+                    b3TransformPoint(transformA, function.proxyA.points[indexA])), function.witness1);
         }
         if (function.type == B3_SEPARATION_EDGES) {
             b3Vec3 axis = b3Normalize(b3Cross(b3RotateVector(transformA.q, function.witness1),
-                b3RotateVector(transformB.q, function.witness2)));
+                    b3RotateVector(transformB.q, function.witness2)));
             return b3Dot(b3Sub(b3TransformPoint(transformB, function.proxyB.points[indexB]),
-                b3TransformPoint(transformA, function.proxyA.points[indexA])), axis);
+                    b3TransformPoint(transformA, function.proxyA.points[indexA])), axis);
         }
         if (function.type == B3_SEPARATION_FACE_A) {
             b3Vec3 axis = b3RotateVector(transformA.q, function.witness1);
             return b3Dot(b3Sub(b3TransformPoint(transformB, function.proxyB.points[indexB]),
-                b3TransformPoint(transformA, function.witness2)), axis);
+                    b3TransformPoint(transformA, function.witness2)), axis);
         }
         if (function.type == B3_SEPARATION_FACE_B) {
             b3Vec3 axis = b3RotateVector(transformB.q, function.witness1);
             return b3Dot(b3Sub(b3TransformPoint(transformA, function.proxyA.points[indexA]),
-                b3TransformPoint(transformB, function.witness2)), axis);
+                    b3TransformPoint(transformB, function.witness2)), axis);
         }
         throw new IllegalStateException("unknown separation type");
     }
@@ -4111,13 +5327,14 @@ public final class B3 {
         b3Transform transformA = b3GetSweepTransform(function.sweepA, time);
         b3Transform transformB = b3GetSweepTransform(function.sweepB, time);
         function.witness1 = b3Normalize(b3Cross(b3RotateVector(transformA.q, function.witness1),
-            b3RotateVector(transformB.q, function.witness2)));
+                b3RotateVector(transformB.q, function.witness2)));
         function.witness2 = new b3Vec3();
         function.type = B3_SEPARATION_VERTICES;
     }
 
     public static b3TOIOutput b3TimeOfImpact(b3TOIInput input) {
-        if (input == null || input.proxyA == null || input.proxyB == null || input.sweepA == null || input.sweepB == null) {
+        if (input == null || input.proxyA == null || input.proxyB == null || input.sweepA == null
+                || input.sweepB == null) {
             throw new IllegalArgumentException("complete TOI input is required");
         }
         b3TOIOutput output = new b3TOIOutput();
@@ -4183,7 +5400,7 @@ public final class B3 {
             }
 
             B3SeparationFunction function = b3MakeSeparationFunction(cache, input.proxyA, sweepA,
-                input.proxyB, sweepB, worldNormal, time1);
+                    input.proxyB, sweepB, worldNormal, time1);
             boolean done = false;
             float time2 = input.maxFraction;
             int pushBackIterations = 0;
@@ -4220,8 +5437,8 @@ public final class B3 {
                 float a2 = time2;
                 for (;;) {
                     float time = (rootIterationCount & 1) != 0
-                        ? a1 + (target - separation1) * (a2 - a1) / (separation2 - separation1)
-                        : 0.5f * (a1 + a2);
+                            ? a1 + (target - separation1) * (a2 - a1) / (separation2 - separation1)
+                            : 0.5f * (a1 + a2);
                     output.rootIterations += 1;
                     rootIterationCount += 1;
                     float separation = b3EvaluateSeparation(function, indexA[0], indexB[0], time);
@@ -4282,14 +5499,14 @@ public final class B3 {
 
     public static boolean b3IsValidAABB(b3AABB a) {
         return b3IsValidVec3(a.lowerBound) && b3IsValidVec3(a.upperBound)
-            && a.lowerBound.x <= a.upperBound.x && a.lowerBound.y <= a.upperBound.y
-            && a.lowerBound.z <= a.upperBound.z;
+                && a.lowerBound.x <= a.upperBound.x && a.lowerBound.y <= a.upperBound.y
+                && a.lowerBound.z <= a.upperBound.z;
     }
 
     public static boolean b3IsBoundedAABB(b3AABB a) {
         float huge = B3_HUGE();
         return a.lowerBound.x >= -huge && a.lowerBound.y >= -huge && a.lowerBound.z >= -huge
-            && a.upperBound.x <= huge && a.upperBound.y <= huge && a.upperBound.z <= huge;
+                && a.upperBound.x <= huge && a.upperBound.y <= huge && a.upperBound.z <= huge;
     }
 
     public static boolean b3IsSaneAABB(b3AABB a) {
@@ -4373,7 +5590,8 @@ public final class B3 {
      * @param count number of planes to consume
      * @return final translation and solver iteration count
      */
-    public static b3PlaneSolverResult b3SolvePlanes(b3Vec3 targetDelta, b3CollisionPlane[] planes, int count) {
+    public static b3PlaneSolverResult b3SolvePlanes(b3Vec3 targetDelta, b3CollisionPlane[] planes,
+            int count) {
         Objects.requireNonNull(targetDelta, "targetDelta");
         Objects.requireNonNull(planes, "planes");
         if (count < 0 || count > planes.length) {
@@ -4393,7 +5611,8 @@ public final class B3 {
                 float separation = b3PlaneSeparation(collisionPlane.plane, delta) + B3_LINEAR_SLOP();
                 float push = -separation;
                 float accumulatedPush = collisionPlane.push;
-                collisionPlane.push = b3ClampFloat(collisionPlane.push + push, 0.0f, collisionPlane.pushLimit);
+                collisionPlane.push = b3ClampFloat(collisionPlane.push + push, 0.0f,
+                        collisionPlane.pushLimit);
                 push = collisionPlane.push - accumulatedPush;
                 delta = b3MulAdd(delta, push, collisionPlane.plane.normal);
                 totalPush += b3AbsFloat(push);
@@ -4428,7 +5647,8 @@ public final class B3 {
             if (plane.push == 0.0f || !plane.clipVelocity) {
                 continue;
             }
-            result = b3MulSub(result, b3MinFloat(0.0f, b3Dot(result, plane.plane.normal)), plane.plane.normal);
+            result = b3MulSub(result, b3MinFloat(0.0f, b3Dot(result, plane.plane.normal)),
+                    plane.plane.normal);
         }
         return result;
     }
@@ -4462,7 +5682,7 @@ public final class B3 {
         hull.faceOffset = 336;
         hull.planeOffset = 344;
 
-        int[] vertexEdges = {8, 1, 0, 9, 13, 3, 5, 11};
+        int[] vertexEdges = { 8, 1, 0, 9, 13, 3, 5, 11 };
         hull.vertices = new b3HullVertex[8];
         for (int i = 0; i < hull.vertices.length; ++i) {
             hull.vertices[i] = new b3HullVertex(vertexEdges[i]);
@@ -4470,12 +5690,12 @@ public final class B3 {
         hull.points = b3Vec3.array(8);
 
         int[][] edgeData = {
-            {2, 1, 2, 0}, {17, 0, 1, 5}, {4, 3, 1, 0}, {20, 2, 5, 3},
-            {6, 5, 5, 0}, {23, 4, 6, 4}, {0, 7, 6, 0}, {18, 6, 2, 2},
-            {10, 9, 0, 1}, {21, 8, 3, 5}, {12, 11, 3, 1}, {16, 10, 7, 2},
-            {14, 13, 7, 1}, {19, 12, 4, 4}, {8, 15, 4, 1}, {22, 14, 0, 3},
-            {7, 17, 3, 2}, {9, 16, 2, 5}, {11, 19, 6, 2}, {5, 18, 7, 4},
-            {15, 21, 1, 3}, {1, 20, 0, 5}, {3, 23, 4, 3}, {13, 22, 5, 4}
+                { 2, 1, 2, 0 }, { 17, 0, 1, 5 }, { 4, 3, 1, 0 }, { 20, 2, 5, 3 },
+                { 6, 5, 5, 0 }, { 23, 4, 6, 4 }, { 0, 7, 6, 0 }, { 18, 6, 2, 2 },
+                { 10, 9, 0, 1 }, { 21, 8, 3, 5 }, { 12, 11, 3, 1 }, { 16, 10, 7, 2 },
+                { 14, 13, 7, 1 }, { 19, 12, 4, 4 }, { 8, 15, 4, 1 }, { 22, 14, 0, 3 },
+                { 7, 17, 3, 2 }, { 9, 16, 2, 5 }, { 11, 19, 6, 2 }, { 5, 18, 7, 4 },
+                { 15, 21, 1, 3 }, { 1, 20, 0, 5 }, { 3, 23, 4, 3 }, { 13, 22, 5, 4 }
         };
         hull.edges = new b3HullHalfEdge[24];
         for (int i = 0; i < hull.edges.length; ++i) {
@@ -4483,7 +5703,7 @@ public final class B3 {
             hull.edges[i] = new b3HullHalfEdge(e[0], e[1], e[2], e[3]);
         }
 
-        int[] faceEdges = {0, 8, 16, 20, 19, 21};
+        int[] faceEdges = { 0, 8, 16, 20, 19, 21 };
         hull.faces = new b3HullFace[6];
         hull.planes = new b3Plane[6];
         for (int i = 0; i < hull.faces.length; ++i) {
@@ -4509,11 +5729,14 @@ public final class B3 {
 
         b3Vec3 lower = b3Neg(h);
         b3Vec3 upper = h;
-        hull.planes[0] = b3TransformPlane(transform, b3MakePlaneFromNormalAndPoint(b3Neg(b3Vec3_axisX), lower));
+        hull.planes[0] = b3TransformPlane(transform,
+                b3MakePlaneFromNormalAndPoint(b3Neg(b3Vec3_axisX), lower));
         hull.planes[1] = b3TransformPlane(transform, b3MakePlaneFromNormalAndPoint(b3Vec3_axisX, upper));
-        hull.planes[2] = b3TransformPlane(transform, b3MakePlaneFromNormalAndPoint(b3Neg(b3Vec3_axisY), lower));
+        hull.planes[2] = b3TransformPlane(transform,
+                b3MakePlaneFromNormalAndPoint(b3Neg(b3Vec3_axisY), lower));
         hull.planes[3] = b3TransformPlane(transform, b3MakePlaneFromNormalAndPoint(b3Vec3_axisY, upper));
-        hull.planes[4] = b3TransformPlane(transform, b3MakePlaneFromNormalAndPoint(b3Neg(b3Vec3_axisZ), lower));
+        hull.planes[4] = b3TransformPlane(transform,
+                b3MakePlaneFromNormalAndPoint(b3Neg(b3Vec3_axisZ), lower));
         hull.planes[5] = b3TransformPlane(transform, b3MakePlaneFromNormalAndPoint(b3Vec3_axisZ, upper));
 
         hull.points[0] = b3TransformPoint(transform, new b3Vec3(h.x, h.y, h.z));
@@ -4544,7 +5767,8 @@ public final class B3 {
         return b3MakeTransformedBoxHull(hx, hy, hz, b3Transform_identity);
     }
 
-    public static void b3ScaleBox(b3Vec3 halfWidths, b3Transform transform, b3Vec3 postScale, float minHalfWidth) {
+    public static void b3ScaleBox(b3Vec3 halfWidths, b3Transform transform, b3Vec3 postScale,
+            float minHalfWidth) {
         if (!b3IsValidFloat(minHalfWidth) || minHalfWidth <= 0.0f) {
             throw new IllegalArgumentException("minHalfWidth must be finite and positive");
         }
@@ -4597,25 +5821,43 @@ public final class B3 {
         for (int i = 0; i < points.length; i++) {
             b3Vec3 point = points[i];
             do {
-                state = state * 2147001325 + 715136305; point.x = (state & 0xffff) / 65535.0f - .5f;
-                state = state * 2147001325 + 715136305; point.y = (state & 0xffff) / 65535.0f - .5f;
-                state = state * 2147001325 + 715136305; point.z = (state & 0xffff) / 65535.0f - .5f;
+                state = state * 2147001325 + 715136305;
+                point.x = (state & 0xffff) / 65535.0f - .5f;
+                state = state * 2147001325 + 715136305;
+                point.y = (state & 0xffff) / 65535.0f - .5f;
+                state = state * 2147001325 + 715136305;
+                point.z = (state & 0xffff) / 65535.0f - .5f;
             } while (b3Dot(point, point) > .25f);
             points[i] = b3MulSV(radius, b3Normalize(point));
         }
         b3HullData hull = b3CreateHull(points, points.length, points.length);
-        return hull == null || hull.version == B3HullFormat.VERSION ? hull : B3HullFormat.read(B3HullFormat.write(hull, false));
+        return hull == null || hull.version == B3HullFormat.VERSION ? hull
+                : B3HullFormat.read(B3HullFormat.write(hull, false));
     }
 
     public static b3HullData b3CreateHull(b3Vec3[] points, int pointCount, int maxVertexCount) {
         return B3Hull.createHull(points, pointCount, maxVertexCount);
     }
 
-    public static b3HullVertex[] b3GetHullVertices(b3HullData hull){return hull.vertices;}
-    public static b3Vec3[] b3GetHullPoints(b3HullData hull){return hull.points;}
-    public static b3HullHalfEdge[] b3GetHullEdges(b3HullData hull){return hull.edges;}
-    public static b3HullFace[] b3GetHullFaces(b3HullData hull){return hull.faces;}
-    public static b3Plane[] b3GetHullPlanes(b3HullData hull){return hull.planes;}
+    public static b3HullVertex[] b3GetHullVertices(b3HullData hull) {
+        return hull.vertices;
+    }
+
+    public static b3Vec3[] b3GetHullPoints(b3HullData hull) {
+        return hull.points;
+    }
+
+    public static b3HullHalfEdge[] b3GetHullEdges(b3HullData hull) {
+        return hull.edges;
+    }
+
+    public static b3HullFace[] b3GetHullFaces(b3HullData hull) {
+        return hull.faces;
+    }
+
+    public static b3Plane[] b3GetHullPlanes(b3HullData hull) {
+        return hull.planes;
+    }
 
     /**
      * Returns a packed snapshot of the native read-only SoA vertex view:
@@ -4647,7 +5889,6 @@ public final class B3 {
         System.arraycopy(z, 0, packed, x.length + y.length, z.length);
         return packed;
     }
-
 
     /**
      * Builds a counter-clockwise hull, sorting and welding the input in place.
@@ -4702,18 +5943,18 @@ public final class B3 {
 
     public static b3HullData b3CreateRock(float radius) {
         int pointCount = 10;
-        float phi = (1.0f + (float)Math.sqrt(5.0f)) / 2.0f;
+        float phi = (1.0f + (float) Math.sqrt(5.0f)) / 2.0f;
         float theta = 2.0f * B3_PI / phi;
         b3CosSin cs = new b3CosSin(1.0f, 0.0f);
         b3CosSin deltaCS = b3ComputeCosSin(theta);
         b3Vec3[] points = new b3Vec3[pointCount];
         for (int i = 0; i < pointCount; ++i) {
             float z = 1.0f - (2.0f * i + 1.0f) / pointCount;
-            float radiusXY = (float)Math.sqrt(1.0f - z * z);
+            float radiusXY = (float) Math.sqrt(1.0f - z * z);
             points[i] = new b3Vec3(radius * radiusXY * cs.cosine, radius * radiusXY * cs.sine, radius * z);
             b3CosSin cs0 = cs;
             cs = new b3CosSin(deltaCS.cosine * cs0.cosine - deltaCS.sine * cs0.sine,
-                deltaCS.sine * cs0.cosine + deltaCS.cosine * cs0.sine);
+                    deltaCS.sine * cs0.cosine + deltaCS.cosine * cs0.sine);
         }
         return b3CreateHull(points, pointCount, pointCount);
     }
@@ -4745,10 +5986,12 @@ public final class B3 {
     }
 
     public static boolean b3IsValidHull(b3HullData hull) {
-        if (hull == null || (hull.version != B3_HULL_VERSION && hull.version != B3HullFormat.VERSION) || hull.vertexCount <= 0
-            || hull.vertexCount != hull.vertices.length || hull.vertexCount != hull.points.length
-            || hull.edgeCount != hull.edges.length || hull.faceCount != hull.faces.length
-            || hull.faceCount != hull.planes.length || hull.vertexCount - hull.edgeCount / 2 + hull.faceCount != 2) {
+        if (hull == null || (hull.version != B3_HULL_VERSION && hull.version != B3HullFormat.VERSION)
+                || hull.vertexCount <= 0
+                || hull.vertexCount != hull.vertices.length || hull.vertexCount != hull.points.length
+                || hull.edgeCount != hull.edges.length || hull.faceCount != hull.faces.length
+                || hull.faceCount != hull.planes.length
+                || hull.vertexCount - hull.edgeCount / 2 + hull.faceCount != 2) {
             return false;
         }
         for (int i = 0; i < hull.vertexCount; ++i) {
@@ -4764,16 +6007,18 @@ public final class B3 {
         }
         for (int faceIndex = 0; faceIndex < hull.faceCount; ++faceIndex) {
             int start = hull.faces[faceIndex].edge;
-            if (start < 0 || start >= hull.edgeCount || b3PlaneSeparation(hull.planes[faceIndex], hull.center) >= 0.0f) {
+            if (start < 0 || start >= hull.edgeCount
+                    || b3PlaneSeparation(hull.planes[faceIndex], hull.center) >= 0.0f) {
                 return false;
             }
             int edgeIndex = start;
             int count = 0;
             do {
                 b3HullHalfEdge edge = hull.edges[edgeIndex];
-                if (edge.next < 0 || edge.next >= hull.edgeCount || edge.twin < 0 || edge.twin >= hull.edgeCount
-                    || edge.face != faceIndex || hull.edges[edge.twin].twin != edgeIndex
-                    || hull.edges[edge.next].origin != hull.edges[edge.twin].origin) {
+                if (edge.next < 0 || edge.next >= hull.edgeCount || edge.twin < 0
+                        || edge.twin >= hull.edgeCount
+                        || edge.face != faceIndex || hull.edges[edge.twin].twin != edgeIndex
+                        || hull.edges[edge.next].origin != hull.edges[edge.twin].origin) {
                     return false;
                 }
                 edgeIndex = edge.next;
@@ -4798,10 +6043,11 @@ public final class B3 {
             return true;
         }
         return hull1 != null && hull2 != null && hull1.byteCount == hull2.byteCount
-            && java.util.Arrays.equals(b3SerializeHull(hull1, false), b3SerializeHull(hull2, false));
+                && java.util.Arrays.equals(b3SerializeHull(hull1, false), b3SerializeHull(hull2, false));
     }
 
-    public static b3HullData b3CloneAndTransformHull(b3HullData original, b3Transform transform, b3Vec3 scale) {
+    public static b3HullData b3CloneAndTransformHull(b3HullData original, b3Transform transform,
+            b3Vec3 scale) {
         if (!b3IsValidHull(original)) {
             return null;
         }
@@ -4864,7 +6110,7 @@ public final class B3 {
                 normal.z += (v1.x - v2.x) * (v1.y + v2.y);
                 currentEdgeIndex = edge.next;
             } while (currentEdgeIndex != startEdgeIndex);
-            centroid = b3MulSV(1.0f / (float)count, centroid);
+            centroid = b3MulSV(1.0f / (float) count, centroid);
             centroid = b3Add(centroid, origin);
             float area = b3Length(normal);
             normal = b3MulSV(1.0f / area, normal);
@@ -4967,7 +6213,8 @@ public final class B3 {
     public static int b3CollideMoverAndHull(b3PlaneResult result, b3HullData shape, b3Capsule mover) {
         b3DistanceInput distanceInput = new b3DistanceInput();
         distanceInput.proxyA = b3HullProxy(shape);
-        distanceInput.proxyB = new b3ShapeProxy(new b3Vec3[] {mover.center1, mover.center2}, 2, mover.radius);
+        distanceInput.proxyB = new b3ShapeProxy(new b3Vec3[] { mover.center1, mover.center2 }, 2,
+                mover.radius);
         distanceInput.transform = b3Transform_identity.copy();
         distanceInput.useRadii = false;
         b3DistanceOutput distanceOutput = b3ShapeDistance(distanceInput, new b3SimplexCache(), null, 0);
@@ -5043,12 +6290,13 @@ public final class B3 {
 
     public static b3FeaturePair b3FlipPair(b3FeaturePair pair) {
         return new b3FeaturePair(pair.owner2 == b3_featureShapeA ? b3_featureShapeB : b3_featureShapeA,
-            pair.index2, pair.owner1 == b3_featureShapeA ? b3_featureShapeB : b3_featureShapeA, pair.index1);
+                pair.index2, pair.owner1 == b3_featureShapeA ? b3_featureShapeB : b3_featureShapeA,
+                pair.index1);
     }
 
     public static int b3MakeFeatureId(b3FeaturePair pair) {
         return (pair.owner1 & 0xFF) << 24 | (pair.index1 & 0xFF) << 16
-            | (pair.owner2 & 0xFF) << 8 | pair.index2 & 0xFF;
+                | (pair.owner2 & 0xFF) << 8 | pair.index2 & 0xFF;
     }
 
     private static int b3ClipSegment(b3ClipVertex[] segment, b3Plane plane) {
@@ -5073,8 +6321,9 @@ public final class B3 {
         return vertexCount;
     }
 
-    public static void b3CollideSpheres(b3LocalManifold manifold, int capacity, b3Sphere sphereA, b3Sphere sphereB,
-                                        b3Transform transformBtoA) {
+    public static void b3CollideSpheres(b3LocalManifold manifold, int capacity, b3Sphere sphereA,
+            b3Sphere sphereB,
+            b3Transform transformBtoA) {
         if (capacity == 0) {
             return;
         }
@@ -5088,12 +6337,12 @@ public final class B3 {
             return;
         }
         b3Vec3 normal = new b3Vec3(0.0f, 1.0f, 0.0f);
-        float distance = (float)Math.sqrt(distanceSq);
+        float distance = (float) Math.sqrt(distanceSq);
         if (distance * distance > 1000.0f * Float.MIN_NORMAL) {
             normal = b3MulSV(1.0f / distance, offset);
         }
         b3Vec3 point = b3MulSV(0.5f,
-            b3MulSub(b3Add(b3MulAdd(center1, sphereA.radius, normal), center2), sphereB.radius, normal));
+                b3MulSub(b3Add(b3MulAdd(center1, sphereA.radius, normal), center2), sphereB.radius, normal));
         manifold.normal = normal;
         manifold.pointCount = 1;
         manifold.points[0].point = point;
@@ -5102,7 +6351,7 @@ public final class B3 {
     }
 
     public static void b3CollideCapsuleAndSphere(b3LocalManifold manifold, int capacity, b3Capsule capsuleA,
-                                                 b3Sphere sphereB, b3Transform transformBtoA) {
+            b3Sphere sphereB, b3Transform transformBtoA) {
         manifold.pointCount = 0;
         if (capacity < 1) {
             return;
@@ -5117,12 +6366,13 @@ public final class B3 {
             return;
         }
         b3Vec3 normal = new b3Vec3(0.0f, 1.0f, 0.0f);
-        float distance = (float)Math.sqrt(distanceSq);
+        float distance = (float) Math.sqrt(distanceSq);
         if (distance * distance > 1000.0f * Float.MIN_NORMAL) {
             normal = b3MulSV(1.0f / distance, offset);
         }
         b3Vec3 point = b3MulSV(0.5f,
-            b3MulAdd(b3Add(b3MulSub(center, sphereB.radius, normal), closestPoint), capsuleA.radius, normal));
+                b3MulAdd(b3Add(b3MulSub(center, sphereB.radius, normal), closestPoint), capsuleA.radius,
+                        normal));
         manifold.normal = normal;
         manifold.pointCount = 1;
         manifold.points[0].point = point;
@@ -5131,7 +6381,7 @@ public final class B3 {
     }
 
     public static void b3CollideHullAndSphere(b3LocalManifold manifold, int capacity, b3HullData hullA,
-                                              b3Sphere sphereB, b3Transform transformBtoA, b3SimplexCache cache) {
+            b3Sphere sphereB, b3Transform transformBtoA, b3SimplexCache cache) {
         manifold.pointCount = 0;
         if (capacity == 0) {
             return;
@@ -5139,7 +6389,7 @@ public final class B3 {
         b3Vec3 center = b3TransformPoint(transformBtoA, sphereB.center);
         b3DistanceInput input = new b3DistanceInput();
         input.proxyA = b3HullProxy(hullA);
-        input.proxyB = new b3ShapeProxy(new b3Vec3[] {center}, 1, 0.0f);
+        input.proxyB = new b3ShapeProxy(new b3Vec3[] { center }, 1, 0.0f);
         input.transform = b3Transform_identity.copy();
         input.useRadii = false;
         float radius = sphereB.radius;
@@ -5181,7 +6431,7 @@ public final class B3 {
     }
 
     public static void b3CollideCapsules(b3LocalManifold manifold, int capacity, b3Capsule capsuleA,
-                                         b3Capsule capsuleB, b3Transform transformBtoA) {
+            b3Capsule capsuleB, b3Transform transformBtoA) {
         manifold.pointCount = 0;
         if (capacity < 2) {
             return;
@@ -5212,10 +6462,10 @@ public final class B3 {
         b3Vec3 axis = b3Cross(edgeA, edgeB);
         if (b3LengthSquared(axis) < 0.05f * 0.05f) {
             b3Plane[] planesA = {
-                new b3Plane(b3Neg(edgeA), -b3Dot(edgeA, capsuleA.center1)),
-                new b3Plane(edgeA, b3Dot(edgeA, capsuleA.center2))
+                    new b3Plane(b3Neg(edgeA), -b3Dot(edgeA, capsuleA.center1)),
+                    new b3Plane(edgeA, b3Dot(edgeA, capsuleA.center2))
             };
-            b3ClipVertex[] verticesB = {new b3ClipVertex(), new b3ClipVertex()};
+            b3ClipVertex[] verticesB = { new b3ClipVertex(), new b3ClipVertex() };
             verticesB[0].position = centerB1.copy();
             verticesB[0].pair = b3MakeFeaturePair(b3_featureShapeA, 0, b3_featureShapeA, 0);
             verticesB[1].position = centerB2.copy();
@@ -5237,11 +6487,11 @@ public final class B3 {
                     b3Vec3 normal2 = b3MulSV(1.0f / distance2, b3Sub(verticesB[1].position, closestPoint2));
                     b3Vec3 normal = b3Normalize(b3Add(normal1, normal2));
                     b3Vec3 point1 = b3MulSV(0.5f, b3MulSub(
-                        b3Add(b3MulAdd(verticesB[0].position, capsuleA.radius, normal1), closestPoint1),
-                        capsuleB.radius, normal));
+                            b3Add(b3MulAdd(verticesB[0].position, capsuleA.radius, normal1), closestPoint1),
+                            capsuleB.radius, normal));
                     b3Vec3 point2 = b3MulSV(0.5f, b3MulSub(
-                        b3Add(b3MulAdd(verticesB[1].position, capsuleA.radius, normal2), closestPoint2),
-                        capsuleB.radius, normal));
+                            b3Add(b3MulAdd(verticesB[1].position, capsuleA.radius, normal2), closestPoint2),
+                            capsuleB.radius, normal));
                     manifold.normal = normal;
                     manifold.pointCount = 2;
                     manifold.points[0].point = point1;
@@ -5257,7 +6507,8 @@ public final class B3 {
         float[] distance = new float[1];
         b3Vec3 normal = b3GetLengthAndNormalize(distance, offset);
         b3Vec3 point = b3MulSV(0.5f, b3MulSub(
-            b3Add(b3MulAdd(result.point1, capsuleA.radius, normal), result.point2), capsuleB.radius, normal));
+                b3Add(b3MulAdd(result.point1, capsuleA.radius, normal), result.point2), capsuleB.radius,
+                normal));
         manifold.normal = normal;
         manifold.pointCount = 1;
         manifold.points[0].point = point;
@@ -5266,63 +6517,65 @@ public final class B3 {
     }
 
     public static void b3CollideHullAndCapsule(b3LocalManifold manifold, int capacity, b3HullData hullA,
-                                               b3Capsule capsuleB, b3Transform transformBtoA, b3SimplexCache cache) {
+            b3Capsule capsuleB, b3Transform transformBtoA, b3SimplexCache cache) {
         B3ConvexManifold.collideHullAndCapsule(manifold, capacity, hullA, capsuleB, transformBtoA, cache);
     }
 
-    public static void b3CollideHulls(b3LocalManifold manifold, int capacity, b3HullData hullA, b3HullData hullB,
-                                      b3Transform transformBtoA, b3SATCache cache) {
+    public static void b3CollideHulls(b3LocalManifold manifold, int capacity, b3HullData hullA,
+            b3HullData hullB,
+            b3Transform transformBtoA, b3SATCache cache) {
         B3ConvexManifold.collideHulls(manifold, capacity, hullA, hullB, transformBtoA, cache);
     }
 
     /**
      * Collides a triangle and sphere. The normal points from the triangle to the sphere.
      */
-    public static void b3CollideTriangleAndSphere(b3LocalManifold manifold,int capacity,
-                                                  b3Vec3[] triangleA,b3Sphere sphereB){
-        B3TriangleManifold.collideSphereAndTriangle(manifold,capacity,sphereB,triangleA);
+    public static void b3CollideTriangleAndSphere(b3LocalManifold manifold, int capacity,
+            b3Vec3[] triangleA, b3Sphere sphereB) {
+        B3TriangleManifold.collideSphereAndTriangle(manifold, capacity, sphereB, triangleA);
     }
 
     /**
      * Collides a triangle and capsule. The normal points from the triangle to the capsule.
      */
-    public static void b3CollideTriangleAndCapsule(b3LocalManifold manifold,int capacity,
-                                                   b3Vec3[] triangleA,b3Capsule capsuleB,b3SimplexCache cache){
-        B3TriangleManifold.collideTriangleAndCapsule(manifold,capacity,triangleA,capsuleB,cache);
+    public static void b3CollideTriangleAndCapsule(b3LocalManifold manifold, int capacity,
+            b3Vec3[] triangleA, b3Capsule capsuleB, b3SimplexCache cache) {
+        B3TriangleManifold.collideTriangleAndCapsule(manifold, capacity, triangleA, capsuleB, cache);
     }
 
     /**
      * Collides a triangle and hull, with triangle vertices expressed in the hull frame.
      * The normal points from the triangle to the hull.
      */
-    public static void b3CollideTriangleAndHull(b3LocalManifold manifold,int capacity,
-                                                b3Vec3 v1,b3Vec3 v2,b3Vec3 v3,int triangleFlags,
-                                                b3HullData hullB,b3SATCache cache,boolean enableSpeculative){
-        B3TriangleManifold.collideTriangleAndHull(manifold,capacity,v1,v2,v3,triangleFlags,hullB,cache,enableSpeculative);
+    public static void b3CollideTriangleAndHull(b3LocalManifold manifold, int capacity,
+            b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, int triangleFlags,
+            b3HullData hullB, b3SATCache cache, boolean enableSpeculative) {
+        B3TriangleManifold.collideTriangleAndHull(manifold, capacity, v1, v2, v3, triangleFlags, hullB, cache,
+                enableSpeculative);
     }
 
     public static void b3CollideSphereAndTriangle(b3LocalManifold manifold, int capacity,
-                                                  b3Sphere sphereA, b3Vec3[] triangleB) {
+            b3Sphere sphereA, b3Vec3[] triangleB) {
         B3TriangleManifold.collideSphereAndTriangle(manifold, capacity, sphereA, triangleB);
     }
 
     public static void b3CollideCapsuleAndTriangle(b3LocalManifold manifold, int capacity,
-                                                   b3Capsule capsuleA, b3Vec3[] triangleB, b3SimplexCache cache) {
+            b3Capsule capsuleA, b3Vec3[] triangleB, b3SimplexCache cache) {
         B3TriangleManifold.collideCapsuleAndTriangle(manifold, capacity, capsuleA, triangleB, cache);
     }
 
     public static void b3CollideHullAndTriangle(b3LocalManifold manifold, int capacity, b3HullData hullA,
-                                                b3Vec3 v1, b3Vec3 v2, b3Vec3 v3,
-                                                int triangleFlags, b3SATCache cache) {
+            b3Vec3 v1, b3Vec3 v2, b3Vec3 v3,
+            int triangleFlags, b3SATCache cache) {
         b3CollideHullAndTriangle(manifold, capacity, hullA, v1, v2, v3, triangleFlags, cache, true);
     }
 
     public static void b3CollideHullAndTriangle(b3LocalManifold manifold, int capacity, b3HullData hullA,
-                                                b3Vec3 v1, b3Vec3 v2, b3Vec3 v3,
-                                                int triangleFlags, b3SATCache cache,
-                                                boolean enableSpeculative) {
+            b3Vec3 v1, b3Vec3 v2, b3Vec3 v3,
+            int triangleFlags, b3SATCache cache,
+            boolean enableSpeculative) {
         B3TriangleManifold.collideHullAndTriangle(manifold, capacity, hullA, v1, v2, v3,
-            triangleFlags, cache, enableSpeculative);
+                triangleFlags, cache, enableSpeculative);
     }
 
     static void b3UpdateHullBounds(b3HullData hull) {
@@ -5336,31 +6589,44 @@ public final class B3 {
     }
 
     static void b3UpdateHullSoa(b3HullData hull) {
-        int vertices = (hull.vertexCount + 7) & ~7, normals = (hull.faceCount + 7) & ~7;
+        int vertices = (hull.vertexCount + 7) & ~7;
+        int normals = (hull.faceCount + 7) & ~7;
         if (hull.vx.length != vertices) {
-            hull.vx = new float[vertices]; hull.vy = new float[vertices]; hull.vz = new float[vertices];
+            hull.vx = new float[vertices];
+            hull.vy = new float[vertices];
+            hull.vz = new float[vertices];
         }
         if (hull.nx.length != normals) {
-            hull.nx = new float[normals]; hull.ny = new float[normals]; hull.nz = new float[normals];
+            hull.nx = new float[normals];
+            hull.ny = new float[normals];
+            hull.nz = new float[normals];
         }
         for (int i = 0; i < vertices; i++) {
             b3Vec3 point = hull.points[i < hull.vertexCount ? i : 0];
-            hull.vx[i] = point.x; hull.vy[i] = point.y; hull.vz[i] = point.z;
+            hull.vx[i] = point.x;
+            hull.vy[i] = point.y;
+            hull.vz[i] = point.z;
         }
         for (int i = 0; i < normals; i++) {
             if (i < hull.faceCount) {
                 b3Vec3 normal = hull.planes[i].normal;
-                hull.nx[i] = normal.x; hull.ny[i] = normal.y; hull.nz[i] = normal.z;
-            } else hull.nx[i] = hull.ny[i] = hull.nz[i] = 0;
+                hull.nx[i] = normal.x;
+                hull.ny[i] = normal.y;
+                hull.nz[i] = normal.z;
+            } else {
+                hull.nx[i] = hull.ny[i] = hull.nz[i] = 0;
+            }
         }
     }
 
     static void b3UpdateHullEdgeCosines(b3HullData hull) {
         int count = hull.edgeCount / 2;
-        if (hull.edgeCosines.length != count) hull.edgeCosines = new float[count];
+        if (hull.edgeCosines.length != count) {
+            hull.edgeCosines = new float[count];
+        }
         for (int i = 0; i < count; i++) {
             hull.edgeCosines[i] = b3Dot(hull.planes[hull.edges[2 * i].face].normal,
-                hull.planes[hull.edges[2 * i + 1].face].normal);
+                    hull.planes[hull.edges[2 * i + 1].face].normal);
         }
     }
 
@@ -5407,9 +6673,9 @@ public final class B3 {
             radius = b3MinFloat(radius, -b3PlaneSeparation(hull.planes[faceIndex], center));
         }
         b3Matrix3 inertia = new b3Matrix3(
-            new b3Vec3(yy + zz, -xy, -xz),
-            new b3Vec3(-xy, xx + zz, -yz),
-            new b3Vec3(-xz, -yz, xx + yy));
+                new b3Vec3(yy + zz, -xy, -xz),
+                new b3Vec3(-xy, xx + zz, -yz),
+                new b3Vec3(-xz, -yz, xx + yy));
         float mass = volume / 6.0f;
         hull.center = center;
         hull.centralInertia = b3SubMM(b3MulSM(1.0f / 120.0f, inertia), b3Steiner(mass, localCenter));
@@ -5421,17 +6687,21 @@ public final class B3 {
 
     static long b3ComputeHullHash(b3HullData hull) {
         byte[] bytes = b3SerializeHull(hull, true);
-        if(hull.version==B3HullFormat.VERSION)return b3Hash64NonZero(bytes,bytes.length);
+        if (hull.version == B3HullFormat.VERSION) {
+            return b3Hash64NonZero(bytes, bytes.length);
+        }
         int hash = b3Hash(B3_HASH_INIT, bytes, bytes.length);
         return Integer.toUnsignedLong(hash != 0 ? hash : 1);
     }
 
     static byte[] b3SerializeHull(b3HullData hull, boolean clearHash) {
-        if(hull.version==B3HullFormat.VERSION)return B3HullFormat.write(hull,clearHash);
+        if (hull.version == B3HullFormat.VERSION) {
+            return B3HullFormat.write(hull, clearHash);
+        }
         ByteBuffer bytes = ByteBuffer.allocate(hull.byteCount).order(ByteOrder.LITTLE_ENDIAN);
         bytes.putLong(0, hull.version);
         bytes.putInt(8, hull.byteCount);
-        bytes.putInt(12, clearHash ? 0 : (int)hull.hash);
+        bytes.putInt(12, clearHash ? 0 : (int) hull.hash);
         b3PutVec3(bytes, 16, hull.aabb.lowerBound);
         b3PutVec3(bytes, 28, hull.aabb.upperBound);
         bytes.putFloat(40, hull.surfaceArea);
@@ -5449,19 +6719,19 @@ public final class B3 {
         bytes.putInt(128, hull.planeOffset);
         bytes.putInt(132, hull.padding);
         for (int i = 0; i < hull.vertexCount; ++i) {
-            bytes.put(hull.vertexOffset + i, (byte)hull.vertices[i].edge);
+            bytes.put(hull.vertexOffset + i, (byte) hull.vertices[i].edge);
             b3PutVec3(bytes, hull.pointOffset + 12 * i, hull.points[i]);
         }
         for (int i = 0; i < hull.edgeCount; ++i) {
             int offset = hull.edgeOffset + 4 * i;
             b3HullHalfEdge edge = hull.edges[i];
-            bytes.put(offset, (byte)edge.next);
-            bytes.put(offset + 1, (byte)edge.twin);
-            bytes.put(offset + 2, (byte)edge.origin);
-            bytes.put(offset + 3, (byte)edge.face);
+            bytes.put(offset, (byte) edge.next);
+            bytes.put(offset + 1, (byte) edge.twin);
+            bytes.put(offset + 2, (byte) edge.origin);
+            bytes.put(offset + 3, (byte) edge.face);
         }
         for (int i = 0; i < hull.faceCount; ++i) {
-            bytes.put(hull.faceOffset + i, (byte)hull.faces[i].edge);
+            bytes.put(hull.faceOffset + i, (byte) hull.faces[i].edge);
             b3PutVec3(bytes, hull.planeOffset + 16 * i, hull.planes[i].normal);
             bytes.putFloat(hull.planeOffset + 16 * i + 12, hull.planes[i].offset);
         }
@@ -5523,7 +6793,7 @@ public final class B3 {
         if (b3AbsFloat(det) > 1000.0f * Float.MIN_NORMAL) {
             float invDet = 1.0f / det;
             return new b3Matrix2(new b3Vec2(invDet * m.cy.y, -invDet * m.cx.y),
-                new b3Vec2(-invDet * m.cy.x, invDet * m.cx.x));
+                    new b3Vec2(-invDet * m.cy.x, invDet * m.cx.x));
         }
         return new b3Matrix2();
     }
@@ -5533,7 +6803,7 @@ public final class B3 {
         if (det > 1000.0f * Float.MIN_NORMAL) {
             float invDet = 1.0f / det;
             return new b3Vec2(invDet * m.cy.y * b.x - invDet * m.cy.x * b.y,
-                -invDet * m.cx.y * b.x + invDet * m.cx.x * b.y);
+                    -invDet * m.cx.y * b.x + invDet * m.cx.x * b.y);
         }
         return new b3Vec2();
     }

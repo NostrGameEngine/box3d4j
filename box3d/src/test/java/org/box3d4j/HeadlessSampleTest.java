@@ -1,16 +1,27 @@
 package org.box3d4j;
 
-import org.box3d4j.samples.*;
-import org.junit.jupiter.api.Test;
+import static org.box3d4j.B3.B3_DEFAULT_MASK_BITS;
+import static org.box3d4j.B3.b3DefaultDebugDraw;
+import static org.box3d4j.B3.b3World_Draw;
+import static org.box3d4j.B3.b3_hullShape;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.box3d4j.B3.*;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.box3d4j.samples.CapsulePlane;
+import org.box3d4j.samples.HelloWorld;
+import org.box3d4j.samples.RayCast;
+import org.box3d4j.samples.SampleCatalog;
+import org.box3d4j.samples.SampleResult;
+import org.box3d4j.samples.SampleScene;
+import org.box3d4j.samples.WorldDebugHooks;
+import org.junit.jupiter.api.Test;
 
 final class HeadlessSampleTest {
-    @Test void liveScenesStepAndCloseWithFiniteState() {
+    @Test
+    void liveScenesStepAndCloseWithFiniteState() {
         assertEquals(191, SampleCatalog.entries().size());
         for (SampleCatalog.Entry entry : SampleCatalog.entries()) {
             if ("Benchmark".equals(entry.category)) {
@@ -18,22 +29,24 @@ final class HeadlessSampleTest {
                 continue;
             }
             assertFalse(entry.run(2).isBlank(), entry.qualifiedName());
-            if (!entry.hasLiveScene()) continue;
+            if (!entry.hasLiveScene()) {
+                continue;
+            }
             try (SampleScene scene = entry.createScene()) {
                 scene.step();
                 SampleResult result = scene.result();
                 if ("Geometry".equals(entry.category) || "Manifold".equals(entry.category)
-                    || "Mesh / Creation Benchmark".equals(entry.qualifiedName())
-                    || "Issues / Hull Crash".equals(entry.qualifiedName())
-                    || "Collision / Encroach Cast".equals(entry.qualifiedName())
-                    || "Collision / Hull 2D".equals(entry.qualifiedName())
-                    || "Collision / Cast World".equals(entry.qualifiedName())
-                    || "Collision / Shape Cast Debug".equals(entry.qualifiedName())
-                    || "Collision / Distance Debug".equals(entry.qualifiedName())
-                    || "Collision / Shape Distance".equals(entry.qualifiedName())
-                    || "Collision / Time of Impact".equals(entry.qualifiedName())
-                    || "Tree / Benchmark".equals(entry.qualifiedName())
-                    || "Benchmark / Hull".equals(entry.qualifiedName())) {
+                        || "Mesh / Creation Benchmark".equals(entry.qualifiedName())
+                        || "Issues / Hull Crash".equals(entry.qualifiedName())
+                        || "Collision / Encroach Cast".equals(entry.qualifiedName())
+                        || "Collision / Hull 2D".equals(entry.qualifiedName())
+                        || "Collision / Cast World".equals(entry.qualifiedName())
+                        || "Collision / Shape Cast Debug".equals(entry.qualifiedName())
+                        || "Collision / Distance Debug".equals(entry.qualifiedName())
+                        || "Collision / Shape Distance".equals(entry.qualifiedName())
+                        || "Collision / Time of Impact".equals(entry.qualifiedName())
+                        || "Tree / Benchmark".equals(entry.qualifiedName())
+                        || "Benchmark / Hull".equals(entry.qualifiedName())) {
                     assertEquals(0, result.bodyCount, entry.qualifiedName());
                     assertEquals(0, result.shapeCount, entry.qualifiedName());
                 } else {
@@ -47,7 +60,8 @@ final class HeadlessSampleTest {
         }
     }
 
-    @Test void querySamplesExerciseClosestRayAndMoverPlaneSolver() {
+    @Test
+    void querySamplesExerciseClosestRayAndMoverPlaneSolver() {
         RayCast.Result ray = RayCast.run(0);
         assertTrue(ray.hit);
         assertEquals(0.4f, ray.fraction, 1.0e-6f);
@@ -59,18 +73,19 @@ final class HeadlessSampleTest {
         assertTrue(B3.b3LengthSquared(mover.delta) > 0.0f);
     }
 
-    @Test void liveSceneInstallsAndReleasesRendererOwnedShapes() {
+    @Test
+    void liveSceneInstallsAndReleasesRendererOwnedShapes() {
         AtomicInteger created = new AtomicInteger();
         AtomicInteger destroyed = new AtomicInteger();
         WorldDebugHooks hooks = new WorldDebugHooks(
-            (shape, context) -> {
-                created.incrementAndGet();
-                assertEquals(b3_hullShape, shape.type);
-                assertNotNull(shape.hull);
-                return new Object();
-            },
-            (shape, context) -> destroyed.incrementAndGet(),
-            this);
+                (b3DebugShape shape, Object context) -> {
+                    created.incrementAndGet();
+                    assertEquals(b3_hullShape, shape.type);
+                    assertNotNull(shape.hull);
+                    return new Object();
+                },
+                (Object shape, Object context) -> destroyed.incrementAndGet(),
+                this);
 
         try (SampleScene scene = HelloWorld.createScene(hooks)) {
             b3DebugDraw draw = b3DefaultDebugDraw();

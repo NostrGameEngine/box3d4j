@@ -1,10 +1,25 @@
 package org.box3d4j.samples;
 
-import org.box3d4j.*;
+import static org.box3d4j.B3.b3CreateBody;
+import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateWorld;
+import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultWorldDef;
+import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3_dynamicBody;
 
-import static org.box3d4j.B3.*;
+import org.box3d4j.b3BodyDef;
+import org.box3d4j.b3BodyId;
+import org.box3d4j.b3BoxHull;
+import org.box3d4j.b3Pos;
+import org.box3d4j.b3ShapeDef;
+import org.box3d4j.b3WorldDef;
+import org.box3d4j.b3WorldId;
 
-/** Direct setup port of Robustness / HighMassRatio1 from {@code sample_robustness.cpp}. */
+/**
+ * Direct setup port of Robustness / HighMassRatio1 from {@code sample_robustness.cpp}.
+ */
 public final class HighMassRatio1 {
     private HighMassRatio1() {
     }
@@ -15,7 +30,9 @@ public final class HighMassRatio1 {
 
     public static SampleScene createScene(WorldDebugHooks debugHooks) {
         b3WorldDef worldDef = b3DefaultWorldDef();
-        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        if (debugHooks != null) {
+            debugHooks.applyTo(worldDef);
+        }
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 50.0f);
         float extent = 1.0f;
@@ -36,7 +53,9 @@ public final class HighMassRatio1 {
                     b3BodyId body = b3CreateBody(world, bodyDef);
                     shapeDef.density = count == 1 ? (j + 1.0f) * 100.0f : 1.0f;
                     b3CreateHullShape(body, shapeDef, box.base);
-                    if (j == 0 && count == 10 && i == 0) focus = body;
+                    if (j == 0 && count == 10 && i == 0) {
+                        focus = body;
+                    }
                 }
                 --count;
                 y += 2.0f * extent;
@@ -47,7 +66,9 @@ public final class HighMassRatio1 {
 
     public static SampleResult run(int steps) {
         try (SampleScene scene = createScene()) {
-            for (int i = 0; i < steps; ++i) scene.step();
+            for (int i = 0; i < steps; ++i) {
+                scene.step();
+            }
             return scene.result();
         }
     }
