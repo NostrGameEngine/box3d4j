@@ -1,0 +1,87 @@
+plugins {
+    id 'base'
+    id 'io.github.gradle-nexus.publish-plugin' version '2.0.0'
+}
+
+group = System.getenv('GROUP') ?: 'org.ngengine'
+def requestedVersion = System.getenv('VERSION') ?: '0.1.0-SNAPSHOT'
+version = requestedVersion.startsWith('v') ? requestedVersion.substring(1) : requestedVersion
+description = 'Pure Java Box3D port with scalar and Java Vector API solver backends'
+
+allprojects {
+    group = rootProject.group
+    version = rootProject.version
+}
+
+nexusPublishing {
+    repositories {
+        sonatype {
+            nexusUrl.set(uri('https://ossrh-staging-api.central.sonatype.com/service/local/'))
+            snapshotRepositoryUrl.set(uri('https://central.sonatype.com/repository/maven-snapshots/'))
+            username = System.getenv('SONATYPE_USERNAME') ?: findProperty('sonatypeUsername') ?: ''
+            password = System.getenv('SONATYPE_PASSWORD') ?: findProperty('sonatypePassword') ?: ''
+            packageGroup = project.group.toString()
+        }
+    }
+}
+
+tasks.named('assemble') {
+    dependsOn ':box3d:assemble', ':box3d-solver-scalar:assemble', ':box3d-solver-simd:assemble',
+        ':box3d-samples:assemble', ':box3d-benchmarks:assemble'
+}
+
+tasks.register('unitTest') {
+    group = 'verification'
+    description = 'Runs the fast Java unit and API-surface tests.'
+    dependsOn ':box3d:unitTest'
+}
+
+tasks.register('parityTest') {
+    group = 'verification'
+    description = 'Runs the C/Java parity probes and sample parity tests.'
+    dependsOn ':box3d:parityTest'
+}
+
+tasks.register('debuggerTest') {
+    group = 'verification'
+    description = 'Runs the headless debugger and geometry conversion tests.'
+    dependsOn ':box3d-samples:test'
+}
+
+tasks.register('simdUnitTest') {
+    group = 'verification'
+    description = 'Runs the Java unit suite with the Java 26 Vector API solver.'
+    dependsOn ':box3d:simdUnitTest'
+}
+
+tasks.register('simdParityTest') {
+    group = 'verification'
+    description = 'Runs C parity probes with the Java 26 Vector API solver.'
+    dependsOn ':box3d:simdParityTest'
+}
+
+tasks.register('runSamples') {
+    group = 'application'
+    dependsOn ':box3d-samples:runSamples'
+}
+
+tasks.register('runDebugger') {
+    group = 'application'
+    dependsOn ':box3d-samples:runDebugger'
+}
+
+tasks.register('profileLargePyramid') {
+    group = 'verification'
+    dependsOn ':box3d-samples:profileLargePyramid'
+}
+
+tasks.register('solverBenchmark') {
+    group = 'verification'
+    dependsOn ':box3d-benchmarks:benchmarkCompare'
+}
+
+tasks.register('solverBenchmarkAll') {
+    group = 'verification'
+    description = 'Compares Java scalar/SIMD with strict-scalar, autovectorized, and SIMD C builds.'
+    dependsOn ':box3d-benchmarks:benchmarkAll'
+}

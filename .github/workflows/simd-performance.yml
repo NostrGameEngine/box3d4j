@@ -1,0 +1,176 @@
+name: SIMD performance comparison
+
+on:
+  workflow_dispatch:
+    inputs:
+      workers:
+        description: Total physics workers; hosted runners have one physical core
+        required: true
+        default: '1'
+      warmup:
+        description: Warm-up steps per independently-created scene
+        required: true
+        default: '60'
+      measured:
+        description: Measured steps per scene
+        required: true
+        default: '120'
+      rounds:
+        description: Independently-created scenes
+        required: true
+        default: '5'
+      unsafe_body_access:
+        description: Enable the experimental sun.misc.Unsafe body gather/scatter path
+        required: true
+        type: boolean
+        default: false
+      profile_simd:
+        description: Capture a GraalVM JFR for one SIMD round after the comparison
+        required: true
+        type: boolean
+        default: false
+      compare_all:
+        description: Run Java scalar/SIMD and all three native comparison modes
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux-x86-64:
+    name: Linux x86-64 / ${{ matrix.runtime }}
+    if: inputs.compare_all
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [graal-ea13, temurin]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v5
+        if: matrix.runtime == 'temurin'
+        with:
+          distribution: temurin
+          java-version: '26'
+          architecture: x64
+      - name: Install pinned Oracle GraalVM 26 EA.13
+        if: matrix.runtime == 'graal-ea13'
+        shell: bash
+        env:
+          GRAAL_SHA256: ddbf081837fd5bd6d50b7be241ffdd67071aa4d064dba83bff04c9d4ca247c9e
+        run: |
+          archive="$RUNNER_TEMP/graalvm-jdk-26-ea13-linux-x64.tar.gz"
+          install_dir="$RUNNER_TEMP/graalvm-jdk-26-ea13-linux-x64"
+          curl --fail --location --retry 3 \
+            --output "$archive" \
+            https://github.com/graalvm/oracle-graalvm-ea-builds/releases/download/jdk-26.0.0-ea.13/graalvm-jdk-26.0.0-ea.13_linux-x64_bin.tar.gz
+          echo "$GRAAL_SHA256  $archive" | sha256sum --check --strict
+          mkdir -p "$install_dir"
+          tar -xzf "$archive" -C "$install_dir"
+          graal_java="$(find "$install_dir" -type f -path '*/bin/java' -print -quit)"
+          graal_home="${graal_java%/bin/java}"
+          echo "JAVA_HOME=$graal_home" >> "$GITHUB_ENV"
+          echo "$graal_home/bin" >> "$GITHUB_PATH"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Record runner and toolchain
+        shell: bash
+        run: |
+          uname -a
+          lscpu
+          java -version
+          clang --version
+      - name: Compare Java and native solvers on the SIMD-heavy workload
+        shell: bash
+        run: >-
+          ./gradlew --no-daemon solverBenchmarkAll
+          -PbenchmarkArgs=${{ inputs.workers }},${{ inputs.warmup }},${{ inputs.measured }},${{ inputs.rounds }},wide
+          -PsimdVectorWide=true
+          -PsimdUnsafeBodyAccess=${{ inputs.unsafe_body_access }}
+          -PbenchmarkJavaExecutable="$JAVA_HOME/bin/java"
+      - name: Publish exact result records
+        if: always()
+        shell: bash
+        run: |
+          if compgen -G 'box3d-benchmarks/build/benchmarks/*.txt' > /dev/null; then
+            {
+              echo '```text'
+              cat box3d-benchmarks/build/benchmarks/*.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: simd-results-linux-x86-64-${{ matrix.runtime }}
+          path: box3d-benchmarks/build/benchmarks/*.txt
+          if-no-files-found: warn
+
+  graal-simd-profile:
+    name: Linux x86-64 / Graal SIMD JFR
+    if: inputs.profile_simd
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Install pinned Oracle GraalVM 26 EA.13
+        shell: bash
+        env:
+          GRAAL_SHA256: ddbf081837fd5bd6d50b7be241ffdd67071aa4d064dba83bff04c9d4ca247c9e
+        run: |
+          archive="$RUNNER_TEMP/graalvm-jdk-26-ea13-linux-x64.tar.gz"
+          install_dir="$RUNNER_TEMP/graalvm-jdk-26-ea13-linux-x64"
+          curl --fail --location --retry 3 \
+            --output "$archive" \
+            https://github.com/graalvm/oracle-graalvm-ea-builds/releases/download/jdk-26.0.0-ea.13/graalvm-jdk-26.0.0-ea.13_linux-x64_bin.tar.gz
+          echo "$GRAAL_SHA256  $archive" | sha256sum --check --strict
+          mkdir -p "$install_dir"
+          tar -xzf "$archive" -C "$install_dir"
+          graal_java="$(find "$install_dir" -type f -path '*/bin/java' -print -quit)"
+          graal_home="${graal_java%/bin/java}"
+          echo "JAVA_HOME=$graal_home" >> "$GITHUB_ENV"
+          echo "$graal_home/bin" >> "$GITHUB_PATH"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Record runner and toolchain
+        shell: bash
+        run: |
+          uname -a
+          lscpu
+          java -version
+      - name: Profile one warmed SIMD round
+        shell: bash
+        run: >-
+          ./gradlew --no-daemon :box3d-benchmarks:benchmarkSimd
+          -PbenchmarkArgs=${{ inputs.workers }},${{ inputs.warmup }},${{ inputs.measured }},1,wide
+          -PsimdVectorWide=true
+          -PsimdUnsafeBodyAccess=${{ inputs.unsafe_body_access }}
+          -PbenchmarkJavaExecutable="$JAVA_HOME/bin/java"
+          -PbenchmarkJfr="$GITHUB_WORKSPACE/box3d-benchmarks/build/benchmarks/simd-profile.jfr"
+      - name: Extract profile summaries
+        if: always()
+        shell: bash
+        run: |
+          recording=box3d-benchmarks/build/benchmarks/simd-profile.jfr
+          if [[ -f "$recording" ]]; then
+            jfr view --width 180 --cell-height 30 hot-methods "$recording" \
+              > box3d-benchmarks/build/benchmarks/hot-methods.txt
+            jfr view --width 180 --cell-height 30 allocation-by-site "$recording" \
+              > box3d-benchmarks/build/benchmarks/allocation-by-site.txt
+            jfr view --width 180 --cell-height 30 longest-compilations "$recording" \
+              > box3d-benchmarks/build/benchmarks/longest-compilations.txt
+            jfr view --width 180 --cell-height 30 deoptimizations-by-site "$recording" \
+              > box3d-benchmarks/build/benchmarks/deoptimizations-by-site.txt
+            cat box3d-benchmarks/build/benchmarks/hot-methods.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: simd-profile-linux-x86-64-graal-ea13
+          path: box3d-benchmarks/build/benchmarks/*
+          if-no-files-found: warn

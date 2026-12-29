@@ -1,0 +1,86 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'signing'
+}
+
+description = 'Java 11 scalar Box3D solver backend'
+
+def githubRepository = System.getenv('GITHUB_REPOSITORY') ?: 'NostrGameEngine/box3d4j'
+def projectWebsite = "https://github.com/${githubRepository}"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(11)
+        vendor = JvmVendorSpec.ADOPTIUM
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+dependencies {
+    api project(':box3d')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar') {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            artifactId = 'box3d4j-solver-scalar'
+            pom {
+                name = 'box3d4j scalar solver'
+                description = project.description
+                url = projectWebsite
+                licenses {
+                    license {
+                        name = 'MIT License'
+                        url = 'https://opensource.org/licenses/MIT'
+                        distribution = 'repo'
+                    }
+                }
+                developers {
+                    developer {
+                        id = 'rblb'
+                        name = 'Riccardo Balbo'
+                        email = 'os@rblb.it'
+                    }
+                }
+                scm {
+                    connection = "scm:git:https://github.com/${githubRepository}.git"
+                    developerConnection = "scm:git:ssh://git@github.com/${githubRepository}.git"
+                    url = projectWebsite
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'distFolder'
+            url = layout.buildDirectory.dir('repository')
+        }
+    }
+}
+
+def signingKey = System.getenv('GPG_PRIVATE_KEY') ?: findProperty('signingKey')
+def signingPassword = System.getenv('GPG_PASSPHRASE') ?: findProperty('signingPassword')
+if (signingKey && signingPassword) {
+    signing {
+        useInMemoryPgpKeys(signingKey, signingPassword)
+        sign publishing.publications.mavenJava
+    }
+}
+
+tasks.withType(Sign).configureEach {
+    onlyIf { signingKey && signingPassword }
+}

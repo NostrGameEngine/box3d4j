@@ -1,0 +1,129 @@
+plugins {
+    id 'application'
+}
+
+description = 'Box3D samples and interactive jMonkeyEngine viewer'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(11)
+        vendor = JvmVendorSpec.ADOPTIUM
+    }
+}
+
+// The Java 26 Vector API backend remains selectable, but is slower than the scalar backend on
+// the current AArch64 benchmark. Keep the interactive default on the measured fast path.
+def selectedSolver = providers.gradleProperty('solver').orElse('scalar').get()
+def simdVectorWide = providers.gradleProperty('simdVectorWide')
+    .orElse(providers.gradleProperty('simdVectorNormal').orElse('auto')).get()
+def simdVectorBits = providers.gradleProperty('simdVectorBits').orElse('auto').get()
+def simdUnsafeBodyAccess = providers.gradleProperty('simdUnsafeBodyAccess').orElse('false').get()
+if (!(selectedSolver in ['scalar', 'simd'])) {
+    throw new GradleException("Unknown solver '${selectedSolver}'; expected scalar or simd")
+}
+
+def selectedSolverRuntime = configurations.create('selectedSolverRuntime') {
+    canBeConsumed = false
+    canBeResolved = true
+    attributes {
+        attribute(org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE,
+            objects.named(org.gradle.api.attributes.Usage, org.gradle.api.attributes.Usage.JAVA_RUNTIME))
+        attribute(org.gradle.api.attributes.Category.CATEGORY_ATTRIBUTE,
+            objects.named(org.gradle.api.attributes.Category, org.gradle.api.attributes.Category.LIBRARY))
+        attribute(org.gradle.api.attributes.LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE,
+            objects.named(org.gradle.api.attributes.LibraryElements, org.gradle.api.attributes.LibraryElements.JAR))
+        attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 26)
+    }
+}
+
+dependencies {
+    implementation project(':box3d')
+    add('selectedSolverRuntime', project(":box3d-solver-${selectedSolver}"))
+    testRuntimeOnly project(':box3d-solver-scalar')
+
+    implementation 'org.jmonkeyengine:jme3-core:3.10.0-beta1'
+    implementation 'org.jmonkeyengine:jme3-desktop:3.10.0-beta1'
+    implementation 'org.jmonkeyengine:jme3-effects:3.10.0-beta1'
+    implementation 'org.jmonkeyengine:jme3-lwjgl3:3.10.0-beta1'
+
+    testImplementation platform('org.junit:junit-bom:5.13.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+sourceSets {
+    main {
+        resources.srcDir rootProject.file('vendor/box3d/data')
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    workingDir = rootProject.projectDir
+}
+
+application {
+    mainClass = 'org.box3d4j.samples.HelloWorld'
+}
+
+def java26 = javaToolchains.launcherFor {
+    languageVersion = JavaLanguageVersion.of(26)
+    vendor = providers.gradleProperty('java26Vendor').orElse('temurin').get() == 'oracle'
+        ? JvmVendorSpec.ORACLE : JvmVendorSpec.ADOPTIUM
+}
+
+def configureSolverRuntime = { JavaExec task ->
+    task.javaLauncher = java26
+    task.systemProperty 'box3d4j.solver', selectedSolver
+    if (selectedSolver == 'simd') {
+        task.jvmArgs '--add-modules', 'jdk.incubator.vector'
+        task.systemProperty 'box3d4j.simd.vectorWide', simdVectorWide
+        task.systemProperty 'box3d4j.simd.vectorBits', simdVectorBits
+        task.systemProperty 'box3d4j.simd.unsafeBodyAccess', simdUnsafeBodyAccess
+    }
+}
+
+tasks.register('runSamples', JavaExec) {
+    group = 'application'
+    description = 'Runs the headless Box3D sample suite on Java 26.'
+    classpath = sourceSets.main.runtimeClasspath + selectedSolverRuntime
+    mainClass = 'org.box3d4j.samples.SampleRunner'
+    configureSolverRuntime(delegate)
+}
+
+tasks.register('runDebugger', JavaExec) {
+    group = 'application'
+    description = "Runs the jMonkeyEngine viewer on Java 26 with the ${selectedSolver} solver."
+    classpath = sourceSets.main.runtimeClasspath + selectedSolverRuntime
+    mainClass = 'org.box3d4j.debugger.Box3D4JDebugger'
+    configureSolverRuntime(delegate)
+    def configuredWorkers = System.getProperty('box3d4j.debugger.workers')
+    if (configuredWorkers != null) {
+        systemProperty 'box3d4j.debugger.workers', configuredWorkers
+    }
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}
+
+tasks.register('profileLargePyramid', JavaExec) {
+    group = 'verification'
+    description = "Profiles Large Pyramid without renderer overhead using the ${selectedSolver} solver."
+    classpath = sourceSets.main.runtimeClasspath + selectedSolverRuntime
+    mainClass = 'org.box3d4j.debugger.LargePyramidProfiler'
+    configureSolverRuntime(delegate)
+    if (rootProject.hasProperty('profileArgs')) {
+        args rootProject.property('profileArgs').toString().split(',')
+    }
+    if (rootProject.hasProperty('jfrFile')) {
+        jvmArgs "-XX:StartFlightRecording=filename=${rootProject.property('jfrFile')},settings=profile,dumponexit=true"
+    }
+    if (rootProject.hasProperty('profileJvmArgs')) {
+        jvmArgs rootProject.property('profileJvmArgs').toString().split(';')
+    }
+}

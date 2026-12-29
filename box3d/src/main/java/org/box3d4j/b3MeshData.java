@@ -1,0 +1,28 @@
+package org.box3d4j;
+
+/** Sorted triangle collision BVH with explicit Java arrays replacing native tail offsets. */
+public class b3MeshData {
+    public long version;
+    public int byteCount;
+    public long hash;
+    public b3AABB bounds = new b3AABB();
+    public float surfaceArea;
+    public int treeHeight;
+    public int degenerateCount;
+    public int nodeOffset;
+    public int nodeCount;
+    public int vertexOffset;
+    public int vertexCount;
+    public int triangleOffset;
+    public int triangleCount;
+    public int materialOffset;
+    public int materialCount;
+    public int flagsOffset;
+    public int padding;
+
+    public b3MeshNode[] nodes = new b3MeshNode[0];
+    public b3Vec3[] vertices = new b3Vec3[0];
+    public b3MeshTriangle[] triangles = new b3MeshTriangle[0];
+    public byte[] materialIndices = new byte[0];
+    public byte[] flags = new byte[0];
+}

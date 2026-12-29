@@ -1,0 +1,43 @@
+package org.box3d4j.samples;
+
+import org.box3d4j.*;
+
+import java.util.List;
+
+import static org.box3d4j.B3.*;
+
+/** Direct debug-build fixture port of Ragdoll / Pile (eight humans). */
+public final class RagdollPile {
+    private static final int COUNT = 8;
+
+    private RagdollPile() { }
+
+    public static SampleScene createScene() { return createScene(null); }
+
+    public static SampleScene createScene(WorldDebugHooks hooks) {
+        b3WorldDef worldDef = b3DefaultWorldDef();
+        if (hooks != null) hooks.applyTo(worldDef);
+        b3WorldId world = b3CreateWorld(worldDef);
+        b3BodyDef groundDef = b3DefaultBodyDef();
+        groundDef.position = new b3Pos(0.0f, -1.0f, 0.0f);
+        b3BodyId ground = b3CreateBody(world, groundDef);
+        b3MeshData mesh = b3CreateGridMesh(20, 20, 1.0f, 1, true);
+        b3CreateMeshShape(ground, b3DefaultShapeDef(), mesh, b3Vec3_one);
+        Human[] humans = new Human[COUNT];
+        for (int i = 0; i < COUNT; ++i) {
+            humans[i] = new Human();
+            humans[i].create(world, new b3Pos(0.1f * i, 2.0f + 0.5f * i,
+                -0.1f * i), 10.0f, 0.5f, 0.7f, i, null, false);
+        }
+        b3BodyId focus = humans[0].pelvis();
+        return new SampleScene("ragdoll-pile", world, focus, null, null,
+            List.of(), true, () -> b3DestroyMesh(mesh));
+    }
+
+    public static SampleResult run(int steps) {
+        try (SampleScene scene = createScene()) {
+            for (int i = 0; i < steps; ++i) scene.step();
+            return scene.result();
+        }
+    }
+}

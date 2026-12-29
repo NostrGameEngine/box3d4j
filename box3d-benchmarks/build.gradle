@@ -1,0 +1,350 @@
+plugins {
+    id 'application'
+}
+
+description = 'Repeatable scalar versus SIMD Box3D benchmarks'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(26)
+        vendor = JvmVendorSpec.ADOPTIUM
+    }
+}
+
+def selectedSolver = providers.gradleProperty('solver').orElse('scalar').get()
+def simdVectorWide = providers.gradleProperty('simdVectorWide')
+    .orElse(providers.gradleProperty('simdVectorNormal').orElse('auto')).get()
+def simdVectorBits = providers.gradleProperty('simdVectorBits').orElse('auto').get()
+def simdUnsafeBodyAccess = providers.gradleProperty('simdUnsafeBodyAccess').orElse('false').get()
+if (!(selectedSolver in ['scalar', 'simd'])) {
+    throw new GradleException("Unknown solver '${selectedSolver}'; expected scalar or simd")
+}
+def java26Vendor = providers.gradleProperty('java26Vendor').orElse('temurin').map {
+    it == 'oracle' ? JvmVendorSpec.ORACLE : JvmVendorSpec.ADOPTIUM
+}
+
+def solverRuntime = { String name ->
+    configurations.create(name) {
+        canBeConsumed = false
+        canBeResolved = true
+        attributes {
+            attribute(org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE,
+                objects.named(org.gradle.api.attributes.Usage, org.gradle.api.attributes.Usage.JAVA_RUNTIME))
+            attribute(org.gradle.api.attributes.Category.CATEGORY_ATTRIBUTE,
+                objects.named(org.gradle.api.attributes.Category, org.gradle.api.attributes.Category.LIBRARY))
+            attribute(org.gradle.api.attributes.LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE,
+                objects.named(org.gradle.api.attributes.LibraryElements, org.gradle.api.attributes.LibraryElements.JAR))
+            attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 26)
+        }
+    }
+}
+def scalarBenchmarkRuntime = solverRuntime('scalarBenchmarkRuntime')
+def simdBenchmarkRuntime = solverRuntime('simdBenchmarkRuntime')
+
+dependencies {
+    implementation project(':box3d')
+    implementation project(':box3d-samples')
+    runtimeOnly project(":box3d-solver-${selectedSolver}")
+    add('scalarBenchmarkRuntime', project(':box3d-solver-scalar'))
+    add('simdBenchmarkRuntime', project(':box3d-solver-simd'))
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 26
+    options.encoding = 'UTF-8'
+}
+
+application {
+    mainClass = 'org.box3d4j.benchmarks.SolverBenchmark'
+    applicationDefaultJvmArgs = selectedSolver == 'simd'
+        ? ['--add-modules', 'jdk.incubator.vector'] : []
+}
+
+tasks.named('run', JavaExec) {
+    systemProperty 'box3d4j.solver', selectedSolver
+    if (selectedSolver == 'simd') {
+        systemProperty 'box3d4j.simd.vectorWide', simdVectorWide
+        systemProperty 'box3d4j.simd.vectorBits', simdVectorBits
+    }
+    if (rootProject.hasProperty('benchmarkArgs')) {
+        args rootProject.property('benchmarkArgs').toString().split(',')
+    }
+}
+
+def benchmarkArguments = providers.gradleProperty('benchmarkArgs').orElse('1,120,360,5,large')
+def benchmarkJvmArgs = providers.gradleProperty('benchmarkJvmArgs').map {
+    it.split(';').findAll { argument -> !argument.isBlank() } as List<String>
+}.orElse([])
+def benchmarkJfr = providers.gradleProperty('benchmarkJfr')
+def benchmarkJavaExecutable = providers.gradleProperty('benchmarkJavaExecutable')
+def scalarOutput = new ByteArrayOutputStream()
+def simdOutput = new ByteArrayOutputStream()
+
+tasks.register('benchmarkScalar', JavaExec) {
+    group = 'verification'
+    description = 'Runs the repeatable Large Pyramid benchmark with the scalar backend.'
+    classpath = sourceSets.main.runtimeClasspath + scalarBenchmarkRuntime
+    mainClass = 'org.box3d4j.benchmarks.SolverBenchmark'
+    if (benchmarkJavaExecutable.isPresent()) {
+        executable = benchmarkJavaExecutable.get()
+    } else {
+        javaLauncher = javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(26)
+            vendor = java26Vendor.get()
+        }
+    }
+    systemProperty 'box3d4j.solver', 'scalar'
+    jvmArgs benchmarkJvmArgs.get()
+    args benchmarkArguments.get().split(',')
+    standardOutput = scalarOutput
+    doLast {
+        def output = scalarOutput.toString('UTF-8')
+        def result = output.readLines().find { it.startsWith('RESULT ') }
+        if (result == null) throw new GradleException('scalar benchmark produced no RESULT line')
+        layout.buildDirectory.file('benchmarks/scalar.txt').get().asFile.with {
+            parentFile.mkdirs()
+            text = result + System.lineSeparator()
+        }
+    }
+}
+
+tasks.register('benchmarkSimd', JavaExec) {
+    group = 'verification'
+    description = 'Runs the repeatable Large Pyramid benchmark with the Java 26 SIMD backend.'
+    classpath = sourceSets.main.runtimeClasspath + simdBenchmarkRuntime
+    mainClass = 'org.box3d4j.benchmarks.SolverBenchmark'
+    if (benchmarkJavaExecutable.isPresent()) {
+        executable = benchmarkJavaExecutable.get()
+    } else {
+        javaLauncher = javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(26)
+            vendor = java26Vendor.get()
+        }
+    }
+    jvmArgs '--add-modules', 'jdk.incubator.vector'
+    jvmArgs benchmarkJvmArgs.get()
+    systemProperty 'box3d4j.solver', 'simd'
+    systemProperty 'box3d4j.simd.vectorWide', simdVectorWide
+    systemProperty 'box3d4j.simd.vectorBits', simdVectorBits
+    systemProperty 'box3d4j.simd.unsafeBodyAccess', simdUnsafeBodyAccess
+    if (benchmarkJfr.isPresent()) {
+        systemProperty 'box3d4j.benchmark.jfr', benchmarkJfr.get()
+    }
+    args benchmarkArguments.get().split(',')
+    standardOutput = simdOutput
+    mustRunAfter 'benchmarkScalar'
+    doLast {
+        def output = simdOutput.toString('UTF-8')
+        def result = output.readLines().find { it.startsWith('RESULT ') }
+        if (result == null) throw new GradleException('SIMD benchmark produced no RESULT line')
+        layout.buildDirectory.file('benchmarks/simd.txt').get().asFile.with {
+            parentFile.mkdirs()
+            text = result + System.lineSeparator()
+        }
+    }
+}
+
+tasks.register('benchmarkCompare') {
+    group = 'verification'
+    description = 'Benchmarks scalar and SIMD backends in separate JVMs and prints a comparison.'
+    dependsOn 'benchmarkScalar', 'benchmarkSimd'
+    doLast {
+        def parse = { File file ->
+            def values = [:]
+            file.text.trim().split(' ').drop(1).each { token ->
+                def pair = token.split('=', 2)
+                if (pair.length == 2) values[pair[0]] = pair[1]
+            }
+            values
+        }
+        def scalar = parse(layout.buildDirectory.file('benchmarks/scalar.txt').get().asFile)
+        def simd = parse(layout.buildDirectory.file('benchmarks/simd.txt').get().asFile)
+        ['scenario', 'workers', 'warmup', 'measured', 'rounds', 'bodies', 'contacts'].each { key ->
+            if (scalar[key] != simd[key]) {
+                throw new GradleException("benchmark metadata differs for ${key}: "
+                    + "scalar=${scalar[key]}, simd=${simd[key]}")
+            }
+        }
+        if (scalar.stateHash != simd.stateHash) {
+            throw new GradleException("solver state hashes differ: scalar=${scalar.stateHash}, simd=${simd.stateHash}")
+        }
+        double scalarStep = scalar.meanStepMs as double
+        double simdStep = simd.meanStepMs as double
+        double scalarSolve = scalar.meanSolveMs as double
+        double simdSolve = simd.meanSolveMs as double
+        double stepGain = 100.0 * (scalarStep - simdStep) / scalarStep
+        double solveGain = 100.0 * (scalarSolve - simdSolve) / scalarSolve
+        println ''
+        println '| Backend | Mean tick | Median tick | P95 tick | Mean solve | State hash |'
+        println '|---|---:|---:|---:|---:|---|'
+        println String.format(Locale.ROOT, '| Scalar | %.3f ms | %.3f ms | %.3f ms | %.3f ms | `%s` |',
+            scalarStep, scalar.medianStepMs as double, scalar.p95StepMs as double, scalarSolve, scalar.stateHash)
+        println String.format(Locale.ROOT,
+            '| SIMD (%s) | %.3f ms | %.3f ms | %.3f ms | %.3f ms | `%s` |',
+            simd.mode, simdStep, simd.medianStepMs as double, simd.p95StepMs as double,
+            simdSolve, simd.stateHash)
+        println String.format(Locale.ROOT, 'SIMD improvement: tick %.2f%%, solver %.2f%%', stepGain, solveGain)
+    }
+}
+
+def nativeSourceDir = layout.projectDirectory.dir('src/native')
+def nativeScalarDir = layout.buildDirectory.dir('native/c-scalar')
+def nativeAutovecDir = layout.buildDirectory.dir('native/c-scalar-autovec')
+def nativeSimdDir = layout.buildDirectory.dir('native/c-simd')
+
+tasks.register('configureNativeScalar', Exec) {
+    group = 'build'
+    commandLine 'cmake', '-S', nativeSourceDir.asFile, '-B', nativeScalarDir.get().asFile,
+        '-DCMAKE_BUILD_TYPE=Release', '-DBOX3D4J_NATIVE_DISABLE_SIMD=ON',
+        '-DBOX3D4J_NATIVE_DISABLE_AUTOVECTORIZE=ON'
+}
+
+tasks.register('buildNativeScalar', Exec) {
+    group = 'build'
+    dependsOn 'configureNativeScalar'
+    commandLine 'cmake', '--build', nativeScalarDir.get().asFile,
+        '--config', 'Release', '--target', 'box3d4j_native_benchmark', '-j'
+}
+
+tasks.register('configureNativeAutovec', Exec) {
+    group = 'build'
+    commandLine 'cmake', '-S', nativeSourceDir.asFile, '-B', nativeAutovecDir.get().asFile,
+        '-DCMAKE_BUILD_TYPE=Release', '-DBOX3D4J_NATIVE_DISABLE_SIMD=ON',
+        '-DBOX3D4J_NATIVE_DISABLE_AUTOVECTORIZE=OFF'
+}
+
+tasks.register('buildNativeAutovec', Exec) {
+    group = 'build'
+    dependsOn 'configureNativeAutovec'
+    commandLine 'cmake', '--build', nativeAutovecDir.get().asFile,
+        '--config', 'Release', '--target', 'box3d4j_native_benchmark', '-j'
+}
+
+tasks.register('configureNativeSimd', Exec) {
+    group = 'build'
+    commandLine 'cmake', '-S', nativeSourceDir.asFile, '-B', nativeSimdDir.get().asFile,
+        '-DCMAKE_BUILD_TYPE=Release', '-DBOX3D4J_NATIVE_DISABLE_SIMD=OFF'
+}
+
+tasks.register('buildNativeSimd', Exec) {
+    group = 'build'
+    dependsOn 'configureNativeSimd'
+    commandLine 'cmake', '--build', nativeSimdDir.get().asFile,
+        '--config', 'Release', '--target', 'box3d4j_native_benchmark', '-j'
+}
+
+def nativeArguments = {
+    benchmarkArguments.get().split(',').take(5)
+}
+def nativeScalarOutput = new ByteArrayOutputStream()
+def nativeAutovecOutput = new ByteArrayOutputStream()
+def nativeSimdOutput = new ByteArrayOutputStream()
+
+tasks.register('benchmarkNativeScalar', Exec) {
+    group = 'verification'
+    description = 'Runs upstream C with intrinsics and compiler auto-vectorization disabled.'
+    dependsOn 'buildNativeScalar'
+    mustRunAfter 'benchmarkCompare'
+    executable nativeScalarDir.get().file('box3d4j_native_benchmark').asFile
+    args nativeArguments()
+    standardOutput = nativeScalarOutput
+    doLast {
+        def result = nativeScalarOutput.toString('UTF-8').readLines()
+            .find { it.startsWith('RESULT ') }
+        if (result == null) throw new GradleException('native scalar benchmark produced no RESULT line')
+        layout.buildDirectory.file('benchmarks/c-scalar.txt').get().asFile.with {
+            parentFile.mkdirs()
+            text = result + System.lineSeparator()
+        }
+    }
+}
+
+
+tasks.register('benchmarkNativeAutovec', Exec) {
+    group = 'verification'
+    description = 'Runs upstream C without intrinsics but with compiler auto-vectorization enabled.'
+    dependsOn 'buildNativeAutovec'
+    mustRunAfter 'benchmarkNativeScalar'
+    executable nativeAutovecDir.get().file('box3d4j_native_benchmark').asFile
+    args nativeArguments()
+    standardOutput = nativeAutovecOutput
+    doLast {
+        def result = nativeAutovecOutput.toString('UTF-8').readLines()
+            .find { it.startsWith('RESULT ') }
+        if (result == null) throw new GradleException('native autovectorized benchmark produced no RESULT line')
+        layout.buildDirectory.file('benchmarks/c-scalar-autovec.txt').get().asFile.with {
+            parentFile.mkdirs()
+            text = result + System.lineSeparator()
+        }
+    }
+}
+
+tasks.register('benchmarkNativeSimd', Exec) {
+    group = 'verification'
+    description = 'Runs the matching upstream C Large Pyramid benchmark with SSE2/NEON.'
+    dependsOn 'buildNativeSimd'
+    mustRunAfter 'benchmarkNativeAutovec'
+    executable nativeSimdDir.get().file('box3d4j_native_benchmark').asFile
+    args nativeArguments()
+    standardOutput = nativeSimdOutput
+    doLast {
+        def result = nativeSimdOutput.toString('UTF-8').readLines()
+            .find { it.startsWith('RESULT ') }
+        if (result == null) throw new GradleException('native SIMD benchmark produced no RESULT line')
+        layout.buildDirectory.file('benchmarks/c-simd.txt').get().asFile.with {
+            parentFile.mkdirs()
+            text = result + System.lineSeparator()
+        }
+    }
+}
+
+tasks.register('benchmarkAll') {
+    group = 'verification'
+    description = 'Compares Java scalar/SIMD and strict-scalar, autovectorized, and SIMD C runs.'
+    dependsOn 'benchmarkCompare', 'benchmarkNativeScalar', 'benchmarkNativeAutovec',
+        'benchmarkNativeSimd'
+    doLast {
+        def parse = { String name ->
+            def values = [:]
+            layout.buildDirectory.file("benchmarks/${name}.txt").get().asFile.text
+                .trim().split(' ').drop(1).each { token ->
+                    def pair = token.split('=', 2)
+                    if (pair.length == 2) values[pair[0]] = pair[1]
+                }
+            values
+        }
+        def javaScalar = parse('scalar')
+        def javaSimdResult = parse('simd')
+        def rows = [
+            ['Java scalar', javaScalar],
+            ["Java SIMD (${javaSimdResult.mode})", javaSimdResult],
+            ['C strict scalar', parse('c-scalar')],
+            ['C scalar + compiler autovec', parse('c-scalar-autovec')],
+            ['C SIMD', parse('c-simd')]
+        ]
+        ['scenario', 'workers', 'warmup', 'measured', 'rounds', 'bodies', 'contacts'].each { key ->
+            def values = rows.collect { it[1][key] }.toSet()
+            if (values.size() != 1) {
+                throw new GradleException("benchmark metadata differs for ${key}: ${values}")
+            }
+        }
+        def hashes = rows.collect { it[1].stateHash }.toSet()
+        if (hashes.size() != 1) {
+            throw new GradleException("Java/C state hashes differ: ${hashes}")
+        }
+        println ''
+        println '| Backend | Mean tick | Mean solve | Prepare | Warm start | Impulse | Relax | State hash |'
+        println '|---|---:|---:|---:|---:|---:|---:|---|'
+        rows.each { row ->
+            def value = row[1]
+            println String.format(Locale.ROOT,
+                '| %s | %.3f ms | %.3f ms | %.3f ms | %.3f ms | %.3f ms | %.3f ms | `%s` |',
+                row[0], value.meanStepMs as double, value.meanSolveMs as double,
+                value.meanPrepareMs as double, value.meanWarmMs as double,
+                value.meanImpulseMs as double, value.meanRelaxMs as double, value.stateHash)
+        }
+        double javaSimd = rows[1][1].meanStepMs as double
+        double cSimd = rows[4][1].meanStepMs as double
+        println String.format(Locale.ROOT, 'Java SIMD / C SIMD gap: %.2fx', javaSimd / cSimd)
+    }
+}

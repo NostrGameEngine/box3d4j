@@ -1,0 +1,209 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'signing'
+}
+
+description = 'Pure Java 11 Box3D API and simulation core'
+
+def githubRepository = System.getenv('GITHUB_REPOSITORY') ?: 'NostrGameEngine/box3d4j'
+def projectWebsite = "https://github.com/${githubRepository}"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(11)
+        vendor = JvmVendorSpec.ADOPTIUM
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+def scalarSolverRuntime = configurations.create('scalarSolverRuntime') {
+    canBeConsumed = false
+    canBeResolved = true
+}
+def java26Vendor = providers.gradleProperty('java26Vendor').orElse('temurin').map {
+    it == 'oracle' ? JvmVendorSpec.ORACLE : JvmVendorSpec.ADOPTIUM
+}
+def simdSolverRuntime = configurations.create('simdSolverRuntime') {
+    canBeConsumed = false
+    canBeResolved = true
+    attributes {
+        attribute(org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE,
+            objects.named(org.gradle.api.attributes.Usage, org.gradle.api.attributes.Usage.JAVA_RUNTIME))
+        attribute(org.gradle.api.attributes.Category.CATEGORY_ATTRIBUTE,
+            objects.named(org.gradle.api.attributes.Category, org.gradle.api.attributes.Category.LIBRARY))
+        attribute(org.gradle.api.attributes.LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE,
+            objects.named(org.gradle.api.attributes.LibraryElements, org.gradle.api.attributes.LibraryElements.JAR))
+        attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 26)
+    }
+}
+
+dependencies {
+    testImplementation project(':box3d-samples')
+    add('scalarSolverRuntime', project(':box3d-solver-scalar'))
+    add('simdSolverRuntime', project(':box3d-solver-simd'))
+    testImplementation platform('org.junit:junit-bom:5.13.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    workingDir = rootProject.projectDir
+}
+
+def parityTestClassPatterns = [
+    'org.box3d4j.*ParityTest',
+    'org.box3d4j.samples.*ParityTest',
+    'org.box3d4j.*SampleTest',
+    'org.box3d4j.MultithreadingTest'
+]
+
+tasks.register('unitTest', Test) {
+    group = 'verification'
+    description = 'Runs the fast Java unit and API-surface tests.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath + scalarSolverRuntime
+    systemProperty 'box3d4j.solver', 'scalar'
+    filter {
+        includeTestsMatching('org.box3d4j.*')
+        parityTestClassPatterns.each { excludeTestsMatching(it) }
+        failOnNoMatchingTests = true
+    }
+}
+
+tasks.register('coreUnitTest', Test) {
+    group = 'verification'
+    description = 'Runs the Java 11 unit suite using the core-only scalar fallback.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    systemProperty 'box3d4j.solver', 'scalar'
+    filter {
+        includeTestsMatching('org.box3d4j.*')
+        parityTestClassPatterns.each { excludeTestsMatching(it) }
+        failOnNoMatchingTests = true
+    }
+}
+
+tasks.register('parityTest', Test) {
+    group = 'verification'
+    description = 'Runs C parity probes and sample parity tests.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath + scalarSolverRuntime
+    systemProperty 'box3d4j.solver', 'scalar'
+    filter {
+        parityTestClassPatterns.each { includeTestsMatching(it) }
+        failOnNoMatchingTests = true
+    }
+}
+
+tasks.register('simdUnitTest', Test) {
+    group = 'verification'
+    description = 'Runs the Java unit suite with the Java 26 Vector API solver.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath + simdSolverRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(26)
+        vendor = java26Vendor.get()
+    }
+    jvmArgs '--add-modules', 'jdk.incubator.vector'
+    systemProperty 'box3d4j.solver', 'simd'
+    systemProperty 'box3d4j.simd.vectorWide',providers.gradleProperty('simdVectorWide')
+        .orElse(providers.gradleProperty('simdVectorNormal').orElse('auto')).get()
+    systemProperty 'box3d4j.simd.vectorBits',providers.gradleProperty('simdVectorBits')
+        .orElse('auto').get()
+    systemProperty 'box3d4j.simd.unsafeBodyAccess',providers.gradleProperty('simdUnsafeBodyAccess')
+        .orElse('false').get()
+    filter {
+        includeTestsMatching('org.box3d4j.*')
+        parityTestClassPatterns.each { excludeTestsMatching(it) }
+        failOnNoMatchingTests = true
+    }
+}
+
+tasks.register('simdParityTest', Test) {
+    group = 'verification'
+    description = 'Runs C parity probes and sample parity tests with the Java 26 SIMD solver.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath + simdSolverRuntime
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(26)
+        vendor = java26Vendor.get()
+    }
+    jvmArgs '--add-modules', 'jdk.incubator.vector'
+    systemProperty 'box3d4j.solver', 'simd'
+    systemProperty 'box3d4j.simd.vectorWide',providers.gradleProperty('simdVectorWide')
+        .orElse(providers.gradleProperty('simdVectorNormal').orElse('auto')).get()
+    systemProperty 'box3d4j.simd.vectorBits',providers.gradleProperty('simdVectorBits')
+        .orElse('auto').get()
+    systemProperty 'box3d4j.simd.unsafeBodyAccess',providers.gradleProperty('simdUnsafeBodyAccess')
+        .orElse('false').get()
+    filter {
+        parityTestClassPatterns.each { includeTestsMatching(it) }
+        failOnNoMatchingTests = true
+    }
+}
+
+tasks.named('jar') {
+    from(rootProject.file('LICENSE')) {
+        into 'META-INF'
+    }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            artifactId = 'box3d4j'
+            pom {
+                name = 'box3d4j'
+                description = project.description
+                url = projectWebsite
+                licenses {
+                    license {
+                        name = 'MIT License'
+                        url = 'https://opensource.org/licenses/MIT'
+                        distribution = 'repo'
+                    }
+                }
+                developers {
+                    developer {
+                        id = 'rblb'
+                        name = 'Riccardo Balbo'
+                        email = 'os@rblb.it'
+                    }
+                }
+                scm {
+                    connection = "scm:git:https://github.com/${githubRepository}.git"
+                    developerConnection = "scm:git:ssh://git@github.com/${githubRepository}.git"
+                    url = projectWebsite
+                }
+            }
+        }
+    }
+    repositories {
+        maven {
+            name = 'distFolder'
+            url = layout.buildDirectory.dir('repository')
+        }
+    }
+}
+
+def signingKey = System.getenv('GPG_PRIVATE_KEY') ?: findProperty('signingKey')
+def signingPassword = System.getenv('GPG_PASSPHRASE') ?: findProperty('signingPassword')
+if (signingKey && signingPassword) {
+    signing {
+        useInMemoryPgpKeys(signingKey, signingPassword)
+        sign publishing.publications.mavenJava
+    }
+}
+
+tasks.withType(Sign).configureEach {
+    onlyIf { signingKey && signingPassword }
+}
