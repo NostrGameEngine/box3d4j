@@ -94,7 +94,7 @@ def main():
                              "box3d_world_spherical_joint", "box3d_distance", "box3d_world_ccd",
                              "box3d_world_parallel_joint", "box3d_world_prismatic_joint",
                              "box3d_world_wheel_joint", "box3d_geometry", "box3d_stages",
-                             "box3d_mesh_contacts", "box3d_recording911"):
+                             "box3d_mesh_contacts", "box3d_recording911", "box3d_hull_slabs"):
                     check_fixture(source, Path(tmp) / "probe", stem)
 
 
