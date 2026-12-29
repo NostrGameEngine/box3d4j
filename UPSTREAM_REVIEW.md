@@ -48,6 +48,25 @@ The four new joint types share the existing graph ordering and the scalar
 joint passes used by both backends. Selecting SIMD accelerates supported
 contact and body batches. It does not vectorize the new joint equations.
 
+## Experimental solver scheduling
+
+The six commits on `docs03` after `804557e` are separate from the main
+comparison. The Java option `b3WorldDef.enableAdaptiveSolverWorkers` ports
+the [worker limit from e159273](https://github.com/erincatto/box3d/commit/e15927375af90ef69db28c701014eda5233bc31d).
+It estimates work from blocks of 32 awake bodies and four constraints,
+counting convex and mesh batches separately at the provider width.
+The overflow color is serial. Each active color adds three stages to the
+two body stages per substep. The solver uses the smallest worker count
+whose square covers the average blocks per stage, up to the world limit.
+
+The default preserves the existing number of scheduler callbacks. Enabling
+the option only changes solver tasks and does not resize the executor.
+The policy is local to the scheduler and is not written to recordings.
+[MultithreadingTest](box3d/src/test/java/org/box3d4j/MultithreadingTest.java)
+covers threshold boundaries, joins, callback names and world state with
+colored contacts. The other changes on the experimental branch, including
+API renames, are outside the compatibility baseline.
+
 ## Compatibility limits
 
 - The baseline supports recording 6.9 and snapshot 11. Upstream recording
@@ -138,10 +157,10 @@ The SIMD run executes it. The counts include repeated tests across backends.
 | `unitTest` | 541 | 1 |
 | `simdUnitTest` | 542 | 0 |
 | `debuggerTest` | 34 | 0 |
-| `parityTest` | 156 | 0 |
-| `simdParityTest` | 156 | 0 |
+| `parityTest` | 159 | 0 |
+| `simdParityTest` | 159 | 0 |
 
-All 1,970 executed cases passed. The native probes reproduced 131 reference
+All 1,976 executed cases passed. The native probes reproduced 131 reference
 rows and all 72 trajectory digests. The remaining suites include live probes
 against the pinned source. A local object cache reused unchanged native
 translation units with the same compiler flags across probe links. The

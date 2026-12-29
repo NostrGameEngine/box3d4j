@@ -8747,8 +8747,7 @@ final class B3WorldPort {
         }
         contact.graphColor = color;
         graph.contactColors[contact.index] = color;
-        boolean convex = isConvex(shapeB) && (isConvex(shapeA) || shapeA.type == b3_compoundShape
-                && b3GetCompoundChild(shapeA.compound, contact.childIndex).type != b3_meshShape);
+        boolean convex = isConvexContact(contact, shapeA, shapeB);
         java.util.ArrayList<Integer> list = color == B3_GRAPH_COLOR_COUNT - 1 || !convex
                 ? graph.contactsByColor[color]
                 : graph.convexContactsByColor[color];
@@ -12782,6 +12781,7 @@ final class B3WorldPort {
         }
         SolverState[] states = world.activeSolverStates;
         java.util.Arrays.fill(states, null);
+        int awakeBodyCount = 0;
         for (BodySlot body : world.bodies) {
             if (body == null || !body.alive || !body.enabled || body.type == b3_staticBody
                     || (body.type == b3_dynamicBody && !body.awake)) {
@@ -12797,6 +12797,7 @@ final class B3WorldPort {
             state.initialLinear.set(body.linearVelocity);
             state.initialAngular.set(body.angularVelocity);
             states[body.index] = state;
+            ++awakeBodyCount;
         }
 
         if (world.currentCrossSeeds != null) {
@@ -12825,7 +12826,10 @@ final class B3WorldPort {
                 : buildSnapshotGraph(world);
         Object splitIslandTask = startPendingIslandSplit(world);
 
-        runPersistentSolverTasks(world, states, snapshotGraph, contactCandidates, jointCandidates,
+        int workers = world.enableAdaptiveSolverWorkers && world.workerCount > 1
+                ? selectSolverWorkers(world, awakeBodyCount, snapshotGraph, contactCandidates)
+                : world.workerCount;
+        runPersistentSolverTasks(world, workers, states, snapshotGraph, contactCandidates, jointCandidates,
                 contactSoftness, staticSoftness, h, invH, dt, subStepCount);
         if (splitIslandTask != null) {
             world.finishTask.invoke(splitIslandTask, world.userTaskContext);
@@ -13136,13 +13140,60 @@ final class B3WorldPort {
         return result;
     }
 
-    private static void runPersistentSolverTasks(WorldSlot world, SolverState[] states,
+    private static boolean isConvexContact(ContactSlot contact, ShapeSlot shapeA, ShapeSlot shapeB) {
+        return isConvex(shapeB) && (isConvex(shapeA) || shapeA.type == b3_compoundShape
+                && b3GetCompoundChild(shapeA.compound, contact.childIndex).type != b3_meshShape);
+    }
+
+    private static int selectSolverWorkers(WorldSlot world, int awakeBodyCount, SnapshotGraph graph,
+            java.util.List<ContactSlot> contacts) {
+        int[] counts = world.solverContactCounts;
+        if (graph == null) {
+            // Persistent graphs have contacts only. Count convex and mesh batches separately.
+            java.util.Arrays.fill(counts, 0);
+            for (int i = 0; i < contacts.size(); ++i) {
+                ContactSlot contact = contacts.get(i);
+                boolean convex = isConvexContact(contact, world.shapes.get(contact.shapeA),
+                        world.shapes.get(contact.shapeB));
+                ++counts[2 * contact.graphColor + (convex ? 0 : 1)];
+            }
+        }
+
+        int width = SOLVER_BACKEND.wideWidth();
+        int activeColors = 0;
+        int constraints = 0;
+        // The last color contains overflow constraints, which are always solved serially.
+        for (int color = 0; color < B3_GRAPH_COLOR_COUNT - 1; ++color) {
+            int convex = graph == null ? counts[2 * color] : graph.convexContactsByColor[color].size();
+            int mesh = graph == null ? counts[2 * color + 1] : graph.contactsByColor[color].size();
+            int joints = graph == null ? 0 : graph.jointsByColor[color].size();
+            if (convex + mesh + joints > 0) {
+                ++activeColors;
+                constraints += joints + (convex + width - 1) / width + (mesh + width - 1) / width;
+            }
+        }
+        return computeSolverWorkerCount(awakeBodyCount / 32, constraints / 4, activeColors,
+                world.workerCount);
+    }
+
+    static int computeSolverWorkerCount(int bodyBlocks, int graphBlocks, int activeColors, int maxWorkers) {
+        // Two body stages per substep and warm start, solve and relaxation per active color.
+        int stages = 2 + 3 * activeColors;
+        long blocks = 2L * bodyBlocks + 3L * graphBlocks;
+        int workers = 1;
+        while (workers < maxWorkers && workers * workers * stages < blocks) {
+            ++workers;
+        }
+        return workers;
+    }
+
+    private static void runPersistentSolverTasks(WorldSlot world, int workerCount, SolverState[] states,
             SnapshotGraph snapshotGraph,
             java.util.ArrayList<ContactSlot> contactCandidates,
             java.util.ArrayList<JointSlot> jointCandidates,
             Softness contactSoftness, Softness staticSoftness,
             float h, float invH, float dt, int subStepCount) {
-        for (int i = 0; i < world.workerCount; ++i) {
+        for (int i = 0; i < workerCount; ++i) {
             if (world.contactConstraintPools[i] == null) {
                 world.contactConstraintPools[i] = new ContactConstraintPool();
             }
@@ -13157,7 +13208,7 @@ final class B3WorldPort {
         ContactConstraint[] contactResults = world.solverContactResults;
         PreparedJoint[] jointResults = world.solverJointResults;
         world.solverStageCursor = 0;
-        SolverTaskShared shared = new SolverTaskShared(world, (B3WorldPort.SolverTaskShared coordinator) -> {
+        SolverTaskShared shared = new SolverTaskShared(world, workerCount, (SolverTaskShared coordinator) -> {
             long phaseTicks = b3GetTicks();
             runSolverStage(coordinator, contactCandidates.size(), 4,
                     (int start, int end, int workerIndex) -> {
@@ -13311,20 +13362,20 @@ final class B3WorldPort {
             world.profileStoreImpulses += b3GetMilliseconds(phaseTicks);
         });
 
-        Object[] handles = new Object[world.workerCount];
-        SolverWorkerTask[] tasks = new SolverWorkerTask[world.workerCount];
-        for (int i = 0; i < world.workerCount; ++i) {
-            tasks[i] = new SolverWorkerTask(shared, i);
+        Object[] handles = new Object[workerCount];
+        SolverWorkerTask main = new SolverWorkerTask(shared, 0);
+        for (int i = 0; i < workerCount; ++i) {
             if (world.taskCount < B3_MAX_TASKS) {
-                handles[i] = world.enqueueTask.invoke(B3WorldPort::runSolverWorker, tasks[i],
+                SolverWorkerTask task = i == 0 ? main : new SolverWorkerTask(shared, i);
+                handles[i] = world.enqueueTask.invoke(B3WorldPort::runSolverWorker, task,
                         world.userTaskContext, "solve[" + i + "]");
                 world.taskCount++;
-            } else if (i == 0) {
-                runSolverWorker(tasks[i]);
+            } else {
+                break;
             }
         }
 
-        runSolverWorker(new SolverWorkerTask(shared, 0));
+        runSolverWorker(main);
         for (Object handle : handles) {
             if (handle != null) {
                 world.finishTask.invoke(handle, world.userTaskContext);
@@ -13357,11 +13408,11 @@ final class B3WorldPort {
         if (itemCount <= 0) {
             return;
         }
-        if (shared.world.workerCount == 1) {
+        if (shared.workerCount == 1) {
             callback.invoke(0, itemCount, 0);
             return;
         }
-        int maxBlockCount = 4 * shared.world.workerCount;
+        int maxBlockCount = 4 * shared.workerCount;
         int blockSize = itemCount <= minRange * maxBlockCount ? minRange
                 : (itemCount + maxBlockCount - 1) / maxBlockCount;
         blockSize = ((blockSize + alignment - 1) / alignment) * alignment;
@@ -13375,11 +13426,11 @@ final class B3WorldPort {
         if (itemCount <= 0) {
             return;
         }
-        if (shared.world.workerCount == 1) {
+        if (shared.workerCount == 1) {
             callback.invoke(0, itemCount, 0);
             return;
         }
-        int maxBlockCount = 4 * shared.world.workerCount;
+        int maxBlockCount = 4 * shared.workerCount;
         int blockSize = itemCount <= minRange * maxBlockCount ? minRange
                 : (itemCount + maxBlockCount - 1) / maxBlockCount;
         int blockCount = (itemCount + blockSize - 1) / blockSize;
@@ -18093,6 +18144,7 @@ final class B3WorldPort {
         result.enableContinuous = source.enableContinuous;
         result.enableDynamicMeshContacts = source.enableDynamicMeshContacts;
         result.useFullTOIRadius = source.useFullTOIRadius;
+        result.enableAdaptiveSolverWorkers = source.enableAdaptiveSolverWorkers;
         result.workerCount = source.workerCount;
         result.enqueueTask = source.enqueueTask;
         result.finishTask = source.finishTask;
@@ -18183,6 +18235,8 @@ final class B3WorldPort {
         boolean enableContinuous;
         final boolean enableDynamicMeshContacts;
         final boolean useFullTOIRadius;
+        final boolean enableAdaptiveSolverWorkers;
+        final int[] solverContactCounts;
         float lastInvH;
         float lastInvDt;
         long stepIndex;
@@ -18258,6 +18312,8 @@ final class B3WorldPort {
             enableContinuous = def.enableContinuous;
             enableDynamicMeshContacts = def.enableDynamicMeshContacts;
             useFullTOIRadius = def.useFullTOIRadius;
+            enableAdaptiveSolverWorkers = def.enableAdaptiveSolverWorkers;
+            solverContactCounts = enableAdaptiveSolverWorkers ? new int[2 * B3_GRAPH_COLOR_COUNT] : null;
             userData = def.userData;
             createDebugShape = def.createDebugShape;
             destroyDebugShape = def.destroyDebugShape;
@@ -19260,6 +19316,7 @@ final class B3WorldPort {
 
     private static final class SolverTaskShared {
         final WorldSlot world;
+        final int workerCount;
         final SolverTaskBody body;
         final java.util.concurrent.atomic.AtomicBoolean mainClaimed =
                 new java.util.concurrent.atomic.AtomicBoolean();
@@ -19269,8 +19326,9 @@ final class B3WorldPort {
         volatile int stageVersion;
         volatile boolean done;
 
-        SolverTaskShared(WorldSlot world, SolverTaskBody body) {
+        SolverTaskShared(WorldSlot world, int workerCount, SolverTaskBody body) {
             this.world = world;
+            this.workerCount = workerCount;
             this.body = body;
         }
     }

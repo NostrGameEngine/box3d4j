@@ -93,6 +93,52 @@ final class MultithreadingTest {
     }
 
     @Test
+    void adaptiveWorkersRespectBlockThresholdsAndTheConfiguredLimit() {
+        assertEquals(1, B3WorldPort.computeSolverWorkerCount(0, 0, 0, 8));
+        assertEquals(1, B3WorldPort.computeSolverWorkerCount(1, 1, 1, 8));
+        assertEquals(2, B3WorldPort.computeSolverWorkerCount(1, 2, 1, 8));
+        assertEquals(2, B3WorldPort.computeSolverWorkerCount(4, 4, 1, 8));
+        assertEquals(3, B3WorldPort.computeSolverWorkerCount(4, 5, 1, 8));
+        assertEquals(4, B3WorldPort.computeSolverWorkerCount(32, 0, 0, 4));
+    }
+
+    @Test
+    void adaptiveWorkersLimitOnlySolverCallbacksAndPreserveState() throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(4);
+        try {
+            TrackingScheduler scheduler = new TrackingScheduler(executor, 4);
+            b3WorldDef def = b3DefaultWorldDef();
+            def.enableAdaptiveSolverWorkers = true;
+            def.enableSleep = false;
+            def.setTaskScheduler(scheduler);
+            b3WorldId world = b3CreateWorld(def);
+            try {
+                populate(world);
+                for (int i = 0; i < 10; ++i) {
+                    b3World_Step(world, 1.0f / 60.0f, 2);
+                }
+                assertEquals(4, b3World_GetWorkerCount(world));
+                assertEquals(Set.of("self pairs", "rebuild tree", "solve[0]", "solve[1]", "solve[2]", "ccd"),
+                        scheduler.taskNames);
+                assertEquals(scheduler.enqueueCount.get(), scheduler.finishCount.get());
+                assertEquals(simulate(1, null, 2), B3WorldPort.getWorldStateHashForTest(world));
+            } finally {
+                b3DestroyWorld(world);
+            }
+        } finally {
+            executor.shutdown();
+            assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    void adaptiveWorkersPreserveColoredContactResults() {
+        long serial = simulateColoredContacts(1);
+        assertEquals(serial, simulateColoredContacts(4, true));
+        assertEquals(serial, simulateColoredContacts(8, true));
+    }
+
+    @Test
     void builtInSchedulerIsBitwiseDeterministicAcrossWorkerCounts() {
         long serial = simulate(1, null, 2);
         assertEquals(serial, simulate(2, null, 2));
@@ -374,7 +420,12 @@ final class MultithreadingTest {
     }
 
     private static long simulateColoredContacts(int workerCount) {
+        return simulateColoredContacts(workerCount, false);
+    }
+
+    private static long simulateColoredContacts(int workerCount, boolean adaptive) {
         b3WorldDef worldDef = b3DefaultWorldDef();
+        worldDef.enableAdaptiveSolverWorkers = adaptive;
         worldDef.gravity = new b3Vec3();
         worldDef.enableSleep = false;
         worldDef.workerCount = workerCount;
