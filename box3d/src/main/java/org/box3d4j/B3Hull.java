@@ -2,6 +2,7 @@ package org.box3d4j;
 
 import static org.box3d4j.B3.B3_HULL_LIMIT;
 import static org.box3d4j.B3.B3_HULL_VERSION;
+import static org.box3d4j.B3.B3_LINEAR_SLOP;
 import static org.box3d4j.B3.B3_MAX_HULL_EDGES;
 import static org.box3d4j.B3.B3_MAX_HULL_FACES;
 import static org.box3d4j.B3.B3_MAX_HULL_VERTICES;
@@ -10,6 +11,7 @@ import static org.box3d4j.B3.b3AbsFloat;
 import static org.box3d4j.B3.b3Add;
 import static org.box3d4j.B3.b3ClampInt;
 import static org.box3d4j.B3.b3Cross;
+import static org.box3d4j.B3.b3DistanceSquared;
 import static org.box3d4j.B3.b3Dot;
 import static org.box3d4j.B3.b3IsValidHull;
 import static org.box3d4j.B3.b3Length;
@@ -105,6 +107,7 @@ final class B3Hull {
         final List<Edge> horizon = new ArrayList<>();
         final List<Face> cone = new ArrayList<>();
         final List<Face> mergedFaces = new ArrayList<>();
+        boolean failed;
         int finalVertexCount;
         int finalHalfEdgeCount;
         int finalFaceCount;
@@ -116,7 +119,7 @@ final class B3Hull {
         }
     }
 
-    static b3HullData createHull(b3Vec3[] points, int pointCount, int maxVertexCount) {
+    static b3HullData createHull(b3Vec3[] points, int pointCount, int maxVertexCount, boolean checkWidth) {
         if (points == null || pointCount < 4 || pointCount > points.length) {
             return null;
         }
@@ -124,7 +127,7 @@ final class B3Hull {
         int clampedMaxCount = b3ClampInt(maxVertexCount, 4, B3_HULL_LIMIT);
         b3Vec3[] shifted = b3Vec3.array(pointCount);
         Builder builder = new Builder();
-        if (!construct(builder, points, pointCount, clampedMaxCount, origin, shifted)) {
+        if (!construct(builder, points, pointCount, clampedMaxCount, origin, shifted, checkWidth)) {
             return null;
         }
         if (builder.finalVertexCount > B3_MAX_HULL_VERTICES || builder.finalFaceCount > B3_MAX_HULL_FACES
@@ -323,7 +326,7 @@ final class B3Hull {
         edge2.twin = edge1;
     }
 
-    private static void newellPlane(Face face) {
+    private static boolean newellPlane(Face face) {
         int count = 0;
         b3Vec3 centroid = new b3Vec3();
         b3Vec3 normal = new b3Vec3();
@@ -340,13 +343,17 @@ final class B3Hull {
             normal.z += (v1.x - v2.x) * (v1.y + v2.y);
             edge = edge.next;
         } while (edge != face.edge);
+        float length = b3Length(normal);
+        if (count < 3 || !(length > 0.0f)) {
+            return false;
+        }
         centroid = b3MulSV(1.0f / (float) count, centroid);
         centroid = b3Add(centroid, origin);
-        float length = b3Length(normal);
         normal = b3MulSV(1.0f / length, normal);
         face.centroid = centroid;
         face.plane = b3MakePlaneFromNormalAndPoint(normal, centroid);
         face.area = 0.5f * length;
+        return true;
     }
 
     private static void computeTolerance(Builder b, int count, b3Vec3[] points) {
@@ -548,6 +555,10 @@ final class B3Hull {
             if (vertexCount(prev.twin.face) == 3) {
                 Edge deadEdge2 = next.twin.prev;
                 twin = deadEdge2.twin;
+                if (twin.face == prev.face) {
+                    b.failed = true;
+                    return;
+                }
                 Face opposingFace = prev.twin.face;
                 opposingFace.mark = DELETE;
                 b.mergedFaces.add(opposingFace);
@@ -569,7 +580,10 @@ final class B3Hull {
                 twin.twin = prev;
                 remove(next.origin.link);
             }
-            newellPlane(twin.face);
+            if (!newellPlane(twin.face)) {
+                b.failed = true;
+                return;
+            }
             recacheConflicts(twin.face, b.minOutside);
         } else {
             prev.next = next;
@@ -610,11 +624,23 @@ final class B3Hull {
         Edge twinNext = twin.next;
         while (edgePrev.twin.face == twin.face) {
             edgePrev = edgePrev.prev;
+            if (edgePrev == edge) {
+                b.failed = true;
+                return;
+            }
             twinNext = twinNext.next;
         }
         while (edgeNext.twin.face == twin.face) {
             edgeNext = edgeNext.next;
+            if (edgeNext == edge) {
+                b.failed = true;
+                return;
+            }
             twinPrev = twinPrev.prev;
+        }
+        if (twinNext == twinPrev && edgePrev.twin.face == twinNext.twin.face) {
+            b.failed = true;
+            return;
         }
         face.edge = edgePrev;
         b.mergedFaces.clear();
@@ -625,8 +651,14 @@ final class B3Hull {
             absorbed.face = face;
         }
         connectEdges(b, edgePrev, twinNext);
+        if (b.failed) {
+            return;
+        }
         connectEdges(b, twinPrev, edgeNext);
-        newellPlane(face);
+        if (b.failed || !newellPlane(face)) {
+            b.failed = true;
+            return;
+        }
         recacheConflicts(face, b.minOutside);
         absorbFaces(b, face);
     }
@@ -645,7 +677,7 @@ final class B3Hull {
             Edge twin = edge.twin;
             if (isEdgeConcave(edge, b.minRadius) || isEdgeConcave(twin, b.minRadius)) {
                 connectFaces(b, edge);
-                return true;
+                return !b.failed;
             }
             edge = edge.next;
         } while (edge != face.edge);
@@ -658,7 +690,7 @@ final class B3Hull {
             Edge twin = edge.twin;
             if (!isEdgeConvex(edge, b.minRadius) || !isEdgeConvex(twin, b.minRadius)) {
                 connectFaces(b, edge);
-                return true;
+                return !b.failed;
             }
             edge = edge.next;
         } while (edge != face.edge);
@@ -680,7 +712,14 @@ final class B3Hull {
                     }
                     edge = edge.next;
                 } while (edge != face.edge);
+                if (bestEdge == null) {
+                    b.failed = true;
+                    return;
+                }
                 connectFaces(b, bestEdge);
+                if (b.failed) {
+                    return;
+                }
             }
         }
         for (Face face : b.cone) {
@@ -688,12 +727,18 @@ final class B3Hull {
                 while (mergeConcave(b, face)) {
                     // Merge until every edge is convex within tolerance.
                 }
+                if (b.failed) {
+                    return;
+                }
             }
         }
         for (Face face : b.cone) {
             if (face.mark == VISIBLE) {
                 while (mergeCoplanar(b, face)) {
                     // Merge adjacent coplanar faces.
+                }
+                if (b.failed) {
+                    return;
                 }
             }
         }
@@ -753,6 +798,9 @@ final class B3Hull {
         b.cone.clear();
         buildCone(b, vertex);
         mergeFaces(b);
+        if (b.failed) {
+            return;
+        }
         resolveVertices(b);
         resolveFaces(b);
     }
@@ -791,7 +839,7 @@ final class B3Hull {
     }
 
     private static boolean construct(Builder b, b3Vec3[] points, int pointCount, int maxVertexCount,
-            b3Vec3 origin, b3Vec3[] shiftedPoints) {
+            b3Vec3 origin, b3Vec3[] shiftedPoints, boolean checkWidth) {
         for (int i = 0; i < pointCount; ++i) {
             shiftedPoints[i] = b3Sub(points[i], origin);
         }
@@ -803,14 +851,76 @@ final class B3Hull {
         Vertex vertex = nextConflictVertex(b);
         while (vertex != null && budget > 0) {
             addVertexToHull(b, vertex);
+            if (b.failed) {
+                return false;
+            }
             vertex = nextConflictVertex(b);
             --budget;
+        }
+        if (checkWidth && isThin(b)) {
+            return false;
         }
         cleanHull(b, origin);
         int v = b.finalVertexCount;
         int e = b.finalHalfEdgeCount / 2;
         int f = b.finalFaceCount;
-        return v - e + f == 2 && f >= 4;
+        return v - e + f == 2 && f >= 4 && isConsistent(b);
+    }
+
+    // Test face widths before shifting the hull back into world coordinates.
+    private static boolean isThin(Builder b) {
+        b3Vec3 lower = ((Vertex) b.vertexHead.next.owner).position;
+        b3Vec3 upper = lower;
+        for (Node node = b.vertexHead.next; node != b.vertexHead; node = node.next) {
+            b3Vec3 point = ((Vertex) node.owner).position;
+            lower = b3Min(lower, point);
+            upper = b3Max(upper, point);
+        }
+        b3Vec3 extent = b3Sub(upper, lower);
+        float maxExtent = b3MaxFloat(extent.x, b3MaxFloat(extent.y, extent.z));
+        float minWidth = b3MaxFloat(0.001f * maxExtent, B3_LINEAR_SLOP());
+        for (Node node = b.faceHead.next; node != b.faceHead; node = node.next) {
+            Face face = (Face) node.owner;
+            float width = 0;
+            for (Node v = b.vertexHead.next; v != b.vertexHead; v = v.next) {
+                width = b3MaxFloat(width, -b3PlaneSeparation(face.plane, ((Vertex) v.owner).position));
+                if (width >= minWidth) {
+                    break;
+                }
+            }
+            if (width < minWidth) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isConsistent(Builder b) {
+        for (Node node = b.faceHead.next; node != b.faceHead; node = node.next) {
+            Face face = (Face) node.owner;
+            if (face.mark != VISIBLE || b3PlaneSeparation(face.plane, b.interiorPoint) > 0) {
+                return false;
+            }
+            int count = 0;
+            Edge edge = face.edge;
+            do {
+                Edge twin = edge.twin;
+                if (twin == null || twin.face == null || twin.face == face || twin.face.mark == DELETE
+                        || twin.twin != edge || edge.next.origin != twin.origin
+                        || edge.origin != twin.next.origin
+                        || edge.prev.next != edge || edge.next.prev != edge || edge.face != face
+                        || b3DistanceSquared(edge.origin.position, twin.origin.position)
+                                < 1000.0f * Float.MIN_NORMAL) {
+                    return false;
+                }
+                ++count;
+                edge = edge.next;
+            } while (edge != face.edge);
+            if (count < 3) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static b3HullData emit(Builder b) {

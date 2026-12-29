@@ -6279,6 +6279,14 @@ public final class B3 {
     }
 
     public static b3HullData b3CreateComplexHull(float radius) {
+        return b3CreateComplexHull(radius, false);
+    }
+
+    /**
+     * Builds the deterministic 32-point hull. Select the current revision to reject
+     * shapes thinner than the linear slop, including very small spheres.
+     */
+    public static b3HullData b3CreateComplexHull(float radius, boolean useCurrentRevision) {
         b3Vec3[] points = b3Vec3.array(32);
         int state = 42;
         for (int i = 0; i < points.length; i++) {
@@ -6293,13 +6301,13 @@ public final class B3 {
             } while (b3Dot(point, point) > .25f);
             points[i] = b3MulSV(radius, b3Normalize(point));
         }
-        b3HullData hull = b3CreateHull(points, points.length, points.length);
+        b3HullData hull = B3Hull.createHull(points, points.length, points.length, useCurrentRevision);
         return hull == null || hull.version == B3HullFormat.VERSION ? hull
                 : B3HullFormat.read(B3HullFormat.write(hull, false));
     }
 
     public static b3HullData b3CreateHull(b3Vec3[] points, int pointCount, int maxVertexCount) {
-        return B3Hull.createHull(points, pointCount, maxVertexCount);
+        return B3Hull.createHull(points, pointCount, maxVertexCount, true);
     }
 
     public static b3HullVertex[] b3GetHullVertices(b3HullData hull) {
