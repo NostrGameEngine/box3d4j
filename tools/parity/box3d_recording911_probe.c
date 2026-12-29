@@ -140,7 +140,7 @@ int main(int argc, char** argv)
         b3DestroyRecording(rec);
         return result;
     }
-    for (int seed = 0; seed <= 2; seed++)
+    for (int seed = 0; seed <= 3; seed++)
     {
         for (int kind = 0; kind < 16; kind++)
         {
@@ -174,7 +174,7 @@ int main(int argc, char** argv)
             b3Sphere sphere = {{0}, 0.5f};
             b3ShapeId shape = b3CreateSphereShape(body, &sd, &sphere);
             joint(world, kind, ground, body);
-            if (seed == 2)
+            for (int step = 1; step < seed; ++step)
             {
                 b3World_Step(world, 1.0f / 60, 4);
             }

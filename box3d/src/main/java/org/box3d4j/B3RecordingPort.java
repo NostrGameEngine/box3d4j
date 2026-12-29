@@ -2493,7 +2493,7 @@ final class B3RecordingPort {
                 }
             }
             SnapshotContactSeed seed = new SnapshotContactSeed(shapeA, shapeB, manifolds,
-                    (flags & 0x00800000) != 0,
+                    (flags & 0x00800000) != 0, revised && (flags & 0x04000000) != 0,
                     quatAt(data, offset + 84), quatAt(data, offset + 100),
                     new b3Transform(vecAt(data, offset + 116), quatAt(data, offset + 128)),
                     (flags & 4) != 0, (flags & 0x00100000) != 0, floatAt(data, offset + 144),
@@ -2849,7 +2849,8 @@ final class B3RecordingPort {
                 continue;
             }
             B3WorldPort.restoreContactSnapshotForReplay(world, contactIndex, seed.shapeA, seed.shapeB,
-                    seed.manifolds, seed.relativeTransformValid, seed.cachedRotationA, seed.cachedRotationB,
+                    seed.manifolds, seed.relativeTransformValid, seed.recycleHint, seed.cachedRotationA,
+                    seed.cachedRotationB,
                     seed.cachedRelativePose, seed.enableContactEvents, seed.enableHitEvents, seed.friction,
                     seed.restitution, seed.rollingResistance, seed.tangentVelocity, seed.simplexCache,
                     seed.satCache);
@@ -5702,6 +5703,7 @@ final class B3RecordingPort {
         final int shapeB;
         final b3Manifold[] manifolds;
         final boolean relativeTransformValid;
+        final boolean recycleHint;
         final boolean enableContactEvents;
         final boolean enableHitEvents;
         final b3Quat cachedRotationA;
@@ -5715,6 +5717,7 @@ final class B3RecordingPort {
         final b3SATCache satCache;
 
         SnapshotContactSeed(int shapeA, int shapeB, b3Manifold[] manifolds, boolean relativeTransformValid,
+                boolean recycleHint,
                 b3Quat cachedRotationA, b3Quat cachedRotationB, b3Transform cachedRelativePose,
                 boolean enableContactEvents, boolean enableHitEvents, float friction, float restitution,
                 float rollingResistance, b3Vec3 tangentVelocity, b3SimplexCache simplexCache,
@@ -5723,6 +5726,7 @@ final class B3RecordingPort {
             this.shapeB = shapeB;
             this.manifolds = manifolds;
             this.relativeTransformValid = relativeTransformValid;
+            this.recycleHint = recycleHint;
             this.cachedRotationA = cachedRotationA;
             this.cachedRotationB = cachedRotationB;
             this.cachedRelativePose = cachedRelativePose;

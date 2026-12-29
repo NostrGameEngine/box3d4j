@@ -6356,7 +6356,8 @@ final class B3WorldPort {
     }
 
     static synchronized void restoreContactSnapshotForReplay(b3WorldId id, int contactIndex, int shapeA,
-            int shapeB, b3Manifold[] manifolds, boolean relativeTransformValid, b3Quat cachedRotationA,
+            int shapeB, b3Manifold[] manifolds, boolean relativeTransformValid, boolean recycleHint,
+            b3Quat cachedRotationA,
             b3Quat cachedRotationB, b3Transform cachedRelativePose, boolean enableContactEvents,
             boolean enableHitEvents, float friction, float restitution, float rollingResistance,
             b3Vec3 tangentVelocity, b3SimplexCache simplexCache, b3SATCache satCache) {
@@ -6372,6 +6373,7 @@ final class B3WorldPort {
         contact.manifolds = copySnapshotManifolds(manifolds);
         contact.touching = manifolds != null;
         contact.relativeTransformValid = relativeTransformValid;
+        contact.recycleHint = recycleHint;
         contact.cachedRotationA = cachedRotationA.copy();
         contact.cachedRotationB = cachedRotationB.copy();
         contact.cachedRelativePose = cachedRelativePose.copy();
@@ -8772,6 +8774,9 @@ final class B3WorldPort {
         if (shapeA.enablePreSolveEvents || shapeB.enablePreSolveEvents) {
             flags |= 0x00200000;
         }
+        if (contact.recycleHint) {
+            flags |= 0x04000000;
+        }
         if (contact.relativeTransformValid) {
             flags |= 0x00800000;
         }
@@ -9663,8 +9668,8 @@ final class B3WorldPort {
                         profile.pairs = b3GetMilliseconds(ticks);
                         ticks = b3GetTicks();
                         type = B3.b3_taskCollide;
-                        beginContacts(world);
                         boolean skip = dt == 0 || getAwakeBodyCount(id) == 0;
+                        beginContacts(world, world.revised && !skip);
                         if (moved >= 0 && (!tasks.isEmpty() || skip)) {
                             launchTree(!skip);
                         }
@@ -11945,11 +11950,11 @@ final class B3WorldPort {
     }
 
     private static void updateContacts(WorldSlot world) {
-        beginContacts(world);
+        beginContacts(world, false);
         endContacts(world);
     }
 
-    private static void beginContacts(WorldSlot world) {
+    private static void beginContacts(WorldSlot world, boolean deferRecycledUpdate) {
         world.recycledContactCount = 0;
         java.util.ArrayList<ContactUpdateResult> results = world.contactUpdateResults;
         results.clear();
@@ -11998,8 +12003,18 @@ final class B3WorldPort {
                 b3WorldTransform transformB = scratch.worldTransformB;
                 setWorldTransform(transformA, bodyA);
                 setWorldTransform(transformB, bodyB);
+                contact.recycleHint = false;
+                contact.deferredSeparation = false;
                 if (tryRecycleContact(world, contact, shapeA, shapeB, bodyA, transformA, bodyB, transformB,
                         result.wasTouching, scratch)) {
+                    contact.recycleHint = world.revised;
+                    if (contact.manifolds != null && contact.manifolds.length > 0) {
+                        if (deferRecycledUpdate && contact.touching) {
+                            contact.deferredSeparation = true;
+                        } else {
+                            updateRecycledManifolds(world, contact, bodyA, bodyB, scratch);
+                        }
+                    }
                     result.recycled = true;
                     continue;
                 }
@@ -12128,16 +12143,21 @@ final class B3WorldPort {
             return false;
         }
 
+        return true;
+    }
+
+    private static void updateRecycledManifolds(WorldSlot world, ContactSlot contact, BodySlot bodyA,
+            BodySlot bodyB, SolverScratch recycleScratch) {
         b3Quat deltaA = recycleScratch.deltaA;
         b3Quat deltaB = recycleScratch.deltaB;
         recycleScratch.conjugate.v.set(-contact.cachedRotationA.v.x,
                 -contact.cachedRotationA.v.y, -contact.cachedRotationA.v.z);
         recycleScratch.conjugate.s = contact.cachedRotationA.s;
-        mulQuatInto(deltaA, transformA.q, recycleScratch.conjugate, recycleScratch);
+        mulQuatInto(deltaA, bodyA.rotation, recycleScratch.conjugate, recycleScratch);
         recycleScratch.conjugate.v.set(-contact.cachedRotationB.v.x,
                 -contact.cachedRotationB.v.y, -contact.cachedRotationB.v.z);
         recycleScratch.conjugate.s = contact.cachedRotationB.s;
-        mulQuatInto(deltaB, transformB.q, recycleScratch.conjugate, recycleScratch);
+        mulQuatInto(deltaB, bodyB.rotation, recycleScratch.conjugate, recycleScratch);
         b3Matrix3 matrixA = recycleScratch.recycleMatrixA;
         b3Matrix3 matrixB = recycleScratch.recycleMatrixB;
         makeMatrixFromQuatInto(matrixA, deltaA);
@@ -12145,27 +12165,24 @@ final class B3WorldPort {
         b3Vec3 deltaCenter = recycleScratch.deltaCenter;
         deltaCenter.set(bodyB.worldCenter.x - bodyA.worldCenter.x,
                 bodyB.worldCenter.y - bodyA.worldCenter.y, bodyB.worldCenter.z - bodyA.worldCenter.z);
-        if (contact.manifolds != null) {
-            for (b3Manifold manifold : contact.manifolds) {
-                for (int pointIndex = 0; pointIndex < manifold.pointCount; ++pointIndex) {
-                    b3ManifoldPoint point = manifold.points[pointIndex];
-                    b3Vec3 rA = recycleScratch.recycleRA;
-                    b3Vec3 rB = recycleScratch.recycleRB;
-                    mulMatrixVectorInto(rA, matrixA, point.anchorA);
-                    mulMatrixVectorInto(rB, matrixB, point.anchorB);
-                    float dpX = deltaCenter.x + (rB.x - rA.x);
-                    float dpY = deltaCenter.y + (rB.y - rA.y);
-                    float dpZ = deltaCenter.z + (rB.z - rA.z);
-                    point.separation = point.baseSeparation +
-                            (dpX * manifold.normal.x + dpY * manifold.normal.y + dpZ * manifold.normal.z);
-                    if (world.currentCrossSeeds != null) {
-                        point.normalVelocity = 0;
-                    }
-                    point.persisted = true;
+        for (b3Manifold manifold : contact.manifolds) {
+            for (int pointIndex = 0; pointIndex < manifold.pointCount; ++pointIndex) {
+                b3ManifoldPoint point = manifold.points[pointIndex];
+                b3Vec3 rA = recycleScratch.recycleRA;
+                b3Vec3 rB = recycleScratch.recycleRB;
+                mulMatrixVectorInto(rA, matrixA, point.anchorA);
+                mulMatrixVectorInto(rB, matrixB, point.anchorB);
+                float dpX = deltaCenter.x + (rB.x - rA.x);
+                float dpY = deltaCenter.y + (rB.y - rA.y);
+                float dpZ = deltaCenter.z + (rB.z - rA.z);
+                point.separation = point.baseSeparation +
+                        (dpX * manifold.normal.x + dpY * manifold.normal.y + dpZ * manifold.normal.z);
+                if (world.currentCrossSeeds != null) {
+                    point.normalVelocity = 0;
                 }
+                point.persisted = true;
             }
         }
-        return true;
     }
 
     private static void computeContactManifold(WorldSlot world, ContactSlot contact, ShapeSlot shapeA,
@@ -16423,6 +16440,12 @@ final class B3WorldPort {
                     && (world.currentCrossSeeds != null
                             || contact.manifolds.length == 1 && isConvex(shapeA) && isConvex(shapeB));
             ContactConstraint constraint = pool.obtain(contact.manifolds, !directWide);
+            if (contact.deferredSeparation) {
+                updateRecycledManifolds(world, contact, bodyA, bodyB, prepareScratch);
+                contact.deferredSeparation = false;
+            }
+            constraint.liftToi = world.revised
+                    && ((bodyA.simTransientFlags | bodyB.simTransientFlags) & B3_HAD_TIME_OF_IMPACT) != 0;
             constraint.current = world.currentCrossSeeds != null;
             constraint.enableHitEvents = contact.enableHitEvents;
             // Only active mesh contacts own triangle caches.
@@ -16496,7 +16519,7 @@ final class B3WorldPort {
                     ConstraintPoint cp = mc.points[i];
                     cp.rA.set(mp.anchorA);
                     cp.rB.set(mp.anchorB);
-                    float separation = mp.separation;
+                    float separation = constraint.solverSeparation(mp.separation);
                     float anchorDx = cp.rB.x - cp.rA.x;
                     float anchorDy = cp.rB.y - cp.rA.y;
                     float anchorDz = cp.rB.z - cp.rA.z;
@@ -19307,6 +19330,9 @@ final class B3WorldPort {
                 mesh = (b3Mesh) geometry;
             } else if (t == b3_heightShape) {
                 heightField = (b3HeightFieldData) geometry;
+                if (WORLDS.get(w).enableMeshGhostFiltering && heightField.vertexFlags == null) {
+                    heightField.vertexFlags = B3MeshNeighbors.heightFlags(heightField);
+                }
             } else {
                 compound = (b3CompoundData) geometry;
             }
@@ -19373,6 +19399,8 @@ final class B3WorldPort {
         boolean enableContactEvents;
         boolean enableHitEvents;
         boolean relativeTransformValid;
+        boolean recycleHint;
+        boolean deferredSeparation;
         boolean graphTransitionPending;
         boolean graphTransitionWasTouching;
         int islandId = B3_NULL_INDEX;
@@ -20632,6 +20660,7 @@ final class B3WorldPort {
         boolean wide;
         boolean directWide;
         boolean current;
+        boolean liftToi;
         boolean enableHitEvents;
         boolean meshContact;
         float invMassA;
@@ -20640,6 +20669,15 @@ final class B3WorldPort {
         float restitution;
         float rollingResistance;
         float warmStartScale;
+
+        // Only shallow contacts become rigid after TOI. Deeper secondary contacts
+        // still need push-out, in particular on adjacent mesh triangles.
+        float solverSeparation(float separation) {
+            if (liftToi && separation > -2.0f * B3_LINEAR_SLOP()) {
+                return b3MaxFloat(separation, 0.01f * B3_LINEAR_SLOP());
+            }
+            return separation;
+        }
     }
 
     private static final class ContactConstraintPool {
