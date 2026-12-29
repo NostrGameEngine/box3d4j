@@ -15215,16 +15215,17 @@ final class B3WorldPort {
                             + contactMassProduct(constraint, rnA, constraint.invIA, rnA)
                             + contactMassProduct(constraint, rnB, constraint.invIB, rnB);
                     cp.normalMass = kNormal > 0.0f ? 1.0f / kNormal : 0.0f;
-                    float vrAx = vA.x + (wA.y * cp.rA.z - wA.z * cp.rA.y);
-                    float vrAy = vA.y + (wA.z * cp.rA.x - wA.x * cp.rA.z);
-                    float vrAz = vA.z + (wA.x * cp.rA.y - wA.y * cp.rA.x);
-                    float vrBx = vB.x + (wB.y * cp.rB.z - wB.z * cp.rB.y);
-                    float vrBy = vB.y + (wB.z * cp.rB.x - wB.x * cp.rB.z);
-                    float vrBz = vB.z + (wB.x * cp.rB.y - wB.y * cp.rB.x);
-                    cp.relativeVelocity = mc.normal.x * (vrBx - vrAx)
-                            + mc.normal.y * (vrBy - vrAy) + mc.normal.z * (vrBz - vrAz);
                     if (constraint.current && constraint.restitution == 0 && !contact.enableHitEvents) {
                         cp.relativeVelocity = 0;
+                    } else {
+                        float vrAx = vA.x + (wA.y * cp.rA.z - wA.z * cp.rA.y);
+                        float vrAy = vA.y + (wA.z * cp.rA.x - wA.x * cp.rA.z);
+                        float vrAz = vA.z + (wA.x * cp.rA.y - wA.y * cp.rA.x);
+                        float vrBx = vB.x + (wB.y * cp.rB.z - wB.z * cp.rB.y);
+                        float vrBy = vB.y + (wB.z * cp.rB.x - wB.x * cp.rB.z);
+                        float vrBz = vB.z + (wB.x * cp.rB.y - wB.y * cp.rB.x);
+                        cp.relativeVelocity = mc.normal.x * (vrBx - vrAx)
+                                + mc.normal.y * (vrBy - vrAy) + mc.normal.z * (vrBz - vrAz);
                     }
                     float weight = b3ClampFloat(2.0f - separation * invTau, 1.0e-10f, 1.0f);
                     centerA.set(centerA.x + weight * cp.rA.x, centerA.y + weight * cp.rA.y,
@@ -19180,6 +19181,37 @@ final class B3WorldPort {
 
     static final class ManifoldConstraint {
         ConstraintPoint[] points;
+        private ConstraintPoint[][] pointRanges;
+
+        // A persistent contact often alternates between one and four points. Only the
+        // active prefix participates in solving. Reuse its points when the count changes.
+        private void selectPoints(int count) {
+            if (points == null) {
+                points = new ConstraintPoint[count];
+                for (int i = 0; i < count; ++i) {
+                    points[i] = new ConstraintPoint();
+                }
+            } else if (points.length != count) {
+                if (pointRanges == null) {
+                    pointRanges = new ConstraintPoint[B3.B3_MAX_MANIFOLD_POINTS + 1][];
+                    pointRanges[points.length] = points;
+                }
+                if (pointRanges[count] == null) {
+                    ConstraintPoint[] longest = points;
+                    for (ConstraintPoint[] range : pointRanges) {
+                        if (range != null && range.length > longest.length) {
+                            longest = range;
+                        }
+                    }
+                    pointRanges[count] = java.util.Arrays.copyOf(longest, count);
+                    for (int i = longest.length; i < count; ++i) {
+                        pointRanges[count][i] = new ConstraintPoint();
+                    }
+                }
+                points = pointRanges[count];
+            }
+        }
+
         b3Manifold manifold;
         final b3Vec3 normal = new b3Vec3();
         final b3Vec3 tangent1 = new b3Vec3();
@@ -19253,12 +19285,7 @@ final class B3WorldPort {
                     constraint.manifolds[i] = manifold;
                 }
                 int pointCount = manifolds[i].pointCount;
-                if (manifold.points == null || manifold.points.length != pointCount) {
-                    manifold.points = new ConstraintPoint[pointCount];
-                    for (int j = 0; j < pointCount; ++j) {
-                        manifold.points[j] = new ConstraintPoint();
-                    }
-                }
+                manifold.selectPoints(pointCount);
             }
             return constraint;
         }
