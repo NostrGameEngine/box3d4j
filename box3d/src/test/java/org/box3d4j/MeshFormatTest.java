@@ -25,7 +25,7 @@ final class MeshFormatTest {
     @Test
     void nativeBlobsMatchProceduralAndStridedWeldedClockwiseMeshes() throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("mesh-format-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("mesh-format.bin")) {
             assertNotNull(input);
             fixture = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

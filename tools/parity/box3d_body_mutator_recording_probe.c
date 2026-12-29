@@ -18,10 +18,7 @@ static void mutate_body(b3BodyId body, b3BodyId sacrificial)
 	b3Body_Disable(body);
 	b3Body_Enable(body);
 
-	b3MotionLocks locks = {0};
-	locks.linearZ = true;
-	locks.angularY = true;
-	b3Body_SetMotionLocks(body, locks);
+	b3Body_SetFixedRotation(body, true);
 	b3Body_SetLinearVelocity(body, (b3Vec3){2.0f, -1.0f, 0.5f});
 	b3Body_SetAngularVelocity(body, (b3Vec3){0.25f, -0.5f, 0.75f});
 	b3Body_SetBullet(body, true);

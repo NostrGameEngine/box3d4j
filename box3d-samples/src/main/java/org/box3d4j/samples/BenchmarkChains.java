@@ -139,7 +139,7 @@ public final class BenchmarkChains {
             b3Vec3 direction = b3Normalize(baseWind);
             b3Vec3 wind = b3MulSV(speed, b3Add(direction, noise));
             for (b3ShapeId shape : lastLinks) {
-                b3Shape_ApplyWind(shape, wind, 1.0f, 1.0f, 20.0f, false);
+                b3Shape_ApplyWind(shape, wind, 1.0f, 1.0f, false);
             }
             b3Vec3 next = random.vector(new b3Vec3(-0.3f, -0.3f, -0.3f),
                     new b3Vec3(0.3f, 0.3f, 0.3f));

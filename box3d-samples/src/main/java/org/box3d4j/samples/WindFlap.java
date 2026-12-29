@@ -101,8 +101,8 @@ public final class WindFlap {
         b3CreateFilterJoint(world, filterDef);
         float[] time = { 0.0f };
         SampleScene.StepHook afterStep = (float timeStep) -> {
-            b3Shape_ApplyWind(shape1, b3Vec3_zero, 1.0f, 2.0f, 10.0f, false);
-            b3Shape_ApplyWind(shape2, b3Vec3_zero, 1.0f, 2.0f, 10.0f, false);
+            b3Shape_ApplyWind(shape1, b3Vec3_zero, 1.0f, 2.0f, false);
+            b3Shape_ApplyWind(shape2, b3Vec3_zero, 1.0f, 2.0f, false);
             float angle = b3Sin(10.0f * time[0]);
             b3RevoluteJoint_SetTargetAngle(joint1, angle);
             b3RevoluteJoint_SetTargetAngle(joint2, -angle);

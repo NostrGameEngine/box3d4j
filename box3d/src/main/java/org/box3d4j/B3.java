@@ -42,12 +42,11 @@ public final class B3 {
     public static final int B3_MAX_HULL_EDGES = 128;
     public static final int B3_MAX_RESTITUTION_ITERATIONS = 63;
     public static final int B3_GYROSCOPIC_ITERATIONS = 1;
-    public static final int B3_MAX_MESH_CONTACT_TRIANGLES = 512;
     public static final float B3_PARALLEL_EDGE_TOL = 0.005f;
     public static final int B3_HULL_LIMIT = B3_MAX_HULL_VERTICES;
     public static final int B3_NULL_INDEX = -1;
     public static final int B3_HEIGHT_FIELD_HOLE = 0xFF;
-    public static final long B3_HEIGHT_FIELD_VERSION = 0x8e41e5fb084848f8L;
+    public static final long B3_HEIGHT_FIELD_VERSION = B3HeightFieldFormat.VERSION;
     public static final long B3_DYNAMIC_TREE_VERSION = 0x1d6f4c2a73b80e91L;
     public static final long B3_DEFAULT_CATEGORY_BITS = -1L;
     public static final long B3_DEFAULT_MASK_BITS = -1L;
@@ -55,7 +54,7 @@ public final class B3 {
     public static final int b3_enlargedNode = 0x0002;
     public static final int b3_leafNode = 0x0004;
     public static final long B3_HULL_VERSION = 0x6b1e39d4a87c25f3L;
-    public static final long B3_MESH_VERSION = 0xaaab9a00f1a8aaf7L;
+    public static final long B3_MESH_VERSION = B3MeshFormat.VERSION;
     public static final int B3_MAX_COMPOUND_MESH_MATERIALS = 256;
     public static final long B3_COMPOUND_VERSION = 0x9e4b17d3a25c68f1L ^ B3_MESH_VERSION ^ B3_HULL_VERSION;
     public static final int b3_capsuleShape = 0;
@@ -3027,14 +3026,6 @@ public final class B3 {
         return B3WorldPort.isFixedRotation(bodyId);
     }
 
-    public static void b3Body_SetMotionLocks(b3BodyId bodyId, b3MotionLocks locks) {
-        B3WorldPort.setBodyMotionLocks(bodyId, locks);
-    }
-
-    public static b3MotionLocks b3Body_GetMotionLocks(b3BodyId bodyId) {
-        return B3WorldPort.getBodyMotionLocks(bodyId);
-    }
-
     public static void b3Body_SetBullet(b3BodyId bodyId, boolean flag) {
         B3WorldPort.setBodyBullet(bodyId, flag);
     }
@@ -4300,12 +4291,14 @@ public final class B3 {
      * @param wake whether to wake the body when applying the force
      */
     public static void b3Shape_ApplyWind(b3ShapeId id, b3Vec3 wind, float drag, float lift, boolean wake) {
-        B3WorldPort.applyShapeWind(id, wind, drag, lift, Float.MAX_VALUE, wake, true);
+        B3WorldPort.applyShapeWind(id, wind, drag, lift, wake);
     }
 
     /**
      * Applies buoyancy and drag below a plane defined by a unit outward normal and a world point.
-     * Density is mass per volume. Supported shapes are spheres, capsules and convex hulls.
+     * Call once per dynamic sphere, capsule or convex hull before each step. The first call
+     * needs a previous step with a positive time step to compute drag limits. Until then this
+     * method has no effect. The force acts at the centroid of the submerged volume.
      *
      * @param id shape to immerse
      * @param waterNormal unit normal pointing out of the fluid
@@ -4320,21 +4313,6 @@ public final class B3 {
             float density, b3Vec3 waterVelocity, float linearDrag, float angularDrag, boolean wake) {
         B3WorldPort.applyBuoyancy(id, waterNormal, waterPosition, density, waterVelocity,
                 linearDrag, angularDrag, wake);
-    }
-
-    /**
-     * Applies wind with the explicit speed cap used in recording format 6.9.
-     *
-     * @param id shape exposed to wind
-     * @param wind wind velocity in world coordinates
-     * @param drag drag coefficient
-     * @param lift lift coefficient
-     * @param maxSpeed speed limit for the wind calculation
-     * @param wake whether to wake the body when applying the force
-     */
-    public static void b3Shape_ApplyWind(b3ShapeId id, b3Vec3 wind, float drag, float lift, float maxSpeed,
-            boolean wake) {
-        B3WorldPort.applyShapeWind(id, wind, drag, lift, maxSpeed, wake);
     }
 
     public static b3CompoundData b3Shape_GetCompound(b3ShapeId shapeId) {
@@ -5810,7 +5788,7 @@ public final class B3 {
         int maxPushBackIterations = input.proxyA.count + input.proxyB.count;
         float linearSlop = B3_LINEAR_SLOP();
         float radius = input.proxyA.radius + input.proxyB.radius;
-        float target = b3MaxFloat(linearSlop, input.useFullTOIRadius ? radius : radius - linearSlop);
+        float target = b3MaxFloat(linearSlop, radius);
         float tolerance = 0.25f * linearSlop;
         float time1 = 0.0f;
         int distanceIterations = 0;
@@ -6279,14 +6257,6 @@ public final class B3 {
     }
 
     public static b3HullData b3CreateComplexHull(float radius) {
-        return b3CreateComplexHull(radius, false);
-    }
-
-    /**
-     * Builds the deterministic 32-point hull. Select the current revision to reject
-     * shapes thinner than the linear slop, including very small spheres.
-     */
-    public static b3HullData b3CreateComplexHull(float radius, boolean useCurrentRevision) {
         b3Vec3[] points = b3Vec3.array(32);
         int state = 42;
         for (int i = 0; i < points.length; i++) {
@@ -6301,13 +6271,13 @@ public final class B3 {
             } while (b3Dot(point, point) > .25f);
             points[i] = b3MulSV(radius, b3Normalize(point));
         }
-        b3HullData hull = B3Hull.createHull(points, points.length, points.length, useCurrentRevision);
+        b3HullData hull = B3Hull.createHull(points, points.length, points.length);
         return hull == null || hull.version == B3HullFormat.VERSION ? hull
                 : B3HullFormat.read(B3HullFormat.write(hull, false));
     }
 
     public static b3HullData b3CreateHull(b3Vec3[] points, int pointCount, int maxVertexCount) {
-        return B3Hull.createHull(points, pointCount, maxVertexCount, true);
+        return B3Hull.createHull(points, pointCount, maxVertexCount);
     }
 
     public static b3HullVertex[] b3GetHullVertices(b3HullData hull) {
@@ -7059,27 +7029,6 @@ public final class B3 {
     }
 
     /**
-     * Collides a triangle and hull, with triangle vertices expressed in the hull frame.
-     * The normal points from the triangle to the hull.
-     *
-     * @param manifold destination for the contact points
-     * @param capacity maximum number of contact points
-     * @param v1 first vertex
-     * @param v2 second vertex
-     * @param v3 third vertex
-     * @param triangleFlags retained for compatibility with the earlier native signature
-     * @param hullB convex hull
-     * @param cache separating axis cache
-     * @param enableSpeculative whether to include speculative contacts
-     */
-    public static void b3CollideTriangleAndHull(b3LocalManifold manifold, int capacity,
-            b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, int triangleFlags,
-            b3HullData hullB, b3SATCache cache, boolean enableSpeculative) {
-        B3TriangleManifold.collideTriangleAndHull(manifold, capacity, v1, v2, v3, hullB, cache,
-                enableSpeculative, false);
-    }
-
-    /**
      * Collides a triangle with a convex hull using the Box3D 804557e mesh rest offset and edge test.
      * Supply all three vertices in the local frame of the hull.
      *
@@ -7095,7 +7044,7 @@ public final class B3 {
     public static void b3CollideTriangleAndHull(b3LocalManifold manifold, int capacity,
             b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, b3HullData hullB, b3SATCache cache, boolean enableSpeculative) {
         B3TriangleManifold.collideTriangleAndHull(manifold, capacity, v1, v2, v3, hullB, cache,
-                enableSpeculative, true);
+                enableSpeculative);
     }
 
     /**

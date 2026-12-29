@@ -106,7 +106,7 @@ final class CurrentHullCapsuleManifoldTest {
 
     private static byte[] fixture() throws Exception {
         try (InputStream input = CurrentHullCapsuleManifoldTest.class
-                .getResourceAsStream("hull-capsule-f36d061.bin.gz")) {
+                .getResourceAsStream("hull-capsule.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 return gzip.readAllBytes();

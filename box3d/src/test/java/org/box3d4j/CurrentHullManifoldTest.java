@@ -133,7 +133,7 @@ final class CurrentHullManifoldTest {
 
     private static byte[] fixture() throws Exception {
         try (InputStream input = CurrentHullManifoldTest.class
-                .getResourceAsStream("hull-manifold-f36d061.bin.gz")) {
+                .getResourceAsStream("hull-manifold.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 return gzip.readAllBytes();

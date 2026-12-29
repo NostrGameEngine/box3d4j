@@ -25,7 +25,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 /**
- * The seven mesh construction subtests registered by upstream f36d061.
+ * The seven mesh construction subtests registered by upstream 804557e.
  */
 final class UpstreamMeshTest {
     @Test

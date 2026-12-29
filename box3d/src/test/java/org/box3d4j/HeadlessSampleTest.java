@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 final class HeadlessSampleTest {
     @Test
     void liveScenesStepAndCloseWithFiniteState() {
-        assertEquals(191, SampleCatalog.entries().size());
+        assertEquals(192, SampleCatalog.entries().size());
         for (SampleCatalog.Entry entry : SampleCatalog.entries()) {
             if ("Benchmark".equals(entry.category)) {
                 assertTrue(entry.hasLiveScene(), entry.qualifiedName());

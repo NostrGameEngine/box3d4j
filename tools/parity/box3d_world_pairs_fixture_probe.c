@@ -1,9 +1,10 @@
-// Generate against f36d061 with scalar C and -ffp-contract=off.
+// Generate against 804557e with scalar C and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include "broad_phase.h"
 #include "contact.h"
 #include "dynamic_tree.h"
 #include "physics_world.h"
+#include "pairs_probe.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -42,13 +43,13 @@ int main(void){
    }
   }
   int joints=sample%3==0?2:0;w32((uint32_t)joints);for(int i=0;i<joints;i++){int a=1+2*i,b=2+3*i;w32((uint32_t)a);w32((uint32_t)b);b3FilterJointDef jd=b3DefaultFilterJointDef();jd.base.bodyIdA=bodies[a];jd.base.bodyIdB=bodies[b];b3CreateFilterJoint(id,&jd);}
-  callbackCount=0;b3World* world=b3GetWorldFromId(id);b3UpdateBroadPhasePairs(world);
+  callbackCount=0;b3World* world=b3GetWorldFromId(id);UpdatePairs(world);
   dumpState(world);
   for(int type=0;type<3;type++){
    b3DynamicTree* tree=world->broadPhase.trees+type;
    for(int proxy=0;proxy<tree->proxyCapacity;proxy++)if(tree->proxies[proxy].node!=-1)b3DynamicTree_MarkProxyMovedSerial(tree,proxy);
   }
-  callbackCount=0;b3UpdateBroadPhasePairs(world);dumpState(world);
+  callbackCount=0;UpdatePairs(world);dumpState(world);
   b3DestroyWorld(id);if(compound)b3DestroyCompound(compound);
  }
  return ferror(stdout)?1:0;

@@ -93,7 +93,7 @@ public final class Wind {
                 b3ShapeId[] shapes = new b3ShapeId[1];
                 int shapeCount = b3Body_GetShapes(bodies[i], shapes, 1);
                 for (int j = 0; j < shapeCount; ++j) {
-                    b3Shape_ApplyWind(shapes[j], actualWind, drag[0], lift[0], 10.0f, true);
+                    b3Shape_ApplyWind(shapes[j], actualWind, drag[0], lift[0], true);
                 }
             }
             b3Vec3 target = new b3Vec3(random.range(-0.3f, 0.3f),

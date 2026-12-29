@@ -31,7 +31,7 @@ int main(void)
 	shapeDef.density = 2.0f;
 	b3BoxHull box = b3MakeBoxHull(0.4f, 0.6f, 0.8f);
 	b3ShapeId shape = b3CreateHullShape(body, &shapeDef, &box.base);
-	b3Shape_ApplyWind(shape, (b3Vec3){1.5f, -3.0f, 2.5f}, 0.7f, 0.3f, 11.0f, true);
+	b3Shape_ApplyWind(shape, (b3Vec3){1.5f, -3.0f, 2.5f}, 0.7f, 0.3f, true);
 	b3World_Step(world, 1.0f / 60.0f, 2);
 
 	b3Pos position = b3Body_GetPosition(body);

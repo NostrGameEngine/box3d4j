@@ -3,7 +3,6 @@ package org.box3d4j.samples;
 import static org.box3d4j.B3.b3Body_ApplyLinearImpulseToCenter;
 import static org.box3d4j.B3.b3Body_GetLocalPoint;
 import static org.box3d4j.B3.b3Body_SetAwake;
-import static org.box3d4j.B3.b3Body_SetMotionLocks;
 import static org.box3d4j.B3.b3CreateBody;
 import static org.box3d4j.B3.b3CreateDistanceJoint;
 import static org.box3d4j.B3.b3CreateHullShape;
@@ -23,12 +22,13 @@ import static org.box3d4j.B3.b3_dynamicBody;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.box3d4j.B3;
 import org.box3d4j.b3BodyDef;
 import org.box3d4j.b3BodyId;
 import org.box3d4j.b3BoxHull;
 import org.box3d4j.b3DistanceJointDef;
 import org.box3d4j.b3JointDef;
-import org.box3d4j.b3MotionLocks;
+import org.box3d4j.b3JointId;
 import org.box3d4j.b3Pos;
 import org.box3d4j.b3PrismaticJointDef;
 import org.box3d4j.b3RevoluteJointDef;
@@ -57,7 +57,6 @@ public final class MotionLocksSample {
         b3WorldId world = b3CreateWorld(worldDef);
         addGround(world, 20.0f);
         b3BodyId ground = b3CreateBody(world, b3DefaultBodyDef());
-        b3MotionLocks locks = new b3MotionLocks();
         b3BodyId[] bodies = new b3BodyId[4];
         b3Pos position = new b3Pos(-12.5f, 10.0f, 0.0f);
         b3BodyDef bodyDef = b3DefaultBodyDef();
@@ -125,16 +124,23 @@ public final class MotionLocksSample {
         b3CreateWeldJoint(world, weld);
 
         List<SampleControl> controls = new ArrayList<>();
-        String[] labels = { "Lock Linear X", "Lock Linear Y", "Lock Linear Z",
-                "Lock Angular X", "Lock Angular Y", "Lock Angular Z" };
+        b3JointId[] locks = new b3JointId[bodies.length];
+        boolean[] enabled = new boolean[4];
+        String[] labels = { "Lock Linear X", "Lock Linear Y", "Lock Linear Z", "Lock Angular XY" };
         for (int index = 0; index < labels.length; ++index) {
-            final int bit = index;
+            final int axis = index;
             controls.add(SampleControl.toggle("lock-" + index, labels[index],
-                    () -> get(locks, bit), (Boolean value) -> {
-                        set(locks, bit, value);
-                        for (b3BodyId body : bodies) {
-                            b3Body_SetMotionLocks(body, locks);
-                            b3Body_SetAwake(body, true);
+                    () -> enabled[axis], (Boolean value) -> {
+                        enabled[axis] = value;
+                        for (int i = 0; i < bodies.length; i++) {
+                            if (locks[i] != null) {
+                                B3.b3DestroyJoint(locks[i], true);
+                            }
+                            locks[i] = enabled[0] || enabled[1] || enabled[2] || enabled[3]
+                                    ? SampleMotionLock.create(ground, bodies[i], enabled[0], enabled[1],
+                                            enabled[2], enabled[3], B3.b3Quat_identity)
+                                    : null;
+                            b3Body_SetAwake(bodies[i], true);
                         }
                     }));
         }
@@ -157,46 +163,6 @@ public final class MotionLocksSample {
         def.torqueThreshold = torque;
         def.collideConnected = true;
         def.userData = userData;
-    }
-
-    private static boolean get(b3MotionLocks locks, int bit) {
-        switch (bit) {
-            case 0:
-                return locks.linearX;
-            case 1:
-                return locks.linearY;
-            case 2:
-                return locks.linearZ;
-            case 3:
-                return locks.angularX;
-            case 4:
-                return locks.angularY;
-            default:
-                return locks.angularZ;
-        }
-    }
-
-    private static void set(b3MotionLocks locks, int bit, boolean value) {
-        switch (bit) {
-            case 0:
-                locks.linearX = value;
-                break;
-            case 1:
-                locks.linearY = value;
-                break;
-            case 2:
-                locks.linearZ = value;
-                break;
-            case 3:
-                locks.angularX = value;
-                break;
-            case 4:
-                locks.angularY = value;
-                break;
-            default:
-                locks.angularZ = value;
-                break;
-        }
     }
 
     private static void addGround(b3WorldId world, float extent) {

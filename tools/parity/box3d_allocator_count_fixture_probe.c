@@ -1,4 +1,4 @@
-// Generate against f36d061. The custom allocator uses aligned sentinel storage;
+// Generate against 804557e. The custom allocator uses aligned sentinel storage;
 // no large memory allocation or memory access is performed.
 #include "box3d/box3d.h"
 #include "core.h"

@@ -1,4 +1,4 @@
-// Generate against f36d061 with scalar C and -ffp-contract=off.
+// Generate against 804557e with scalar C and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -12,7 +12,7 @@ int main(void){
  for(int sample=0;sample<108;sample++){
   b3WorldDef wd=b3DefaultWorldDef();b3WorldId world=b3CreateWorld(&wd);
   b3BodyDef bd=b3DefaultBodyDef();bd.type=sample%3;bool lock=sample%7==0;
-  bd.motionLocks.angularX=bd.motionLocks.angularY=bd.motionLocks.angularZ=lock;
+  bd.fixedRotation = lock;
   b3BodyId body=b3CreateBody(world,&bd);int kind=(sample/3)%6,count=kind==0?0:1+(sample/18)%3;
   w32((uint32_t)sample);w32((uint32_t)bd.type);w32(lock?1:0);w32((uint32_t)count);
   b3MeshData* meshes[3]={0};b3CompoundData* compounds[3]={0};

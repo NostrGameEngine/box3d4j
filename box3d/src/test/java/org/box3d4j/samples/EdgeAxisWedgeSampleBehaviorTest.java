@@ -56,7 +56,7 @@ final class EdgeAxisWedgeSampleBehaviorTest {
     void nativeSearchesAxesAndNormalWedgesMatch() throws Exception {
         ByteBuffer b;
         try (InputStream resource = getClass()
-                .getResourceAsStream("/org/box3d4j/edge-axis-wedge-f36d061.bin.gz");
+                .getResourceAsStream("/org/box3d4j/edge-axis-wedge.bin.gz");
                 GZIPInputStream gzip = new GZIPInputStream(resource)) {
             b = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

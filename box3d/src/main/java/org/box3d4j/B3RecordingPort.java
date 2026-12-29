@@ -29,7 +29,6 @@ import static org.box3d4j.B3.b3Body_SetGravityScale;
 import static org.box3d4j.B3.b3Body_SetLinearDamping;
 import static org.box3d4j.B3.b3Body_SetLinearVelocity;
 import static org.box3d4j.B3.b3Body_SetMassData;
-import static org.box3d4j.B3.b3Body_SetMotionLocks;
 import static org.box3d4j.B3.b3Body_SetName;
 import static org.box3d4j.B3.b3Body_SetSafetyFactor;
 import static org.box3d4j.B3.b3Body_SetSleepThreshold;
@@ -238,11 +237,9 @@ import java.util.TreeMap;
 final class B3RecordingPort {
     static final int B3_REC_MAGIC = 0x43523342;
     static final int B3_REC_HEADER_SIZE = 48;
-    static final int B3_REC_VERSION_MAJOR = 6;
-    static final int B3_REC_VERSION_MINOR = 9;
+    static final int B3_REC_VERSION_MAJOR = 9;
+    static final int B3_REC_VERSION_MINOR = 11;
     static final int SNAPSHOT_12_LAYOUT = 0xe5101bc8;
-    private static final int CURRENT_MAJOR = 9;
-    private static final int CURRENT_MINOR = 11;
 
     private B3RecordingPort() {
     }
@@ -579,11 +576,9 @@ final class B3RecordingPort {
             q.writer.vec3(planes[i].plane.normal);
             q.writer.f32(planes[i].plane.offset);
             q.writer.vec3(planes[i].point);
-            if (isCurrentRecording(q.owner.data)) {
-                q.writer.u32(planes[i].triangleIndex);
-                q.writer.u32(planes[i].childIndex);
-                q.writer.u32(planes[i].materialIndex);
-            }
+            q.writer.u32(planes[i].triangleIndex);
+            q.writer.u32(planes[i].childIndex);
+            q.writer.u32(planes[i].materialIndex);
         }
         q.writer.bool(result);
         q.hitCount++;
@@ -638,8 +633,8 @@ final class B3RecordingPort {
             recording.accumulatedBounds = null;
             WireWriter w = new WireWriter(recording);
             w.u32(B3_REC_MAGIC);
-            w.u16(recording.revised ? CURRENT_MAJOR : B3_REC_VERSION_MAJOR);
-            w.u16(recording.revised ? CURRENT_MINOR : B3_REC_VERSION_MINOR);
+            w.u16(B3_REC_VERSION_MAJOR);
+            w.u16(B3_REC_VERSION_MINOR);
             w.u8(8);
             w.u8(0);
             w.u8(0);
@@ -922,7 +917,7 @@ final class B3RecordingPort {
     }
 
     static void recordShapeSetMesh(b3Recording recording, b3ShapeId shape, b3MeshData mesh, b3Vec3 scale) {
-        int geometryId = internGeometry(recording, 1, B3MeshFormat.write(mesh, false, recording.revised));
+        int geometryId = internGeometry(recording, 1, B3MeshFormat.write(mesh, false));
         record(recording, 0x5F, (B3RecordingPort.WireWriter w) -> {
             w.u64(b3StoreShapeId(shape));
             w.u32(geometryId);
@@ -952,15 +947,12 @@ final class B3RecordingPort {
     }
 
     static void recordShapeApplyWind(b3Recording recording, b3ShapeId shape, b3Vec3 wind, float drag,
-            float lift, float maxSpeed, boolean wake) {
+            float lift, boolean wake) {
         record(recording, 0x5B, (B3RecordingPort.WireWriter w) -> {
             w.u64(b3StoreShapeId(shape));
             w.vec3(wind);
             w.f32(drag);
             w.f32(lift);
-            if (!recording.revised) {
-                w.f32(maxSpeed);
-            }
             w.bool(wake);
         });
     }
@@ -1959,14 +1951,10 @@ final class B3RecordingPort {
         record(recording, 0x35, (B3RecordingPort.WireWriter w) -> w.u64(b3StoreBodyId(body)));
     }
 
-    static void recordBodySetMotionLocks(b3Recording recording, b3BodyId body, b3MotionLocks locks) {
+    static void recordBodySetFixedRotation(b3Recording recording, b3BodyId body, boolean fixed) {
         record(recording, 0x36, (B3RecordingPort.WireWriter w) -> {
             w.u64(b3StoreBodyId(body));
-            if (recording.revised) {
-                w.bool(locks.angularX);
-            } else {
-                w.locks(locks);
-            }
+            w.bool(fixed);
         });
     }
 
@@ -2009,10 +1997,6 @@ final class B3RecordingPort {
         }
     }
 
-    private static int expandBodyFlags(int flags) {
-        return ((flags & ~1) << 5) | ((flags & 1) != 0 ? 56 : 0);
-    }
-
     private static boolean restoreSupportedSnapshot(byte[] data, int start, int end, b3WorldId world,
             HashMap<Long, b3BodyId> bodies, HashMap<Long, b3ShapeId> shapes,
             ArrayList<RegistrySeed> registry) {
@@ -2021,13 +2005,11 @@ final class B3RecordingPort {
             return false;
         }
         int version = r.u32();
-        boolean revised = version == 12;
-        boolean current = version == 11 || revised;
-        if (!current || r.u32() != (revised ? SNAPSHOT_12_LAYOUT : 0x2b80ea51) || r.u32() != 0) {
+        if (version != 12 || r.u32() != SNAPSHOT_12_LAYOUT || r.u32() != 0) {
             return false;
         }
-        int stepOffset = current ? 64 : 56;
-        int capacityOffset = current ? 92 : 80;
+        int stepOffset = 64;
+        int capacityOffset = 92;
         long snapshotStepIndex = longAt(data, start + stepOffset);
         int snapshotSplitIslandId = intAt(data, start + stepOffset + 8);
         float snapshotInvH = floatAt(data, start + stepOffset + 12);
@@ -2035,7 +2017,7 @@ final class B3RecordingPort {
         int snapshotEndEventArrayIndex = intAt(data, start + stepOffset + 20);
         if (snapshotStepIndex < 0 || snapshotSplitIslandId < B3_NULL_INDEX
                 || snapshotEndEventArrayIndex != 0 && snapshotEndEventArrayIndex != 1
-                || !skip(r, current ? 97 : 85)) {
+                || !skip(r, 97)) {
             return false;
         }
         B3WorldPort.restoreMaxCapacityForReplay(world, intAt(data, start + capacityOffset),
@@ -2082,7 +2064,7 @@ final class B3RecordingPort {
             SeedBodySim[] ordered = new SeedBodySim[simCount];
             setBodyIds[set] = new int[simCount];
             for (int i = 0; i < simCount; ++i) {
-                int offset = take(r, current ? 252 : 220);
+                int offset = take(r, 252);
                 if (offset < 0) {
                     return false;
                 }
@@ -2090,27 +2072,21 @@ final class B3RecordingPort {
                 sim.setIndex = setIndex;
                 sim.position = new b3Pos(vecAt(data, offset));
                 sim.rotation = quatAt(data, offset + 12);
-                sim.maxAngularVelocity = current ? 0 : floatAt(data, offset + 196);
-                sim.linearDamping = floatAt(data, offset + (current ? 236 : 200));
-                sim.angularDamping = floatAt(data, offset + (current ? 240 : 204));
-                sim.gravityScale = floatAt(data, offset + (current ? 244 : 208));
-                sim.bodyId = intAt(data, offset + (current ? 248 : 212));
-                sim.flags = intAt(data, offset + (current ? 40 : 216));
-                if (revised) {
-                    sim.flags = expandBodyFlags(sim.flags);
-                }
-                if (current) {
-                    sim.worldCenter = new b3Pos(vecAt(data, offset + 28));
-                    sim.minExtent = floatAt(data, offset + 44);
-                    sim.maxExtent = vecAt(data, offset + 48);
-                    sim.localCenter = vecAt(data, offset + 88);
-                    sim.force = vecAt(data, offset + 100);
-                    sim.torque = vecAt(data, offset + 112);
-                    sim.inverseMass = floatAt(data, offset + 124);
-                    sim.inertia = matrixAt(data, offset + 128);
-                    sim.localInverseInertia = matrixAt(data, offset + 164);
-                    sim.worldInverseInertia = matrixAt(data, offset + 200);
-                }
+                sim.linearDamping = floatAt(data, offset + 236);
+                sim.angularDamping = floatAt(data, offset + 240);
+                sim.gravityScale = floatAt(data, offset + 244);
+                sim.bodyId = intAt(data, offset + 248);
+                sim.flags = intAt(data, offset + 40);
+                sim.worldCenter = new b3Pos(vecAt(data, offset + 28));
+                sim.minExtent = floatAt(data, offset + 44);
+                sim.maxExtent = vecAt(data, offset + 48);
+                sim.localCenter = vecAt(data, offset + 88);
+                sim.force = vecAt(data, offset + 100);
+                sim.torque = vecAt(data, offset + 112);
+                sim.inverseMass = floatAt(data, offset + 124);
+                sim.inertia = matrixAt(data, offset + 128);
+                sim.localInverseInertia = matrixAt(data, offset + 164);
+                sim.worldInverseInertia = matrixAt(data, offset + 200);
                 ordered[i] = sim;
                 setBodyIds[set][i] = sim.bodyId;
                 if (sims.put(sim.bodyId, sim) != null) {
@@ -2123,25 +2099,22 @@ final class B3RecordingPort {
                 return false;
             }
             for (int i = 0; i < stateCount; ++i) {
-                int offset = take(r, current ? 64 : 56);
+                int offset = take(r, 64);
                 if (offset < 0) {
                     return false;
                 }
                 ordered[i].linearVelocity = vecAt(data, offset);
-                ordered[i].angularVelocity = vecAt(data, offset + (current ? 16 : 12));
-                ordered[i].stateFlags = intAt(data, offset + (current ? 44 : 52));
-                if (revised) {
-                    ordered[i].stateFlags = expandBodyFlags(ordered[i].stateFlags);
-                }
+                ordered[i].angularVelocity = vecAt(data, offset + 16);
+                ordered[i].stateFlags = intAt(data, offset + 44);
             }
             int setJointCount = r.i32();
-            if (setJointCount < 0 || setJointCount > (end - r.cursor) / (revised ? 460 : 444)) {
+            if (setJointCount < 0 || setJointCount > (end - r.cursor) / 460) {
                 return false;
             }
             setJointIds[set] = new int[setJointCount];
             for (int i = 0; i < setJointCount; ++i) {
-                int offset = take(r, revised ? 460 : 444);
-                SnapshotDistanceJointSimSeed seed = readSnapshotJointSim(data, offset, revised);
+                int offset = take(r, 460);
+                SnapshotDistanceJointSimSeed seed = readSnapshotJointSim(data, offset);
                 if (seed == null || solverJointSimSeeds.put(seed.jointId, seed) != null) {
                     return false;
                 }
@@ -2170,7 +2143,7 @@ final class B3RecordingPort {
         boolean[] disableAfterJoints = new boolean[bodyCount];
         boolean replayDisabledLifecycle = islandPoolNextIndex > 0 && islandPoolFreeCount > 0;
         for (int i = 0; i < bodyCount; ++i) {
-            int offset = take(r, current ? 96 : 128);
+            int offset = take(r, 96);
             SeedBodySim sim = sims.get(i);
             if (offset < 0) {
                 return false;
@@ -2188,16 +2161,11 @@ final class B3RecordingPort {
                 continue;
             }
             int snapshotBodyFlags = intAt(data, offset + 80);
-            if (revised) {
-                snapshotBodyFlags = expandBodyFlags(snapshotBodyFlags);
-            }
-            bodyNameIds[i] = intAt(data, offset + (current ? 84 : 116));
+            bodyNameIds[i] = intAt(data, offset + 84);
             b3BodyDef def = b3DefaultBodyDef();
-            def.type = intAt(data, offset + (current ? 88 : 120));
-            if (current) {
-                def.safetyFactor = floatAt(data, offset + 64);
-                sim.mass = floatAt(data, offset + 68);
-            }
+            def.type = intAt(data, offset + 88);
+            def.safetyFactor = floatAt(data, offset + 64);
+            sim.mass = floatAt(data, offset + 68);
             def.position = new b3Pos(sim.position);
             def.rotation = sim.rotation;
             def.linearVelocity = sim.linearVelocity == null ? new b3Vec3() : sim.linearVelocity;
@@ -2207,16 +2175,11 @@ final class B3RecordingPort {
             def.gravityScale = sim.gravityScale;
             def.sleepThreshold = floatAt(data, offset + 52);
             int f = sim.flags;
-            def.motionLocks.linearX = (f & 1) != 0;
-            def.motionLocks.linearY = (f & 2) != 0;
-            def.motionLocks.linearZ = (f & 4) != 0;
-            def.motionLocks.angularX = (f & 8) != 0;
-            def.motionLocks.angularY = (f & 16) != 0;
-            def.motionLocks.angularZ = (f & 32) != 0;
-            def.isBullet = (f & 0x80) != 0;
-            def.allowFastRotation = (f & 0x400) != 0;
-            def.enableSleep = (f & 0x2000) != 0;
-            def.enableContactRecycling = (f & 0x4000) != 0;
+            def.fixedRotation = (f & 0x1) != 0;
+            def.isBullet = (f & 0x4) != 0;
+            def.allowFastRotation = (f & 0x20) != 0;
+            def.enableSleep = (f & 0x100) != 0;
+            def.enableContactRecycling = (f & 0x200) != 0;
             boolean recreateDisable = sim.setIndex == 1 && def.type != b3_staticBody
                     && replayDisabledLifecycle;
             def.isAwake = sim.setIndex == 2 || recreateDisable;
@@ -2226,12 +2189,9 @@ final class B3RecordingPort {
             if (actual.index1 != i + 1 || actual.generation != generation) {
                 return false;
             }
-            B3WorldPort.restoreBodyMoveIndexForReplay(actual, intAt(data, offset + (current ? 72 : 104)));
+            B3WorldPort.restoreBodyMoveIndexForReplay(actual, intAt(data, offset + 72));
             B3WorldPort.restoreBodySleepTimeForReplay(actual, floatAt(data, offset + 56),
                     floatAt(data, offset + 60));
-            if (!current) {
-                B3WorldPort.restoreBodyMaxAngularVelocityForReplay(actual, sim.maxAngularVelocity);
-            }
             B3WorldPort.restoreBodySnapshotFlagsForReplay(actual, snapshotBodyFlags, sim.flags,
                     sim.stateFlags);
             actualBodies[i] = actual;
@@ -2250,7 +2210,7 @@ final class B3RecordingPort {
         b3AABB[] snapshotShapeBounds = new b3AABB[shapeCount];
         int expectedSensorIndex = 0;
         for (int i = 0; i < shapeCount; ++i) {
-            int offset = take(r, current ? 208 : 232);
+            int offset = take(r, 208);
             if (offset < 0) {
                 return false;
             }
@@ -2276,7 +2236,7 @@ final class B3RecordingPort {
             if (isSensor) {
                 expectedSensorIndex++;
             }
-            shapeNameIds[i] = intAt(data, offset + (current ? 168 : 192));
+            shapeNameIds[i] = intAt(data, offset + 168);
             snapshotProxyKeys[i] = intAt(data, offset + 20);
             if (type != b3_sphereShape && type != b3_capsuleShape && type != b3_hullShape
                     && type != b3_meshShape && type != b3_heightShape && type != b3_compoundShape
@@ -2319,38 +2279,34 @@ final class B3RecordingPort {
                     return false;
                 }
                 if (type == b3_hullShape) {
-                    hull = current ? B3HullFormat.read(registry.get(geometryId).bytes)
-                            : B3CompoundPort.convertHullFromBytes(registry.get(geometryId).bytes);
+                    hull = B3HullFormat.read(registry.get(geometryId).bytes);
                 } else if (type == b3_meshShape) {
-                    mesh = current ? B3MeshFormat.read(registry.get(geometryId).bytes)
-                            : B3CompoundPort.convertMeshFromBytes(registry.get(geometryId).bytes);
+                    mesh = B3MeshFormat.read(registry.get(geometryId).bytes);
                     meshScale = r.vec3();
                 } else if (type == b3_heightShape) {
-                    heightField = current ? B3HeightFieldFormat.read(registry.get(geometryId).bytes)
-                            : B3HeightFieldPort.convertFromBytes(registry.get(geometryId).bytes);
+                    heightField = B3HeightFieldFormat.read(registry.get(geometryId).bytes);
                 } else {
                     byte[] compoundBytes = registry.get(geometryId).bytes.clone();
-                    compound = current ? B3CompoundFormat.read(compoundBytes)
-                            : B3CompoundPort.convertFromBytes(compoundBytes, compoundBytes.length);
+                    compound = B3CompoundFormat.read(compoundBytes);
                 }
                 if (type == b3_hullShape && hull == null || type == b3_meshShape && mesh == null
                         || type == b3_heightShape && heightField == null
                         || type == b3_compoundShape && compound == null) {
                     return false;
                 }
-                Arrays.fill(data, offset + (current ? 176 : 200), offset + (current ? 208 : 232), (byte) 0);
+                Arrays.fill(data, offset + 176, offset + 208, (byte) 0);
             }
             if (!r.ok) {
                 return false;
             }
             b3ShapeDef def = b3DefaultShapeDef();
-            int shapeFlags = data[offset + (current ? 174 : 198)] & 0xff;
+            int shapeFlags = data[offset + 174] & 0xff;
             def.density = floatAt(data, offset + 28);
             def.explosionScale = floatAt(data, offset + 32);
-            def.baseMaterial = materialAt(data, offset + (current ? 80 : 104));
-            def.filter.categoryBits = longAt(data, offset + (current ? 128 : 152));
-            def.filter.maskBits = longAt(data, offset + (current ? 136 : 160));
-            def.filter.groupIndex = intAt(data, offset + (current ? 144 : 168));
+            def.baseMaterial = materialAt(data, offset + 80);
+            def.filter.categoryBits = longAt(data, offset + 128);
+            def.filter.maskBits = longAt(data, offset + 136);
+            def.filter.groupIndex = intAt(data, offset + 144);
             def.enableSensorEvents = (shapeFlags & 1) != 0;
             def.enableContactEvents = (shapeFlags & 2) != 0;
             def.enableCustomFiltering = (shapeFlags & 4) != 0;
@@ -2377,42 +2333,34 @@ final class B3RecordingPort {
             }
             B3WorldPort.restoreShapeSnapshotFlagsForReplay(actual, shapeFlags);
             B3WorldPort.restoreSnapshotShapeStorageForReplay(world, i, null, materialAt(data, offset + 80));
-            if (!current) {
-                B3WorldPort.restoreShapeBoundsForReplay(actual,
-                        new b3AABB(vecAt(data, offset + 40), vecAt(data, offset + 52)),
-                        new b3AABB(vecAt(data, offset + 64), vecAt(data, offset + 76)));
-            } else {
-                snapshotShapeBounds[i] = new b3AABB(vecAt(data, offset + 40), vecAt(data, offset + 52));
-            }
+            snapshotShapeBounds[i] = new b3AABB(vecAt(data, offset + 40), vecAt(data, offset + 52));
             actualShapes[i] = actual;
             shapeTypes[i] = type;
             shapes.put(handleKey(((long) (i + 1) << 32) | generation), actual);
         }
-        if (current) {
-            if (r.i32() != shapeCount) {
+        if (r.i32() != shapeCount) {
+            return false;
+        }
+        for (int i = 0; i < shapeCount; i++) {
+            b3AABB fat = new b3AABB(r.vec3(), r.vec3());
+            if (!r.ok) {
                 return false;
             }
-            for (int i = 0; i < shapeCount; i++) {
-                b3AABB fat = new b3AABB(r.vec3(), r.vec3());
-                if (!r.ok) {
-                    return false;
-                }
-                if (actualShapes[i] != null) {
-                    B3WorldPort.restoreShapeBoundsForReplay(actualShapes[i], snapshotShapeBounds[i], fat);
-                } else {
-                    B3WorldPort.restoreSnapshotShapeStorageForReplay(world, i, fat, null);
-                }
+            if (actualShapes[i] != null) {
+                B3WorldPort.restoreShapeBoundsForReplay(actualShapes[i], snapshotShapeBounds[i], fat);
+            } else {
+                B3WorldPort.restoreSnapshotShapeStorageForReplay(world, i, fat, null);
             }
-            for (int i = 0; i < bodyCount; i++) {
-                SeedBodySim sim = sims.get(i);
-                if (sim == null) {
-                    continue;
-                }
-                B3WorldPort.restoreCurrentBodyMassForReplay(actualBodies[i], sim.mass, sim.inverseMass,
-                        sim.worldCenter, sim.localCenter, sim.force, sim.torque, sim.inertia,
-                        sim.localInverseInertia, sim.worldInverseInertia, sim.minExtent, sim.maxExtent,
-                        sim.flags);
+        }
+        for (int i = 0; i < bodyCount; i++) {
+            SeedBodySim sim = sims.get(i);
+            if (sim == null) {
+                continue;
             }
+            B3WorldPort.restoreCurrentBodyMassForReplay(actualBodies[i], sim.mass, sim.inverseMass,
+                    sim.worldCenter, sim.localCenter, sim.force, sim.torque, sim.inertia,
+                    sim.localInverseInertia, sim.worldInverseInertia, sim.minExtent, sim.maxExtent,
+                    sim.flags);
         }
         int contactCount = r.i32();
         if (contactCount != snapshotPoolNextIndices[2] || contactCount < 0
@@ -2453,7 +2401,7 @@ final class B3RecordingPort {
             boolean mesh = (flags & 0x00400000) != 0;
             if (shapeA < 0 || shapeA >= shapeCount || shapeB < 0 || shapeB >= shapeCount
                     || actualShapes[shapeA] == null || actualShapes[shapeB] == null || rawManifoldCount < 0
-                    || (revised && rawManifoldCount > B3.B3_MAX_MANIFOLDS)
+                    || (rawManifoldCount > B3.B3_MAX_MANIFOLDS)
                     || rawManifoldCount > (r.limit - r.cursor - 4) / 268
                     || touching != ((flags & 0x00010000) != 0)) {
                 return false;
@@ -2464,7 +2412,7 @@ final class B3RecordingPort {
             }
             b3Manifold[] manifolds = manifoldCount == 0 ? null : new b3Manifold[manifoldCount];
             for (int m = 0; m < manifoldCount; m++) {
-                b3Manifold manifold = readSnapshotManifold(data, take(r, 268), true);
+                b3Manifold manifold = readSnapshotManifold(data, take(r, 268));
                 if (manifold == null) {
                     return false;
                 }
@@ -2493,7 +2441,7 @@ final class B3RecordingPort {
                 }
             }
             SnapshotContactSeed seed = new SnapshotContactSeed(shapeA, shapeB, manifolds,
-                    (flags & 0x00800000) != 0, revised && (flags & 0x04000000) != 0,
+                    (flags & 0x00800000) != 0, (flags & 0x04000000) != 0,
                     quatAt(data, offset + 84), quatAt(data, offset + 100),
                     new b3Transform(vecAt(data, offset + 116), quatAt(data, offset + 128)),
                     (flags & 4) != 0, (flags & 0x00100000) != 0, floatAt(data, offset + 144),
@@ -2576,7 +2524,7 @@ final class B3RecordingPort {
                             && type != b3_parallelJoint && type != b3_weldJoint && type != b3_sphericalJoint
                             && type != b3_revoluteJoint && type != b3_prismaticJoint
                             && type != b3_wheelJoint
-                            && !(revised && type >= B3.b3_moverJoint && type <= B3.b3_tireJoint)) {
+                            && !(type >= B3.b3_moverJoint && type <= B3.b3_tireJoint)) {
                 return false;
             }
             jointSeeds[jointIndex] = new SnapshotJointSeed(bodyA, bodyB, type, generation,
@@ -2610,7 +2558,7 @@ final class B3RecordingPort {
         }
         SnapshotBroadPhaseSeed broadPhaseSeed = new SnapshotBroadPhaseSeed();
         SnapshotDistanceJointSimSeed[] jointSimSeeds = readSnapshotDistanceJointSims(data, r.cursor, end,
-                jointCount, solverJointSimSeeds, broadPhaseSeed, current, revised);
+                jointCount, solverJointSimSeeds, broadPhaseSeed);
         if (jointSimSeeds == null || broadPhaseSeed.islands.length != snapshotPoolNextIndices[4]
                 || !B3WorldPort.restoreNamesForReplay(world, broadPhaseSeed.nameIds, broadPhaseSeed.names,
                         actualBodies, bodyNameIds, actualShapes, shapeNameIds)) {
@@ -2666,10 +2614,8 @@ final class B3RecordingPort {
                 b3FilterJointDef def = b3DefaultFilterJointDef();
                 copySnapshotJointBase(def.base, sparse, sim, actualBodies);
                 actual = b3CreateFilterJoint(world, def);
-                if (current) {
-                    B3WorldPort.restoreFilterJointRuntimeForReplay(actual, sim.constraintBiasRate,
-                            sim.constraintMassScale, sim.constraintImpulseScale);
-                }
+                B3WorldPort.restoreFilterJointRuntimeForReplay(actual, sim.constraintBiasRate,
+                        sim.constraintMassScale, sim.constraintImpulseScale);
             } else if (sim.type == b3_motorJoint) {
                 b3MotorJointDef def = b3DefaultMotorJointDef();
                 copySnapshotJointBase(def.base, sparse, sim, actualBodies);
@@ -2835,12 +2781,10 @@ final class B3RecordingPort {
             }
         }
         B3WorldPort.restoreWorldStepStateForReplay(world, snapshotStepIndex, snapshotInvH, snapshotInvDt);
-        B3WorldPort.restoreBroadPhaseSnapshotForReplay(world, broadPhaseSeed.trees, broadPhaseSeed.moveArray);
-        if (current) {
-            for (int i = 0; i < shapeCount; i++) {
-                if (actualShapes[i] != null) {
-                    B3WorldPort.restoreCurrentShapeProxyKeyForReplay(actualShapes[i], snapshotProxyKeys[i]);
-                }
+        B3WorldPort.restoreBroadPhaseSnapshotForReplay(world, broadPhaseSeed.trees);
+        for (int i = 0; i < shapeCount; i++) {
+            if (actualShapes[i] != null) {
+                B3WorldPort.restoreCurrentShapeProxyKeyForReplay(actualShapes[i], snapshotProxyKeys[i]);
             }
         }
         for (int contactIndex = 0; contactIndex < contactCount; ++contactIndex) {
@@ -2956,7 +2900,7 @@ final class B3RecordingPort {
         base.collideConnected = sparse.collideConnected;
     }
 
-    private static b3Manifold readSnapshotManifold(byte[] data, int offset, boolean current) {
+    private static b3Manifold readSnapshotManifold(byte[] data, int offset) {
         if (offset < 0 || offset + 268 > data.length) {
             return null;
         }
@@ -2967,10 +2911,10 @@ final class B3RecordingPort {
             point.anchorA = vecAt(data, pointOffset);
             point.anchorB = vecAt(data, pointOffset + 12);
             point.separation = floatAt(data, pointOffset + 24);
-            point.baseSeparation = floatAt(data, pointOffset + (current ? 40 : 28));
-            point.normalImpulse = floatAt(data, pointOffset + (current ? 28 : 32));
-            point.totalNormalImpulse = floatAt(data, pointOffset + (current ? 32 : 36));
-            point.normalVelocity = floatAt(data, pointOffset + (current ? 36 : 40));
+            point.baseSeparation = floatAt(data, pointOffset + 40);
+            point.normalImpulse = floatAt(data, pointOffset + 28);
+            point.totalNormalImpulse = floatAt(data, pointOffset + 32);
+            point.normalVelocity = floatAt(data, pointOffset + 36);
             point.featureId = intAt(data, pointOffset + 44);
             point.triangleIndex = intAt(data, pointOffset + 48);
             point.persisted = data[pointOffset + 52] != 0;
@@ -3033,7 +2977,7 @@ final class B3RecordingPort {
 
     private static SnapshotDistanceJointSimSeed[] readSnapshotDistanceJointSims(byte[] data, int start,
             int end, int expectedCount, HashMap<Integer, SnapshotDistanceJointSimSeed> solverSeeds,
-            SnapshotBroadPhaseSeed broadPhaseSeed, boolean current, boolean revised) {
+            SnapshotBroadPhaseSeed broadPhaseSeed) {
         WireReader r = new WireReader(data, start, end);
         int islandCount = r.i32();
         if (islandCount < 0 || islandCount > (end - r.cursor) / 28) {
@@ -3080,63 +3024,11 @@ final class B3RecordingPort {
                     islandId, constraintRemoveCount, bodyIds, contactIds, jointIds);
         }
         for (int treeIndex = 0; treeIndex < 3; ++treeIndex) {
-            if (current) {
-                b3DynamicTree tree = readCurrentSnapshotTree(r);
-                if (tree == null) {
-                    return null;
-                }
-                broadPhaseSeed.trees[treeIndex] = tree;
-                continue;
-            }
-            b3DynamicTree tree = new b3DynamicTree();
-            tree.version = r.u64();
-            tree.root = r.i32();
-            tree.nodeCount = r.i32();
-            tree.nodeCapacity = r.i32();
-            tree.freeList = r.i32();
-            tree.proxyCount = r.i32();
-            if (tree.nodeCapacity < 0 || tree.nodeCount < 0 || tree.nodeCount > tree.nodeCapacity
-                    || tree.proxyCount < 0 || tree.proxyCount > tree.nodeCount) {
+            b3DynamicTree tree = readCurrentSnapshotTree(r);
+            if (tree == null) {
                 return null;
-            }
-            tree.nodes = new b3TreeNode[tree.nodeCapacity];
-            for (int nodeIndex = 0; nodeIndex < tree.nodeCapacity; ++nodeIndex) {
-                b3TreeNode node = new b3TreeNode();
-                node.aabb = new b3AABB(r.vec3(), r.vec3());
-                node.categoryBits = r.u64();
-                long union = r.u64();
-                int link = r.i32();
-                node.height = r.u16();
-                node.flags = r.u16();
-                if (node.isAllocated()) {
-                    node.parent = link;
-                    if (node.isLeaf()) {
-                        node.userData = union;
-                    } else {
-                        node.setChildren((int) union, (int) (union >>> 32));
-                    }
-                } else {
-                    node.unionData = union;
-                    node.next = link;
-                }
-                tree.nodes[nodeIndex] = node;
             }
             broadPhaseSeed.trees[treeIndex] = tree;
-        }
-        if (!current) {
-            for (int bitSet = 0; bitSet < 3; ++bitSet) {
-                if (!skipSnapshotBitSet(r)) {
-                    return null;
-                }
-            }
-            int moveCount = r.i32();
-            if (moveCount < 0 || moveCount > 100000) {
-                return null;
-            }
-            broadPhaseSeed.moveArray = new int[moveCount];
-            for (int i = 0; i < moveCount; ++i) {
-                broadPhaseSeed.moveArray[i] = r.i32();
-            }
         }
         int hashCapacity = r.u32();
         int hashCount = r.u32();
@@ -3181,8 +3073,8 @@ final class B3RecordingPort {
                 return null;
             }
             for (int i = 0; i < jointCount; ++i) {
-                int offset = take(r, revised ? 460 : 444);
-                SnapshotDistanceJointSimSeed seed = readSnapshotJointSim(data, offset, revised);
+                int offset = take(r, 460);
+                SnapshotDistanceJointSimSeed seed = readSnapshotJointSim(data, offset);
                 if (seed == null || seed.jointId < 0 || seed.jointId >= expectedCount
                         || result[seed.jointId] != null) {
                     return null;
@@ -3212,13 +3104,12 @@ final class B3RecordingPort {
         return r.ok && r.cursor == end && found <= expectedCount ? result : null;
     }
 
-    private static SnapshotDistanceJointSimSeed readSnapshotJointSim(byte[] data, int offset,
-            boolean revised) {
-        if (offset < 0 || offset > data.length - (revised ? 460 : 444)) {
+    private static SnapshotDistanceJointSimSeed readSnapshotJointSim(byte[] data, int offset) {
+        if (offset < 0 || offset > data.length - 460) {
             return null;
         }
         int type = intAt(data, offset + 12);
-        if (revised && type >= B3.b3_moverJoint && type <= B3.b3_tireJoint) {
+        if (type >= B3.b3_moverJoint && type <= B3.b3_tireJoint) {
             SnapshotDistanceJointSimSeed seed = readSnapshotJointCommon(data, offset, type);
             seed.extensionOffset = offset + 184;
             return seed;
@@ -3227,7 +3118,7 @@ final class B3RecordingPort {
             return readSnapshotWheelJointSim(data, offset);
         }
         if (type != b3_prismaticJoint) {
-            return readSnapshotDistanceJointSim(data, offset, revised);
+            return readSnapshotDistanceJointSim(data, offset);
         }
         SnapshotDistanceJointSimSeed seed = readSnapshotJointCommon(data, offset, type);
         seed.prismaticPerpImpulse = new b3Vec2(floatAt(data, offset + 184), floatAt(data, offset + 188));
@@ -3331,8 +3222,7 @@ final class B3RecordingPort {
         return seed;
     }
 
-    private static SnapshotDistanceJointSimSeed readSnapshotDistanceJointSim(byte[] data, int offset,
-            boolean revised) {
+    private static SnapshotDistanceJointSimSeed readSnapshotDistanceJointSim(byte[] data, int offset) {
         if (offset < 0 || offset + 444 > data.length) {
             return null;
         }
@@ -3488,10 +3378,8 @@ final class B3RecordingPort {
             seed.revoluteUpperImpulse = floatAt(data, offset + 216);
             seed.revoluteHertz = floatAt(data, offset + 220);
             seed.revoluteDampingRatio = floatAt(data, offset + 224);
-            if (revised) {
-                seed.revoluteMaxSpringTorque = floatAt(data, offset + 228);
-                offset += 4;
-            }
+            seed.revoluteMaxSpringTorque = floatAt(data, offset + 228);
+            offset += 4;
             seed.revoluteMaxMotorTorque = floatAt(data, offset + 228);
             seed.revoluteMotorSpeed = floatAt(data, offset + 232);
             seed.revoluteTargetAngle = floatAt(data, offset + 236);
@@ -3551,7 +3439,6 @@ final class B3RecordingPort {
 
     static b3Recording createKeyframeRegistry(ReplaySession session) {
         b3Recording recording = b3CreateRecording(0);
-        recording.revised = isRevisedRecording(session.data);
         for (int i = 0; i < session.registry.size(); ++i) {
             RegistrySeed seed = session.registry.get(i);
             int id = appendGeometry(recording, seed.kind, hash64Blob(seed.bytes), seed.bytes);
@@ -3621,7 +3508,7 @@ final class B3RecordingPort {
             def.createDebugShape = createDebugShape;
             def.destroyDebugShape = destroyDebugShape;
             def.userDebugShapeContext = debugShapeContext;
-            replay = config.current ? B3WorldPort.createWorldForCurrentReference(def) : b3CreateWorld(def);
+            replay = b3CreateWorld(def);
             b3World_EnableWarmStarting(replay, (flags & 2) != 0);
             b3World_EnableSpeculative(replay, (flags & 8) != 0);
             b3World_SetContactRecycleDistance(replay, recycle);
@@ -3631,7 +3518,6 @@ final class B3RecordingPort {
                 return null;
             }
             canonicalRecording = b3CreateRecording(64);
-            canonicalRecording.revised = def.useCurrentRevision;
             prepareCapture(canonicalRecording);
             byte[] canonical = B3WorldPort.getRecordingSnapshotForTest(replay, canonicalRecording);
             if (canonical.length != snapshotSize
@@ -3659,8 +3545,6 @@ final class B3RecordingPort {
     }
 
     static boolean dispatchReplayOne(ReplaySession s) {
-        boolean current = isCurrentRecording(s.data);
-        boolean revised = isRevisedRecording(s.data);
         WireReader r = s.reader;
         if (!r.ok || r.cursor + 4 > r.limit) {
             return false;
@@ -3972,11 +3856,7 @@ final class B3RecordingPort {
                 if (body == null) {
                     return false;
                 }
-                if (revised) {
-                    B3.b3Body_SetFixedRotation(body, r.bool());
-                } else {
-                    b3Body_SetMotionLocks(body, r.locks());
-                }
+                B3.b3Body_SetFixedRotation(body, r.bool());
                 break;
             }
             case 0x37: {
@@ -4046,8 +3926,7 @@ final class B3RecordingPort {
                 if (geometryId < 0 || geometryId >= registry.size() || registry.get(geometryId).kind != 0) {
                     return false;
                 }
-                b3HullData hull = current ? B3HullFormat.read(registry.get(geometryId).bytes)
-                        : B3CompoundPort.convertHullFromBytes(registry.get(geometryId).bytes);
+                b3HullData hull = B3HullFormat.read(registry.get(geometryId).bytes);
                 if (hull == null) {
                     return false;
                 }
@@ -4070,8 +3949,7 @@ final class B3RecordingPort {
                 if (geometryId < 0 || geometryId >= registry.size() || registry.get(geometryId).kind != 1) {
                     return false;
                 }
-                b3MeshData mesh = current ? B3MeshFormat.read(registry.get(geometryId).bytes)
-                        : B3CompoundPort.convertMeshFromBytes(registry.get(geometryId).bytes);
+                b3MeshData mesh = B3MeshFormat.read(registry.get(geometryId).bytes);
                 if (mesh == null) {
                     return false;
                 }
@@ -4095,9 +3973,7 @@ final class B3RecordingPort {
                 if (geometryId < 0 || geometryId >= registry.size() || registry.get(geometryId).kind != 2) {
                     return false;
                 }
-                b3HeightFieldData heightField = current
-                        ? B3HeightFieldFormat.read(registry.get(geometryId).bytes)
-                        : B3HeightFieldPort.convertFromBytes(registry.get(geometryId).bytes);
+                b3HeightFieldData heightField = B3HeightFieldFormat.read(registry.get(geometryId).bytes);
                 if (heightField == null) {
                     return false;
                 }
@@ -4121,8 +3997,7 @@ final class B3RecordingPort {
                     return false;
                 }
                 byte[] compoundBytes = registry.get(geometryId).bytes.clone();
-                b3CompoundData compound = current ? B3CompoundFormat.read(compoundBytes)
-                        : B3CompoundPort.convertFromBytes(compoundBytes, compoundBytes.length);
+                b3CompoundData compound = B3CompoundFormat.read(compoundBytes);
                 if (compound == null) {
                     return false;
                 }
@@ -4262,7 +4137,7 @@ final class B3RecordingPort {
             }
             case 0x60: {
                 b3ShapeId shape = shapes.get(handleKey(r.u64()));
-                if (!revised || shape == null) {
+                if (shape == null) {
                     return false;
                 }
                 B3.b3Shape_ApplyBuoyancy(shape, r.vec3(), new b3Pos(r.vec3()), r.f32(), r.vec3(),
@@ -4274,11 +4149,7 @@ final class B3RecordingPort {
                 if (shape == null) {
                     return false;
                 }
-                if (revised) {
-                    b3Shape_ApplyWind(shape, r.vec3(), r.f32(), r.f32(), r.bool());
-                } else {
-                    b3Shape_ApplyWind(shape, r.vec3(), r.f32(), r.f32(), r.f32(), r.bool());
-                }
+                b3Shape_ApplyWind(shape, r.vec3(), r.f32(), r.f32(), r.bool());
                 break;
             }
             case 0x21: {
@@ -4290,9 +4161,6 @@ final class B3RecordingPort {
                 break;
             }
             case 0x81: {
-                if (!revised) {
-                    return false;
-                }
                 r.u32();
                 b3MoverJointDef def = B3.b3DefaultMoverJointDef();
                 def.base = r.jointDef(bodies);
@@ -4306,9 +4174,6 @@ final class B3RecordingPort {
                 break;
             }
             case 0x84: {
-                if (!revised) {
-                    return false;
-                }
                 r.u32();
                 b3PogoJointDef def = B3.b3DefaultPogoJointDef();
                 def.base = r.jointDef(bodies);
@@ -4328,9 +4193,6 @@ final class B3RecordingPort {
                 break;
             }
             case 0x8B: {
-                if (!revised) {
-                    return false;
-                }
                 r.u32();
                 b3MotionLockJointDef def = B3.b3DefaultMotionLockJointDef();
                 def.base = r.jointDef(bodies);
@@ -4346,9 +4208,6 @@ final class B3RecordingPort {
                 break;
             }
             case 0x8E: {
-                if (!revised) {
-                    return false;
-                }
                 r.u32();
                 b3TireJointDef def = B3.b3DefaultTireJointDef();
                 def.base = r.jointDef(bodies);
@@ -4488,7 +4347,7 @@ final class B3RecordingPort {
             }
             case 0x82: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3MoverJoint_SetLinearVelocity(joint, r.vec3());
@@ -4496,7 +4355,7 @@ final class B3RecordingPort {
             }
             case 0x83: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3MoverJoint_SetMaxVelocityForce(joint, r.f32());
@@ -4504,7 +4363,7 @@ final class B3RecordingPort {
             }
             case 0x85: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3PogoJoint_SetRestLength(joint, r.f32());
@@ -4512,7 +4371,7 @@ final class B3RecordingPort {
             }
             case 0x86: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3PogoJoint_SetSpringHertz(joint, r.f32());
@@ -4520,7 +4379,7 @@ final class B3RecordingPort {
             }
             case 0x87: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3PogoJoint_SetSpringDampingRatio(joint, r.f32());
@@ -4528,7 +4387,7 @@ final class B3RecordingPort {
             }
             case 0x88: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3PogoJoint_SetMaxTensionForce(joint, r.f32());
@@ -4536,7 +4395,7 @@ final class B3RecordingPort {
             }
             case 0x89: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3PogoJoint_SetMaxCompressionForce(joint, r.f32());
@@ -4544,7 +4403,7 @@ final class B3RecordingPort {
             }
             case 0x8A: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3PogoJoint_SetNormal(joint, r.vec3());
@@ -4552,7 +4411,7 @@ final class B3RecordingPort {
             }
             case 0x8C: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3MotionLockJoint_EnableLinearLock(joint, r.i32(), r.bool());
@@ -4560,7 +4419,7 @@ final class B3RecordingPort {
             }
             case 0x8D: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3MotionLockJoint_EnableAngularLock(joint, r.bool());
@@ -4568,7 +4427,7 @@ final class B3RecordingPort {
             }
             case 0x8F: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3TireJoint_SetContact(joint, r.vec3(), r.vec3());
@@ -4576,7 +4435,7 @@ final class B3RecordingPort {
             }
             case 0x71: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3TireJoint_SetBrakeForce(joint, r.f32());
@@ -4584,7 +4443,7 @@ final class B3RecordingPort {
             }
             case 0x72: {
                 b3JointId joint = replayJoint(replay, r.u64());
-                if (!revised || joint == null) {
+                if (joint == null) {
                     return false;
                 }
                 B3.b3RevoluteJoint_SetMaxSpringTorque(joint, r.f32());
@@ -5383,7 +5242,6 @@ final class B3RecordingPort {
 
     private static final class SnapshotConfig {
         final b3WorldDef def = b3DefaultWorldDef();
-        boolean current;
         float recycle;
         int flags;
     }
@@ -5393,26 +5251,20 @@ final class B3RecordingPort {
             return null;
         }
         int version = r.u32();
-        if (version != 11 && version != 12) {
+        if (version != 12) {
             throw unsupportedSnapshot(version);
         }
         SnapshotConfig result = new SnapshotConfig();
-        result.current = true;
-        if (r.u32() != (version == 12 ? SNAPSHOT_12_LAYOUT : 0x2b80ea51) || r.u32() != 0) {
+        if (r.u32() != SNAPSHOT_12_LAYOUT || r.u32() != 0) {
             return null;
         }
         b3WorldDef def = result.def;
-        def.useCurrentRevision = version == 12;
         def.gravity = r.vec3();
         def.hitEventThreshold = r.f32();
         def.restitutionThreshold = r.f32();
-        if (result.current) {
-            def.restitutionIterations = r.i32();
-        }
+        def.restitutionIterations = r.i32();
         def.maximumLinearSpeed = r.f32();
-        if (result.current) {
-            def.isotropicInertiaTolerance = r.f32();
-        }
+        def.isotropicInertiaTolerance = r.f32();
         def.contactSpeed = r.f32();
         def.contactHertz = r.f32();
         def.contactDampingRatio = r.f32();
@@ -5422,9 +5274,7 @@ final class B3RecordingPort {
         r.f32();
         r.f32();
         r.i32();
-        if (result.current) {
-            r.i32();
-        }
+        r.i32();
         def.capacity.staticShapeCount = r.i32();
         def.capacity.dynamicShapeCount = r.i32();
         def.capacity.staticBodyCount = r.i32();
@@ -5437,9 +5287,6 @@ final class B3RecordingPort {
         def.enableSleep = (result.flags & 1) != 0;
         def.enableContinuous = (result.flags & 4) != 0;
         def.enableRestitutionPropagation = (result.flags & 16) != 0;
-        // Older and native snapshots retain the native limit by leaving this flag clear.
-        def.enableDynamicMeshContacts = (result.flags & 32) != 0;
-        def.useFullTOIRadius = (result.flags & 64) != 0;
         return result;
     }
 
@@ -5485,43 +5332,27 @@ final class B3RecordingPort {
     }
 
     private static void requireRecordingVersion(int major, int minor) {
-        if ((major != B3_REC_VERSION_MAJOR || minor != B3_REC_VERSION_MINOR)
-                && (major != CURRENT_MAJOR || minor != CURRENT_MINOR)) {
+        if (major != B3_REC_VERSION_MAJOR || minor != B3_REC_VERSION_MINOR) {
             throw new IllegalArgumentException("Unsupported recording format " + major + "." + minor
-                    + ". Expected 6.9 or 9.11.");
+                    + ". Expected 9.11.");
         }
     }
 
     private static IllegalArgumentException unsupportedSnapshot(int version) {
         return new IllegalArgumentException("Unsupported snapshot format " + version
-                + ". Expected snapshot 11 for 6.9 or 12 for 9.11.");
+                + ". Expected snapshot 12.");
     }
 
     private static void requireSnapshotVersion(byte[] data, int start, int end) {
         if (end - start >= 8 && readU32(data, start) == 0x33534E42
-                && readU32(data, start + 4) != (isRevisedRecording(data) ? 12 : 11)) {
+                && readU32(data, start + 4) != 12) {
             throw unsupportedSnapshot(readU32(data, start + 4));
         }
-    }
-
-    static boolean isCurrentRecording(byte[] data) {
-        return data != null && data.length >= 8 && readU32(data, 0) == B3_REC_MAGIC
-                && ((u16At(data, 4) == 6 && u16At(data, 6) == 9) || isRevisedRecording(data));
-    }
-
-    private static boolean isRevisedRecording(byte[] data) {
-        return data != null && data.length >= 8 && readU32(data, 0) == B3_REC_MAGIC
-                && u16At(data, 4) == CURRENT_MAJOR && u16At(data, 6) == CURRENT_MINOR;
     }
 
     private static boolean skipSnapshotPodArray(WireReader r, int elementSize) {
         int count = r.i32();
         return count >= 0 && skip(r, (long) count * elementSize);
-    }
-
-    private static boolean skipSnapshotBitSet(WireReader r) {
-        int blockCount = r.u32();
-        return blockCount >= 0 && skip(r, 8L * blockCount);
     }
 
     private static ArrayList<RegistrySeed> parseRegistry(byte[] data, long offset, long size) {
@@ -5648,7 +5479,6 @@ final class B3RecordingPort {
         int setIndex;
         int flags;
         int stateFlags;
-        float maxAngularVelocity;
         float linearDamping;
         float angularDamping;
         float gravityScale;
@@ -5975,7 +5805,6 @@ final class B3RecordingPort {
         final int[] graphBlocks = new int[B3_GRAPH_COLOR_COUNT - 1];
         b3HashSet pairSet;
         final b3DynamicTree[] trees = new b3DynamicTree[3];
-        int[] moveArray = new int[0];
         int[] nameIds = new int[0];
         String[] names = new String[0];
         B3WorldPort.SnapshotIslandReplaySeed[] islands = new B3WorldPort.SnapshotIslandReplaySeed[0];
@@ -6276,11 +6105,9 @@ final class B3RecordingPort {
                 b3PlaneResult p = new b3PlaneResult();
                 p.plane = new b3Plane(r.vec3(), r.f32());
                 p.point = r.vec3();
-                if (isCurrentRecording(r.data)) {
-                    p.triangleIndex = r.i32();
-                    p.childIndex = r.i32();
-                    p.materialIndex = r.i32();
-                }
+                p.triangleIndex = r.i32();
+                p.childIndex = r.i32();
+                p.materialIndex = r.i32();
                 g.planes[j] = p;
             }
             g.result = r.bool();
@@ -6306,10 +6133,9 @@ final class B3RecordingPort {
                         if (!sameVec(planes[i].plane.normal, g.planes[i].plane.normal)
                                 || !sameFloat(planes[i].plane.offset, g.planes[i].plane.offset)
                                 || !sameVec(planes[i].point, g.planes[i].point)
-                                || isCurrentRecording(r.data)
-                                        && (planes[i].triangleIndex != g.planes[i].triangleIndex
-                                                || planes[i].childIndex != g.planes[i].childIndex
-                                                || planes[i].materialIndex != g.planes[i].materialIndex)) {
+                                || planes[i].triangleIndex != g.planes[i].triangleIndex
+                                || planes[i].childIndex != g.planes[i].childIndex
+                                || planes[i].materialIndex != g.planes[i].materialIndex) {
                             same[0] = false;
                         }
                     }
@@ -6514,15 +6340,6 @@ final class B3RecordingPort {
             matrix3(value.inertia);
         }
 
-        void locks(b3MotionLocks value) {
-            bool(value.linearX);
-            bool(value.linearY);
-            bool(value.linearZ);
-            bool(value.angularX);
-            bool(value.angularY);
-            bool(value.angularZ);
-        }
-
         void material(b3SurfaceMaterial value) {
             f32(value.friction);
             f32(value.restitution);
@@ -6570,21 +6387,10 @@ final class B3RecordingPort {
             f32(value.angularDamping);
             f32(value.gravityScale);
             f32(value.sleepThreshold);
-            if (isCurrentRecording(recording.data)) {
-                f32(value.safetyFactor);
-            }
+            f32(value.safetyFactor);
             string(value.name);
             u64(0);
-            if (recording.revised) {
-                bool(value.fixedRotation || value.motionLocks.angularX);
-            } else {
-                bool(value.motionLocks.linearX);
-                bool(value.motionLocks.linearY);
-                bool(value.motionLocks.linearZ);
-                bool(value.fixedRotation || value.motionLocks.angularX);
-                bool(value.fixedRotation || value.motionLocks.angularY);
-                bool(value.fixedRotation || value.motionLocks.angularZ);
-            }
+            bool(value.fixedRotation);
             bool(value.enableSleep);
             bool(value.isAwake);
             bool(value.isBullet);
@@ -6689,9 +6495,7 @@ final class B3RecordingPort {
             bool(value.enableSpring);
             f32(value.hertz);
             f32(value.dampingRatio);
-            if (recording.revised) {
-                f32(value.maxSpringTorque);
-            }
+            f32(value.maxSpringTorque);
             bool(value.enableLimit);
             f32(value.lowerAngle);
             f32(value.upperAngle);
@@ -6818,17 +6622,6 @@ final class B3RecordingPort {
             return value;
         }
 
-        b3MotionLocks locks() {
-            b3MotionLocks value = new b3MotionLocks();
-            value.linearX = bool();
-            value.linearY = bool();
-            value.linearZ = bool();
-            value.angularX = bool();
-            value.angularY = bool();
-            value.angularZ = bool();
-            return value;
-        }
-
         String string() {
             int count = u16();
             if (count == 0xffff) {
@@ -6873,21 +6666,10 @@ final class B3RecordingPort {
             value.angularDamping = f32();
             value.gravityScale = f32();
             value.sleepThreshold = f32();
-            if (isCurrentRecording(data)) {
-                value.safetyFactor = f32();
-            }
+            value.safetyFactor = f32();
             value.name = string();
             u64();
-            if (isRevisedRecording(data)) {
-                value.fixedRotation = bool();
-            } else {
-                value.motionLocks.linearX = bool();
-                value.motionLocks.linearY = bool();
-                value.motionLocks.linearZ = bool();
-                value.motionLocks.angularX = bool();
-                value.motionLocks.angularY = bool();
-                value.motionLocks.angularZ = bool();
-            }
+            value.fixedRotation = bool();
             value.enableSleep = bool();
             value.isAwake = bool();
             value.isBullet = bool();
@@ -7022,9 +6804,7 @@ final class B3RecordingPort {
             value.enableSpring = bool();
             value.hertz = f32();
             value.dampingRatio = f32();
-            if (isRevisedRecording(data)) {
-                value.maxSpringTorque = f32();
-            }
+            value.maxSpringTorque = f32();
             value.enableLimit = bool();
             value.lowerAngle = f32();
             value.upperAngle = f32();

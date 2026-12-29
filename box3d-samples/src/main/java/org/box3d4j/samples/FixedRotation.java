@@ -51,9 +51,7 @@ public final class FixedRotation {
         bodyDef.type = b3_dynamicBody;
         bodyDef.gravityScale = 0.0f;
         bodyDef.enableSleep = false;
-        bodyDef.motionLocks.angularX = true;
-        bodyDef.motionLocks.angularY = true;
-        bodyDef.motionLocks.angularZ = true;
+        bodyDef.fixedRotation = true;
         capsule.radius = 0.2f;
         b3BodyId body = b3CreateBody(world, bodyDef);
         b3CreateCapsuleShape(body, shapeDef, capsule);

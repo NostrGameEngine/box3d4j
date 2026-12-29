@@ -93,6 +93,8 @@ public final class SampleCatalog {
                     ConveyorBelt::createScene),
             new Entry("Shapes", "Conveyor Mesh", (int steps) -> ConveyorMesh.run(steps).toLine(),
                     ConveyorMesh::createScene),
+            new Entry("Shapes", "Single Buoyancy", (int steps) -> SingleBuoyancy.run(steps).toLine(),
+                    SingleBuoyancy::createScene),
             new Entry("Shapes", "Wind", (int steps) -> Wind.run(steps).toLine(), Wind::createScene),
             new Entry("Shapes", "Wind Drop", (int steps) -> WindDrop.run(steps).toLine(),
                     WindDrop::createScene),

@@ -35,30 +35,7 @@ public class B3ScalarSolver implements B3SolverBackend {
 
     @Override
     public void warmStartContacts(Object prepared, int start, int end) {
-        B3WorldPort.ContactConstraint[] constraints = contacts(prepared);
-        for (int constraintIndex = start; constraintIndex < end; ++constraintIndex) {
-            B3WorldPort.ContactConstraint c = constraints[constraintIndex];
-            if (c.current) {
-                B3CurrentContactSolver.warmStart(c);
-                continue;
-            }
-            for (B3WorldPort.ManifoldConstraint mc : c.manifolds) {
-                for (B3WorldPort.ConstraintPoint cp : mc.points) {
-                    applyLinearImpulse(c, cp.rA, cp.rB, cp.normalImpulse * mc.normal.x,
-                            cp.normalImpulse * mc.normal.y, cp.normalImpulse * mc.normal.z);
-                }
-                float frictionX = mc.frictionImpulse.x * mc.tangent1.x
-                        + mc.frictionImpulse.y * mc.tangent2.x;
-                float frictionY = mc.frictionImpulse.x * mc.tangent1.y
-                        + mc.frictionImpulse.y * mc.tangent2.y;
-                float frictionZ = mc.frictionImpulse.x * mc.tangent1.z
-                        + mc.frictionImpulse.y * mc.tangent2.z;
-                applyLinearImpulse(c, mc.originA, mc.originB, frictionX, frictionY, frictionZ);
-                applyAngularImpulse(c, mc.twistImpulse * mc.normal.x,
-                        mc.twistImpulse * mc.normal.y, mc.twistImpulse * mc.normal.z);
-                applyAngularImpulse(c, mc.rollingImpulse.x, mc.rollingImpulse.y, mc.rollingImpulse.z);
-            }
-        }
+        B3WorldPort.warmStartContactsScalar(contacts(prepared), start, end);
     }
 
     @Override
@@ -71,7 +48,7 @@ public class B3ScalarSolver implements B3SolverBackend {
         B3WorldPort.ContactConstraint[] constraints = contacts(prepared);
         for (int constraintIndex = start; constraintIndex < end; ++constraintIndex) {
             B3WorldPort.ContactConstraint c = constraints[constraintIndex];
-            if (c.current && c.wide) {
+            if (c.wide) {
                 B3CurrentContactSolver.solve(world, c, inverseStep, useBias);
                 continue;
             }
@@ -142,7 +119,7 @@ public class B3ScalarSolver implements B3SolverBackend {
                             : b3MaxFloat(candidateImpulse, 0.0f);
                     float deltaImpulse = newImpulse - cp.normalImpulse;
                     cp.normalImpulse = newImpulse;
-                    if (!c.current || !useBias) {
+                    if (!useBias) {
                         cp.totalNormalImpulse += newImpulse;
                     }
                     totalNormalImpulse += newImpulse;
@@ -271,32 +248,7 @@ public class B3ScalarSolver implements B3SolverBackend {
             Object prepared,
             int start,
             int end) {
-        B3WorldPort.ContactConstraint[] constraints = contacts(prepared);
-        for (int ci = start; ci < end; ++ci) {
-            B3WorldPort.ContactConstraint c = constraints[ci];
-            if (c.current) {
-                B3CurrentContactSolver.restitution(world, c);
-                continue;
-            }
-            if (c.restitution == 0.0f) {
-                continue;
-            }
-            for (B3WorldPort.ManifoldConstraint mc : c.manifolds) {
-                for (B3WorldPort.ConstraintPoint cp : mc.points) {
-                    if (cp.relativeVelocity > -world.restitutionThreshold || cp.totalNormalImpulse == 0.0f) {
-                        continue;
-                    }
-                    float vn = relativeVelocityAlong(c, cp.rA, cp.rB, mc.normal);
-                    float negImpulse = cp.normalMass * (vn + c.restitution * cp.relativeVelocity);
-                    float next = b3MaxFloat(cp.normalImpulse - negImpulse, 0.0f);
-                    float impulse = next - cp.normalImpulse;
-                    cp.normalImpulse = next;
-                    cp.totalNormalImpulse += impulse;
-                    applyLinearImpulse(c, cp.rA, cp.rB, impulse * mc.normal.x,
-                            impulse * mc.normal.y, impulse * mc.normal.z);
-                }
-            }
-        }
+        B3WorldPort.applyRestitutionScalar(world, contacts(prepared), start, end);
     }
 
     @Override
@@ -317,7 +269,7 @@ public class B3ScalarSolver implements B3SolverBackend {
                     b3ManifoldPoint point = manifold.points[i];
                     point.normalImpulse = cp.normalImpulse;
                     point.totalNormalImpulse = cp.totalNormalImpulse;
-                    point.normalVelocity = c.current && !c.enableHitEvents ? 0 : cp.relativeVelocity;
+                    point.normalVelocity = !c.enableHitEvents ? 0 : cp.relativeVelocity;
                 }
             }
         }

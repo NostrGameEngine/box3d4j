@@ -105,7 +105,7 @@ final class HullSeparatingAxisTest {
 
     private static byte[] fixture() throws Exception {
         try (InputStream input = HullSeparatingAxisTest.class
-                .getResourceAsStream("hull-sat-f36d061.bin.gz")) {
+                .getResourceAsStream("hull-sat.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 return gzip.readAllBytes();

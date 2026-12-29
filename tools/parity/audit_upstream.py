@@ -11,8 +11,6 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PIN = "f36d061ba26998c87cb7dc593a4065aaa03fb7eb"
-REVIEW = "804557eb957ae77454c33f09b34a23bd4ffb0708"
 PARITY = ROOT / "tools/parity"
 FACADE = ROOT / "box3d/src/main/java/org/box3d4j/B3.java"
 
@@ -132,7 +130,7 @@ def compare(expected, actual):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", type=Path, default=ROOT / "vendor/box3d",
-                        help="local Box3D Git repository containing both revisions")
+                        help="Box3D source directory")
     parser.add_argument("--check-api", action="store_true", help="compare Clang declarations with javap")
     parser.add_argument("--check-fixture", action="store_true", help="compile and run the review probes")
     args = parser.parse_args()
@@ -140,28 +138,21 @@ def main():
     print("The API inventory cannot establish native layout or numerical equivalence.")
     with tempfile.TemporaryDirectory() as tmp:
         compiled = java_api(Path(tmp) / "classes") if args.check_api else None
-        for revision in (PIN, REVIEW):
-            source = Path(tmp) / revision
-            source.mkdir()
-            archive = Path(tmp) / "box3d.tar"
-            subprocess.run(["git", "-C", args.repository, "archive", "--output", archive, revision,
-                            "include", "src"], check=True)
-            subprocess.run(["tar", "-xf", archive, "-C", source], check=True)
-            print(revision)
-            missing = inventory(source / "include/box3d", java)
-            if missing:
-                raise SystemExit("Missing functions in the Java facade")
-            if compiled:
-                check_api(source, compiled)
-            if revision == REVIEW and args.check_fixture:
-                reference = compile_reference(source, Path(tmp) / "objects")
-                for stem in ("box3d_extensions", "box3d_world_revolute_joint",
-                             "box3d_world_spherical_joint", "box3d_distance", "box3d_world_ccd",
-                             "box3d_world_parallel_joint", "box3d_world_prismatic_joint",
-                             "box3d_world_wheel_joint", "box3d_geometry", "box3d_stages",
-                             "box3d_mesh_contacts", "box3d_recording911", "box3d_hull_slabs",
-                             "box3d_recycle"):
-                    check_fixture(reference, Path(tmp) / "probe", stem)
+        source = args.repository.resolve()
+        missing = inventory(source / "include/box3d", java)
+        if missing:
+            raise SystemExit("Missing functions in the Java facade")
+        if compiled:
+            check_api(source, compiled)
+        if args.check_fixture:
+            reference = compile_reference(source, Path(tmp) / "objects")
+            for stem in ("box3d_extensions", "box3d_world_revolute_joint",
+                         "box3d_world_spherical_joint", "box3d_distance", "box3d_world_ccd",
+                         "box3d_world_parallel_joint", "box3d_world_prismatic_joint",
+                         "box3d_world_wheel_joint", "box3d_geometry", "box3d_stages",
+                         "box3d_mesh_contacts", "box3d_recording911", "box3d_hull_slabs",
+                         "box3d_recycle"):
+                check_fixture(reference, Path(tmp) / "probe", stem)
 
 
 if __name__ == "__main__":

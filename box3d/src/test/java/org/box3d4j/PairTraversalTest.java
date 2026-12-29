@@ -32,7 +32,7 @@ final class PairTraversalTest {
     @Test
     void orderedCandidatesMatchAll128NativeBroadPhaseStates() throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("pair-traversal-f36d061.bin.gz")) {
+        try (InputStream input = getClass().getResourceAsStream("pair-traversal.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);

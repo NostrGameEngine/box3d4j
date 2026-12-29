@@ -56,7 +56,7 @@ final class CurrentMeshSolverTest {
     private void verify(int workers, boolean mixed) throws Exception {
         ByteBuffer bytes;
         try (InputStream input = getClass().getResourceAsStream(
-                mixed ? "mixed-mesh-solver-f36d061.bin.gz" : "mesh-solver-f36d061.bin.gz")) {
+                mixed ? "mixed-mesh-solver.bin.gz" : "mesh-solver.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
@@ -83,7 +83,7 @@ final class CurrentMeshSolverTest {
             definition.enableContinuous = false;
             definition.gravity = new b3Vec3(0, -10, 0);
             definition.workerCount = workers;
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
+            b3WorldId world = B3.b3CreateWorld(definition);
             try {
                 b3SurfaceMaterial[] materials = new b3SurfaceMaterial[3];
                 for (int i = 0; i < 3; i++) {
@@ -209,8 +209,8 @@ final class CurrentMeshSolverTest {
                 b3DestroyWorld(world);
             }
         }
-        assertEquals(mixed ? 3405 : 27587, manifolds);
-        assertEquals(mixed ? 7970 : 71961, points);
+        assertEquals(mixed ? 2630 : 21914, manifolds);
+        assertEquals(mixed ? 6637 : 63707, points);
         assertEquals(mixed ? 126 : 142, maximumCache);
         assertFalse(bytes.hasRemaining());
     }

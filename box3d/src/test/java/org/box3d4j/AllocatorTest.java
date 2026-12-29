@@ -79,7 +79,7 @@ final class AllocatorTest {
     @Test
     void cumulativeCountMatchesNativeBeyondTwoGiBAndRollsBackFailedHooks() throws Exception {
         ByteBuffer expected;
-        try (InputStream input = getClass().getResourceAsStream("allocator-count-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("allocator-count.bin")) {
             assertNotNull(input);
             expected = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
@@ -149,7 +149,7 @@ final class AllocatorTest {
     @Test
     void sizedReleaseAndAlignedRequestsMatchCurrentNativeReference() throws Exception {
         ByteBuffer expected;
-        try (InputStream input = getClass().getResourceAsStream("allocator-alignment-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("allocator-alignment.bin")) {
             assertNotNull(input);
             expected = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

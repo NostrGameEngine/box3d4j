@@ -7,7 +7,6 @@ import static org.box3d4j.B3.B3_IS_NULL;
 import static org.box3d4j.B3.B3_LINEAR_SLOP;
 import static org.box3d4j.B3.B3_MAX_CHILD_SHAPES;
 import static org.box3d4j.B3.B3_MAX_MANIFOLD_POINTS;
-import static org.box3d4j.B3.B3_MAX_MESH_CONTACT_TRIANGLES;
 import static org.box3d4j.B3.B3_MAX_RESTITUTION_ITERATIONS;
 import static org.box3d4j.B3.B3_MAX_SHAPES;
 import static org.box3d4j.B3.B3_MAX_TASKS;
@@ -46,23 +45,16 @@ import static org.box3d4j.B3.b3ClearBit;
 import static org.box3d4j.B3.b3CloneAndTransformHull;
 import static org.box3d4j.B3.b3CloneHull;
 import static org.box3d4j.B3.b3CollideCapsuleAndSphere;
-import static org.box3d4j.B3.b3CollideCapsuleAndTriangle;
 import static org.box3d4j.B3.b3CollideCapsules;
-import static org.box3d4j.B3.b3CollideHullAndCapsule;
 import static org.box3d4j.B3.b3CollideHullAndSphere;
-import static org.box3d4j.B3.b3CollideHullAndTriangle;
-import static org.box3d4j.B3.b3CollideHulls;
 import static org.box3d4j.B3.b3CollideMoverAndCapsule;
 import static org.box3d4j.B3.b3CollideMoverAndCompound;
 import static org.box3d4j.B3.b3CollideMoverAndHeightField;
 import static org.box3d4j.B3.b3CollideMoverAndHull;
 import static org.box3d4j.B3.b3CollideMoverAndMesh;
 import static org.box3d4j.B3.b3CollideMoverAndSphere;
-import static org.box3d4j.B3.b3CollideSphereAndTriangle;
 import static org.box3d4j.B3.b3CollideSpheres;
 import static org.box3d4j.B3.b3CollideTriangleAndCapsule;
-import static org.box3d4j.B3.b3CollideTriangleAndHull;
-import static org.box3d4j.B3.b3CollideTriangleAndSphere;
 import static org.box3d4j.B3.b3CompareHullData;
 import static org.box3d4j.B3.b3ComputeCapsuleAABB;
 import static org.box3d4j.B3.b3ComputeCapsuleMass;
@@ -80,7 +72,6 @@ import static org.box3d4j.B3.b3ComputeSweptHullAABB;
 import static org.box3d4j.B3.b3Conjugate;
 import static org.box3d4j.B3.b3ContainsKey;
 import static org.box3d4j.B3.b3Cos;
-import static org.box3d4j.B3.b3CreateBroadPhase;
 import static org.box3d4j.B3.b3CreateIdPool;
 import static org.box3d4j.B3.b3Cross;
 import static org.box3d4j.B3.b3DefaultBodyDef;
@@ -166,7 +157,6 @@ import static org.box3d4j.B3.b3MulTransforms;
 import static org.box3d4j.B3.b3MulWorldTransforms;
 import static org.box3d4j.B3.b3NLerp;
 import static org.box3d4j.B3.b3Neg;
-import static org.box3d4j.B3.b3NegateMat3;
 import static org.box3d4j.B3.b3NegateQuat;
 import static org.box3d4j.B3.b3Normalize;
 import static org.box3d4j.B3.b3OffsetAABB;
@@ -191,7 +181,6 @@ import static org.box3d4j.B3.b3RayCastSphere;
 import static org.box3d4j.B3.b3RemoveKey;
 import static org.box3d4j.B3.b3RotateVector;
 import static org.box3d4j.B3.b3SafeScale;
-import static org.box3d4j.B3.b3SetBitGrow;
 import static org.box3d4j.B3.b3ShapeCastCapsule;
 import static org.box3d4j.B3.b3ShapeCastCompound;
 import static org.box3d4j.B3.b3ShapeCastHeightField;
@@ -201,9 +190,7 @@ import static org.box3d4j.B3.b3ShapeCastSphere;
 import static org.box3d4j.B3.b3ShapeDistance;
 import static org.box3d4j.B3.b3ShapePairKey;
 import static org.box3d4j.B3.b3Sin;
-import static org.box3d4j.B3.b3Skew;
 import static org.box3d4j.B3.b3Solve2;
-import static org.box3d4j.B3.b3Solve3;
 import static org.box3d4j.B3.b3Steiner;
 import static org.box3d4j.B3.b3Sub;
 import static org.box3d4j.B3.b3TimeOfImpact;
@@ -216,7 +203,6 @@ import static org.box3d4j.B3.b3Vec3_axisX;
 import static org.box3d4j.B3.b3Vec3_axisY;
 import static org.box3d4j.B3.b3Vec3_axisZ;
 import static org.box3d4j.B3.b3Vec3_zero;
-import static org.box3d4j.B3.b3_allFlatEdges;
 import static org.box3d4j.B3.b3_bodyTypeCount;
 import static org.box3d4j.B3.b3_capsuleShape;
 import static org.box3d4j.B3.b3_colorAqua;
@@ -272,19 +258,7 @@ import static org.box3d4j.B3.b3_debugMaterialMetallic;
 import static org.box3d4j.B3.b3_debugMaterialSoft;
 import static org.box3d4j.B3.b3_distanceJoint;
 import static org.box3d4j.B3.b3_dynamicBody;
-import static org.box3d4j.B3.b3_edgePairAxis;
-import static org.box3d4j.B3.b3_featureEdge1;
-import static org.box3d4j.B3.b3_featureEdge2;
-import static org.box3d4j.B3.b3_featureEdge3;
-import static org.box3d4j.B3.b3_featureHullFace;
-import static org.box3d4j.B3.b3_featureTriangleFace;
-import static org.box3d4j.B3.b3_featureVertex1;
-import static org.box3d4j.B3.b3_featureVertex2;
-import static org.box3d4j.B3.b3_featureVertex3;
 import static org.box3d4j.B3.b3_filterJoint;
-import static org.box3d4j.B3.b3_flatEdge1;
-import static org.box3d4j.B3.b3_flatEdge2;
-import static org.box3d4j.B3.b3_flatEdge3;
 import static org.box3d4j.B3.b3_heightShape;
 import static org.box3d4j.B3.b3_hullShape;
 import static org.box3d4j.B3.b3_kinematicBody;
@@ -310,9 +284,9 @@ final class B3WorldPort {
     private static final int B3_DISABLED_SET = 1;
     private static final int B3_AWAKE_SET = 2;
     private static final int B3_FIRST_SLEEPING_SET = 3;
-    private static final int B3_IS_FAST = 0x00000040;
-    private static final int B3_IS_SPEED_CAPPED = 0x00000100;
-    private static final int B3_HAD_TIME_OF_IMPACT = 0x00000200;
+    private static final int B3_IS_FAST = 0x00000002;
+    private static final int B3_IS_SPEED_CAPPED = 0x00000008;
+    private static final int B3_HAD_TIME_OF_IMPACT = 0x00000010;
     private static final int B3_BODY_TRANSIENT_FLAGS = B3_IS_FAST | B3_IS_SPEED_CAPPED
             | B3_HAD_TIME_OF_IMPACT;
     private static final b3Vec3 SOLVER_ZERO = new b3Vec3();
@@ -349,21 +323,12 @@ final class B3WorldPort {
     }
 
     static synchronized b3WorldId createWorld(b3WorldDef source) {
-        return createWorld(source, true);
-    }
-
-    static synchronized b3WorldId createWorldForCurrentReference(b3WorldDef source) {
-        return createWorld(source, true);
-    }
-
-    private static b3WorldId createWorld(b3WorldDef source, boolean currentReference) {
         if (source == null || source.internalValue != B3_SECRET_COOKIE) {
             throw new IllegalArgumentException("world definition must come from b3DefaultWorldDef");
         }
         b3WorldDef def = copyWorldDef(source);
         WorldSlot world = WORLDS
-                .create((Integer index, Integer generation) -> new WorldSlot(index, generation, def,
-                        currentReference));
+                .create((Integer index, Integer generation) -> new WorldSlot(index, generation, def));
         worldCount += 1;
         maxWorldCount = b3MaxInt(maxWorldCount, worldCount);
         return new b3WorldId(world.index + 1, world.generation);
@@ -391,7 +356,7 @@ final class B3WorldPort {
         try {
             disposeWorld(worldId, world);
             WORLDS.replace(index, world,
-                    new WorldSlot(index, generation, copyWorldDef(source), world.currentCrossSeeds != null));
+                    new WorldSlot(index, generation, copyWorldDef(source)));
             return debugShapes;
         } catch (RuntimeException failure) {
             releaseDetachedDebugShapes(debugShapes);
@@ -563,7 +528,10 @@ final class B3WorldPort {
 
     static synchronized void setRestitutionIterations(b3WorldId id, int iterations) {
         WorldSlot world = requireWorld(id);
-        iterations = b3ClampInt(iterations, 0, B3_MAX_RESTITUTION_ITERATIONS);
+        if (iterations < 0) {
+            return;
+        }
+        iterations = b3MinInt(iterations, B3_MAX_RESTITUTION_ITERATIONS);
         if (iterations == world.restitutionIterations) {
             return;
         }
@@ -834,14 +802,6 @@ final class B3WorldPort {
         if (world.recording != null) {
             throw new IllegalStateException("world is already recording");
         }
-        for (JointSlot joint : world.joints) {
-            if (!world.revised && joint != null && joint.alive && (joint.extension != null
-                    || joint.sphericalMotorInFrameA
-                    || joint.type == b3_revoluteJoint && joint.revoluteMaxSpringTorque != Float.MAX_VALUE)) {
-                throw new IllegalStateException("Recording 6.9 cannot store this joint configuration");
-            }
-        }
-        recording.revised = world.revised;
         B3RecordingPort.prepareCapture(recording);
         byte[] snapshot = writeSupportedSnapshot(world, recording);
         world.recording = recording;
@@ -862,7 +822,6 @@ final class B3WorldPort {
     static synchronized b3BodyId createBody(b3WorldId worldId, b3BodyDef def) {
         WorldSlot world = requireWorld(worldId);
         validateBodyDef(def);
-        checkLocks(world, def.motionLocks);
         int index = b3AllocId(world.bodyIdPool);
         BodySlot previous = index < world.bodies.size() ? world.bodies.get(index) : null;
         int generation = previous == null ? 1 : (previous.generation + 1) & 0xFFFF;
@@ -1056,7 +1015,7 @@ final class B3WorldPort {
         }
         b3Quat dq = new b3Quat(b3Sub(q2.v, q1.v), q2.s - q1.s);
         b3Quat omega = b3MulQuat(dq, b3Conjugate(q1));
-        b3Vec3 angularVelocity = b3MulSV(2.0f * invTimeStep, omega.v);
+        b3Vec3 angularVelocity = body.fixedRotation ? new b3Vec3() : b3MulSV(2.0f * invTimeStep, omega.v);
         if (!body.awake) {
             float maxVelocity = b3Length(linearVelocity) + b3Length(b3Mul(angularVelocity, body.maxExtent));
             if (maxVelocity < body.sleepThreshold) {
@@ -1150,16 +1109,7 @@ final class B3WorldPort {
         if (body.type == b3_staticBody || !body.enabled) {
             return;
         }
-        b3Vec3 locked = velocity.copy();
-        if (body.motionLocks.angularX) {
-            locked.x = 0.0f;
-        }
-        if (body.motionLocks.angularY) {
-            locked.y = 0.0f;
-        }
-        if (body.motionLocks.angularZ) {
-            locked.z = 0.0f;
-        }
+        b3Vec3 locked = body.fixedRotation ? new b3Vec3() : velocity.copy();
         if (b3LengthSquared(locked) > 0.0f) {
             wakeConnected(world, body);
         }
@@ -2138,22 +2088,7 @@ final class B3WorldPort {
             body.linearVelocity = b3Add(body.linearVelocity,
                     b3Cross(body.angularVelocity, b3Sub(body.worldCenter, oldWorldCenter)));
         }
-        float determinant = b3Det(data.inertia);
-        if (determinant > 0.0f) {
-            body.localInverseInertia = b3InvertT(data.inertia);
-            body.worldInverseInertia = rotateBodyInverseInertia(body.rotation, body.localInverseInertia);
-        } else {
-            body.localInverseInertia = new b3Matrix3();
-            body.worldInverseInertia = new b3Matrix3();
-        }
-        if (body.motionLocks.angularX && body.motionLocks.angularY && body.motionLocks.angularZ) {
-            if (!world.revised) {
-                body.inertia = new b3Matrix3();
-            }
-            body.localInverseInertia = new b3Matrix3();
-            body.worldInverseInertia = new b3Matrix3();
-        }
-        updateGyroInertia(body);
+        updateInverseInertia(body);
         updateBodyExtents(world, body);
         invalidateBodyContactTransforms(world, body);
     }
@@ -2330,72 +2265,34 @@ final class B3WorldPort {
     }
 
     static synchronized boolean isFixedRotation(b3BodyId id) {
-        b3MotionLocks locks = requireBody(id).motionLocks;
-        return locks.angularX && locks.angularY && locks.angularZ;
+        return requireBody(id).fixedRotation;
     }
 
     static synchronized void setFixedRotation(b3BodyId id, boolean fixed) {
-        if (isFixedRotation(id) == fixed) {
-            WorldSlot world = WORLDS.get(id.world0);
-            if (world.revised && world.recording != null) {
-                B3RecordingPort.recordBodySetMotionLocks(world.recording, id, getBodyMotionLocks(id));
-            }
+        BodySlot body = requireBody(id);
+        WorldSlot world = WORLDS.get(body.worldIndex);
+        if (world.recording != null) {
+            B3RecordingPort.recordBodySetFixedRotation(world.recording, id, fixed);
+        }
+        if (body.fixedRotation == fixed) {
             return;
         }
-        b3MotionLocks locks = getBodyMotionLocks(id);
-        locks.angularX = fixed;
-        locks.angularY = fixed;
-        locks.angularZ = fixed;
-        setBodyMotionLocks(id, locks);
+        body.fixedRotation = fixed;
+        if (fixed) {
+            body.angularVelocity.set(0, 0, 0);
+        }
+        updateInverseInertia(body);
     }
 
-    private static void checkLocks(WorldSlot world, b3MotionLocks locks) {
-        if (world.revised && (locks.linearX || locks.linearY || locks.linearZ
-                || locks.angularX != locks.angularY || locks.angularY != locks.angularZ)) {
-            throw new IllegalArgumentException("Use a motion lock joint for individual axes");
+    private static void updateInverseInertia(BodySlot body) {
+        if (!body.fixedRotation && b3Det(body.inertia) > 0) {
+            body.localInverseInertia = b3InvertT(body.inertia);
+            body.worldInverseInertia = rotateBodyInverseInertia(body.rotation, body.localInverseInertia);
+        } else {
+            body.localInverseInertia = new b3Matrix3();
+            body.worldInverseInertia = new b3Matrix3();
         }
-    }
-
-    static synchronized void setBodyMotionLocks(b3BodyId bodyId, b3MotionLocks locks) {
-        if (locks == null) {
-            throw new NullPointerException("locks");
-        }
-        BodySlot body = requireBody(bodyId);
-        WorldSlot world = WORLDS.get(body.worldIndex);
-        checkLocks(world, locks);
-        if (world.recording != null) {
-            B3RecordingPort.recordBodySetMotionLocks(world.recording, bodyId, locks);
-        }
-        boolean wasFixedRotation = body.motionLocks.angularX && body.motionLocks.angularY
-                && body.motionLocks.angularZ;
-        body.motionLocks = locks.copy();
-        if (locks.linearX) {
-            body.linearVelocity.x = 0.0f;
-        }
-        if (locks.linearY) {
-            body.linearVelocity.y = 0.0f;
-        }
-        if (locks.linearZ) {
-            body.linearVelocity.z = 0.0f;
-        }
-        if (locks.angularX) {
-            body.angularVelocity.x = 0.0f;
-        }
-        if (locks.angularY) {
-            body.angularVelocity.y = 0.0f;
-        }
-        if (locks.angularZ) {
-            body.angularVelocity.z = 0.0f;
-        }
-        // Match b3Body_SetMotionLocks: entering or leaving fixed rotation
-        // rebuilds mass data, including the cached inverse inertia tensor.
-        if (wasFixedRotation != (locks.angularX && locks.angularY && locks.angularZ)) {
-            updateBodyMass(world, body);
-        }
-    }
-
-    static synchronized b3MotionLocks getBodyMotionLocks(b3BodyId bodyId) {
-        return requireBody(bodyId).motionLocks.copy();
+        updateGyroInertia(body);
     }
 
     static synchronized void setBodyBullet(b3BodyId bodyId, boolean flag) {
@@ -2562,9 +2459,6 @@ final class B3WorldPort {
     private static b3JointId createExtendedJoint(b3WorldId worldId, b3JointDef base, int type,
             B3JointSolver extension) {
         WorldSlot world = requireWorld(worldId);
-        if (!world.revised && world.recording != null) {
-            throw new IllegalStateException("Recording 6.9 cannot store this joint type");
-        }
         validateJointDef(base);
         BodySlot bodyA = requireBody(base.bodyIdA);
         BodySlot bodyB = requireBody(base.bodyIdB);
@@ -2630,7 +2524,7 @@ final class B3WorldPort {
             return;
         }
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordTireJointSetContact(recording, id, localPointA, normal);
         }
     }
@@ -2643,7 +2537,7 @@ final class B3WorldPort {
         }
         joint.brakeForce = force;
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordTireJointSetBrakeForce(recording, id, force);
         }
     }
@@ -2722,7 +2616,7 @@ final class B3WorldPort {
     static synchronized void enableLinearLock(b3JointId id, int axis, boolean flag) {
         requireMotionLockJoint(id).enableLinear(axis, flag);
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordMotionLockJointEnableLinearLock(recording, id, axis, flag);
         }
     }
@@ -2734,7 +2628,7 @@ final class B3WorldPort {
     static synchronized void enableAngularLock(b3JointId id, boolean flag) {
         requireMotionLockJoint(id).enableAngular(flag);
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordMotionLockJointEnableAngularLock(recording, id, flag);
         }
     }
@@ -2767,7 +2661,7 @@ final class B3WorldPort {
         B3JointSolver.checkVector(value);
         requireMoverJoint(id).linearVelocity = value.copy();
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordMoverJointSetLinearVelocity(recording, id, value);
         }
     }
@@ -2780,7 +2674,7 @@ final class B3WorldPort {
         checkJointParameter(value);
         requireMoverJoint(id).maxForce = value;
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordMoverJointSetMaxVelocityForce(recording, id, value);
         }
     }
@@ -2817,7 +2711,7 @@ final class B3WorldPort {
         }
         joint.normal = value.copy();
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordPogoJointSetNormal(recording, id, value);
         }
     }
@@ -2834,7 +2728,7 @@ final class B3WorldPort {
         }
         joint.restLength = value;
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordPogoJointSetRestLength(recording, id, value);
         }
     }
@@ -2851,7 +2745,7 @@ final class B3WorldPort {
         }
         joint.hertz = value;
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordPogoJointSetSpringHertz(recording, id, value);
         }
     }
@@ -2868,7 +2762,7 @@ final class B3WorldPort {
         }
         joint.dampingRatio = value;
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordPogoJointSetSpringDampingRatio(recording, id, value);
         }
     }
@@ -2885,7 +2779,7 @@ final class B3WorldPort {
         }
         joint.maxTensionForce = value;
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordPogoJointSetMaxTensionForce(recording, id, value);
         }
     }
@@ -2902,7 +2796,7 @@ final class B3WorldPort {
         }
         joint.maxCompressionForce = value;
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordPogoJointSetMaxCompressionForce(recording, id, value);
         }
     }
@@ -3068,9 +2962,6 @@ final class B3WorldPort {
             throw new IllegalArgumentException("invalid spherical joint definition");
         }
         WorldSlot w = requireWorld(worldId);
-        if (!w.revised && w.recording != null && def.motorInFrameA) {
-            throw new IllegalStateException("Recording 6.9 requires world-space spherical motor velocity");
-        }
         validateJointDef(def.base);
         BodySlot a = requireBody(def.base.bodyIdA);
         BodySlot b = requireBody(def.base.bodyIdB);
@@ -3113,7 +3004,6 @@ final class B3WorldPort {
             throw new IllegalArgumentException("invalid revolute joint definition");
         }
         WorldSlot w = requireWorld(worldId);
-        checkSpringRecording(w, def.maxSpringTorque);
         validateJointDef(def.base);
         BodySlot a = requireBody(def.base.bodyIdA);
         BodySlot b = requireBody(def.base.bodyIdB);
@@ -4518,19 +4408,12 @@ final class B3WorldPort {
         return WORLDS.get(j.worldIndex).lastInvH * j.revoluteMotorImpulse;
     }
 
-    private static void checkSpringRecording(WorldSlot world, float torque) {
-        if (!world.revised && world.recording != null && torque != Float.MAX_VALUE) {
-            throw new IllegalStateException("Recording 6.9 cannot store a revolute spring torque limit");
-        }
-    }
-
     static synchronized void setRevoluteMaxSpringTorque(b3JointId id, float torque) {
         checkJointParameter(torque);
         JointSlot joint = requireRevoluteJoint(id);
-        checkSpringRecording(WORLDS.get(joint.worldIndex), torque);
         joint.revoluteMaxSpringTorque = torque;
         b3Recording recording = WORLDS.get(id.world0).recording;
-        if (recording != null && recording.revised) {
+        if (recording != null) {
             B3RecordingPort.recordRevoluteJointSetMaxSpringTorque(recording, id, torque);
         }
     }
@@ -5126,7 +5009,7 @@ final class B3WorldPort {
         if (world.recording != null && id.index1 != 0) {
             ShapeSlot shape = world.shapes.get(id.index1 - 1);
             int geometryId = B3RecordingPort.internGeometry(world.recording, 1,
-                    B3MeshFormat.write(shape.mesh.data, false, world.revised));
+                    B3MeshFormat.write(shape.mesh.data, false));
             B3RecordingPort.recordCreateMesh(world.recording, bodyId, def, geometryId, shape.mesh.scale, id);
         }
         return id;
@@ -5145,7 +5028,7 @@ final class B3WorldPort {
         WorldSlot world = WORLDS.get(body.worldIndex);
         if (world.recording != null && id.index1 != 0) {
             int geometryId = B3RecordingPort.internGeometry(world.recording, 2,
-                    B3HeightFieldFormat.write(heightField, false, world.revised));
+                    B3HeightFieldFormat.write(heightField, false));
             B3RecordingPort.recordCreateHeightField(world.recording, bodyId, def, geometryId, id);
         }
         return id;
@@ -5164,7 +5047,7 @@ final class B3WorldPort {
         WorldSlot world = WORLDS.get(body.worldIndex);
         if (world.recording != null && id.index1 != 0) {
             int geometryId = B3RecordingPort.internGeometry(world.recording, 3,
-                    B3CompoundFormat.write(compound, world.revised));
+                    B3CompoundFormat.write(compound));
             B3RecordingPort.recordCreateCompound(world.recording, bodyId, def, geometryId, id);
         }
         return id;
@@ -5593,7 +5476,7 @@ final class B3WorldPort {
         ShapeSlot shape = requireShape(id);
         WorldSlot world = WORLDS.get(shape.worldIndex);
         BodySlot body = world.bodies.get(shape.bodyIndex);
-        if (world.revised && world.recording != null && world.lastInvDt != 0) {
+        if (world.recording != null && world.lastInvDt != 0) {
             B3RecordingPort.recordShapeApplyBuoyancy(world.recording, id, normal, position, density,
                     velocity, linearDrag, angularDrag, wake);
         }
@@ -5632,43 +5515,25 @@ final class B3WorldPort {
                 linearDrag, angularDrag, mass, wake);
     }
 
-    // Recording 6.9 already supports force and torque. Store the resolved values to preserve
-    // exact playback without assigning new opcodes in the old wire format.
     static void applyFluidForces(BodySlot body, b3Vec3 force, b3Vec3 torque, boolean wake) {
-        if (WORLDS.get(body.worldIndex).revised) {
-            wakeBody(body, wake && !body.awake);
-            if (body.awake) {
-                body.force = b3Add(body.force, force);
-                body.torque = b3Add(body.torque, torque);
-            }
-            return;
+        wakeBody(body, wake && !body.awake);
+        if (body.awake) {
+            body.force = b3Add(body.force, force);
+            body.torque = b3Add(body.torque, torque);
         }
-        b3BodyId id = new b3BodyId(body.index + 1, body.worldIndex, body.generation);
-        applyBodyForceToCenter(id, force, wake && !body.awake);
-        applyBodyTorque(id, torque, false);
     }
 
-    static synchronized void applyShapeWind(b3ShapeId id, b3Vec3 wind, float drag, float lift, float maxSpeed,
-            boolean wake) {
-        applyShapeWind(id, wind, drag, lift, maxSpeed, wake, false);
-    }
-
-    static synchronized void applyShapeWind(b3ShapeId id, b3Vec3 wind, float drag, float lift,
-            float maxSpeed, boolean wake, boolean limitEnergy) {
-        if (wind == null || !b3IsValidVec3(wind) || !b3IsValidFloat(drag) || !b3IsValidFloat(lift)
-                || !b3IsValidFloat(maxSpeed)) {
+    static synchronized void applyShapeWind(b3ShapeId id, b3Vec3 wind, float drag, float lift, boolean wake) {
+        if (wind == null || !b3IsValidVec3(wind) || !b3IsValidFloat(drag) || !b3IsValidFloat(lift)) {
             throw new IllegalArgumentException("invalid wind");
         }
         ShapeSlot shape = requireShape(id);
         WorldSlot world = WORLDS.get(shape.worldIndex);
-        if (limitEnergy && world.lastInvDt == 0.0f) {
+        if (world.lastInvDt == 0.0f) {
             return;
         }
-        if (world.revised && !limitEnergy && world.recording != null) {
-            throw new IllegalStateException("Recording 9.11 requires the wind overload without a speed cap");
-        }
-        if (world.recording != null && (world.revised || !limitEnergy)) {
-            B3RecordingPort.recordShapeApplyWind(world.recording, id, wind, drag, lift, maxSpeed, wake);
+        if (world.recording != null) {
+            B3RecordingPort.recordShapeApplyWind(world.recording, id, wind, drag, lift, wake);
         }
         if (shape.type != b3_sphereShape && shape.type != b3_capsuleShape && shape.type != b3_hullShape) {
             return;
@@ -5676,9 +5541,6 @@ final class B3WorldPort {
         BodySlot body = world.bodies.get(shape.bodyIndex);
         if (body.type != b3_dynamicBody || !body.enabled || !body.awake && !wake) {
             return;
-        }
-        if (!limitEnergy && !body.awake) {
-            wakeConnected(world, body);
         }
         float lengthUnits = b3GetLengthUnitsPerMeter();
         float volumeUnits = lengthUnits * lengthUnits * lengthUnits;
@@ -5692,7 +5554,6 @@ final class B3WorldPort {
             b3Vec3 relativeVelocity = b3MulSub(wind, drag, shapeVelocity);
             float[] speed = { 0 };
             b3Vec3 direction = b3GetLengthAndNormalize(speed, relativeVelocity);
-            speed[0] = b3MinFloat(speed[0], maxSpeed);
             float projectedArea = B3_PI * radius * radius;
             force = b3MulSV(0.5f * airDensity * projectedArea * speed[0] * speed[0], direction);
             torque = b3Cross(lever, force);
@@ -5702,7 +5563,6 @@ final class B3WorldPort {
             b3Vec3 relativeVelocity = b3MulSub(wind, drag, shapeVelocity);
             float[] speed = { 0 };
             b3Vec3 direction = b3GetLengthAndNormalize(speed, relativeVelocity);
-            speed[0] = b3MinFloat(speed[0], maxSpeed);
             b3Vec3 d = b3RotateVector(body.rotation, b3Sub(shape.capsule.center2, shape.capsule.center1));
             float radius = shape.capsule.radius;
             float projectedArea = B3_PI * radius * radius + 2.0f * radius * b3Length(b3Cross(d, direction));
@@ -5738,7 +5598,6 @@ final class B3WorldPort {
                     if (b3Dot(normal, direction) < -Math.ulp(1.0f)) {
                         float projectedArea = -0.5f * b3Dot(b3Cross(b3Sub(v2, v1), b3Sub(v3, v1)), direction);
                         b3Vec3 liftDirection = b3Cross(b3Cross(normal, direction), direction);
-                        speed[0] = b3MinFloat(speed[0], maxSpeed);
                         float forceMagnitude = 0.5f * airDensity * projectedArea * speed[0] * speed[0];
                         b3Vec3 deltaForce = b3MulSV(forceMagnitude, b3MulAdd(direction, lift, liftDirection));
                         force = b3Add(force, deltaForce);
@@ -5751,24 +5610,19 @@ final class B3WorldPort {
                 } while (edge1Index != edge3Index);
             }
         }
-        if (limitEnergy) {
-            if (drag > 0.0f) {
-                b3Vec3 relative = b3MulSub(wind, drag, body.linearVelocity);
-                float work = b3Dot(force, relative) - drag * b3Dot(torque, body.angularVelocity);
-                float rate = drag * (body.inverseMass * b3LengthSquared(force)
-                        + b3Dot(torque, b3MulMV(body.worldInverseInertia, torque)));
-                float limit = work * world.lastInvDt;
-                if (work > 0.0f && rate > limit) {
-                    float scale = limit / rate;
-                    force = b3MulSV(scale, force);
-                    torque = b3MulSV(scale, torque);
-                }
+        if (drag > 0.0f) {
+            b3Vec3 relative = b3MulSub(wind, drag, body.linearVelocity);
+            float work = b3Dot(force, relative) - drag * b3Dot(torque, body.angularVelocity);
+            float rate = drag * (body.inverseMass * b3LengthSquared(force)
+                    + b3Dot(torque, b3MulMV(body.worldInverseInertia, torque)));
+            float limit = work * world.lastInvDt;
+            if (work > 0.0f && rate > limit) {
+                float scale = limit / rate;
+                force = b3MulSV(scale, force);
+                torque = b3MulSV(scale, torque);
             }
-            applyFluidForces(body, force, torque, wake);
-            return;
         }
-        body.force = b3Add(body.force, force);
-        body.torque = b3Add(body.torque, torque);
+        applyFluidForces(body, force, torque, wake);
     }
 
     static synchronized b3CompoundData getShapeCompound(b3ShapeId id) {
@@ -6140,47 +5994,18 @@ final class B3WorldPort {
         w.maxCapacity.contactCount = contacts;
     }
 
-    static synchronized void restoreBroadPhaseSnapshotForReplay(b3WorldId id, b3DynamicTree[] snapshotTrees,
-            int[] moveArray) {
+    static synchronized void restoreBroadPhaseSnapshotForReplay(b3WorldId id, b3DynamicTree[] snapshotTrees) {
         WorldSlot w = requireWorld(id);
         if (snapshotTrees == null || snapshotTrees.length != b3_bodyTypeCount) {
             throw new IllegalArgumentException("invalid broad-phase trees");
         }
         for (int treeIndex = 0; treeIndex < b3_bodyTypeCount; ++treeIndex) {
             b3DynamicTree source = snapshotTrees[treeIndex];
-            b3DynamicTree target = w.broadPhase.trees[treeIndex];
             if (source == null || source.nodes == null || source.nodes.length != source.nodeCapacity) {
                 throw new IllegalArgumentException("invalid broad-phase tree");
             }
-            if (w.currentCrossSeeds != null) {
-                B3PairedTree.validate(source);
-                w.broadPhase.trees[treeIndex] = source;
-                continue;
-            }
-            target.version = source.version;
-            target.root = source.root;
-            target.nodeCount = source.nodeCount;
-            target.nodeCapacity = source.nodeCapacity;
-            target.freeList = source.freeList;
-            target.proxyCount = source.proxyCount;
-            target.nodes = new b3TreeNode[source.nodeCapacity];
-            for (int nodeIndex = 0; nodeIndex < source.nodeCapacity; ++nodeIndex) {
-                b3TreeNode sourceNode = source.nodes[nodeIndex];
-                b3TreeNode targetNode = new b3TreeNode();
-                targetNode.aabb = sourceNode.aabb.copy();
-                targetNode.categoryBits = sourceNode.categoryBits;
-                targetNode.setChildren(sourceNode.child1, sourceNode.child2);
-                targetNode.userData = sourceNode.userData;
-                targetNode.unionData = sourceNode.unionData;
-                targetNode.parent = sourceNode.parent;
-                targetNode.next = sourceNode.next;
-                targetNode.height = sourceNode.height;
-                targetNode.flags = sourceNode.flags;
-                target.nodes[nodeIndex] = targetNode;
-            }
-        }
-        if (w.currentCrossSeeds == null) {
-            restoreBroadPhaseMoveStateForReplay(id, moveArray);
+            B3PairedTree.validate(source);
+            w.broadPhase.trees[treeIndex] = source;
         }
     }
 
@@ -6455,23 +6280,6 @@ final class B3WorldPort {
         pool.nextIndex = nextIndex;
     }
 
-    static synchronized void restoreBroadPhaseMoveStateForReplay(b3WorldId id, int[] moveArray) {
-        WorldSlot w = requireWorld(id);
-        for (b3BitSet bits : w.broadPhase.movedProxies) {
-            java.util.Arrays.fill(bits.bits, 0, bits.blockCount, 0L);
-        }
-        w.broadPhase.moveArray.clear();
-        for (int key : moveArray) {
-            int type = B3_PROXY_TYPE(key);
-            int proxyId = B3_PROXY_ID(key);
-            if (type < 0 || type >= b3_bodyTypeCount || proxyId < 0) {
-                throw new IllegalArgumentException("invalid broad-phase move key");
-            }
-            w.broadPhase.moveArray.add(key);
-            b3SetBitGrow(w.broadPhase.movedProxies[type], proxyId);
-        }
-    }
-
     static synchronized void restoreShapeBoundsForReplay(b3ShapeId id, b3AABB aabb, b3AABB fatAabb) {
         ShapeSlot shape = requireShape(id);
         shape.aabb = aabb.copy();
@@ -6540,7 +6348,7 @@ final class B3WorldPort {
         body.localInverseInertia = localInverseInertia.copy();
         body.worldInverseInertia = worldInverseInertia.copy();
         body.gyroInertia = inertia.copy();
-        body.enableGyroscopicTorque = (flags & 0x10000) != 0;
+        body.enableGyroscopicTorque = (flags & 0x800) != 0;
         body.minExtent = minExtent;
         body.maxExtent = maxExtent.copy();
     }
@@ -6569,7 +6377,7 @@ final class B3WorldPort {
         body.bodyTransientFlags = bodyFlags & B3_BODY_TRANSIENT_FLAGS;
         body.simTransientFlags = simFlags & B3_BODY_TRANSIENT_FLAGS;
         body.stateTransientFlags = stateFlags & B3_BODY_TRANSIENT_FLAGS;
-        body.dirtyMass = (bodyFlags & 0x8000) != 0;
+        body.dirtyMass = (bodyFlags & 0x400) != 0;
     }
 
     static synchronized void restoreSnapshotShapeStorageForReplay(b3WorldId id, int index,
@@ -7106,7 +6914,6 @@ final class B3WorldPort {
         b3BodyTOIResult result = new b3BodyTOIResult();
         result.fraction = 1.0f;
         b3TOIInput input = new b3TOIInput();
-        input.useFullTOIRadius = world.useFullTOIRadius;
         input.proxyB = proxy;
         input.sweepA.c1 = b3TransformPoint(b3ToRelativeTransform(transform1, origin), body.localCenter);
         input.sweepA.c2 = b3TransformPoint(b3ToRelativeTransform(transform2, origin), body.localCenter);
@@ -7616,11 +7423,7 @@ final class B3WorldPort {
             System.arraycopy(source.indexB, 0, cache.indexB, 0, 4);
             b3LocalManifold manifold = new b3LocalManifold(32);
             manifold.triangleFlags = triangle.flags;
-            if (world.currentCrossSeeds != null) {
-                b3CollideTriangleAndCapsule(manifold, 32, vertices, shapeB.capsule, cache);
-            } else {
-                b3CollideCapsuleAndTriangle(manifold, 32, shapeB.capsule, vertices, cache);
-            }
+            b3CollideTriangleAndCapsule(manifold, 32, vertices, shapeB.capsule, cache);
             if (manifold.pointCount == 0) {
                 continue;
             }
@@ -7710,14 +7513,13 @@ final class B3WorldPort {
                 throw new IllegalStateException("registered snapshot geometry requires a recording registry");
             }
         }
-        // World flag 0x20 opts into extended Java contacts; zero preserves native snapshots.
         rebuildSolverSets(world);
         SnapshotGraph graph = buildSnapshotGraph(world);
         normalizeConstraintGraphOrder(world, graph);
-        B3SnapshotWriter w = new B3SnapshotWriter(world.revised);
+        B3SnapshotWriter w = new B3SnapshotWriter();
         w.u32(0x33534E42);
-        w.u32(world.revised ? 12 : 11);
-        w.u32(world.revised ? B3RecordingPort.SNAPSHOT_12_LAYOUT : 0x2b80ea51);
+        w.u32(12);
+        w.u32(B3RecordingPort.SNAPSHOT_12_LAYOUT);
         w.u32(0);
         w.vec3(world.gravity);
         w.f32(world.hitEventThreshold);
@@ -7738,9 +7540,8 @@ final class B3WorldPort {
         writeCapacity(w, world.maxCapacity);
         int flags = (world.enableSleep ? 1 : 0) | (world.enableWarmStarting ? 2 : 0)
                 | (world.enableContinuous ? 4 : 0) | (world.enableSpeculative ? 8 : 0)
-                | (world.enableRestitutionPropagation ? 16 : 0) | (world.enableDynamicMeshContacts ? 32 : 0)
-                | (world.useFullTOIRadius ? 64 : 0);
-        w.u8(world.revised ? flags & 31 : flags);
+                | (world.enableRestitutionPropagation ? 16 : 0);
+        w.u8(flags);
         writeIdPool(w, world.bodyIdPool);
         writeIdPool(w, world.shapeIdPool);
         writeIdPool(w, world.contactIdPool);
@@ -7935,7 +7736,7 @@ final class B3WorldPort {
         w.f32(body.mass);
         w.i32(body.bodyMoveIndex);
         w.i32(body.index);
-        w.u32(snapshotFlags(w, body, body.bodyTransientFlags));
+        w.u32(bodyFlags(body) | body.bodyTransientFlags);
         w.u32(body.nameId);
         w.i32(body.type);
         w.u16(body.generation);
@@ -7946,7 +7747,7 @@ final class B3WorldPort {
         w.vec3(body.position);
         w.quat(body.rotation);
         w.vec3(body.worldCenter);
-        w.u32(snapshotFlags(w, body, body.simTransientFlags));
+        w.u32(bodyFlags(body) | body.simTransientFlags);
         w.f32(body.minExtent);
         w.vec3(body.type == b3_staticBody ? SOLVER_ZERO : body.maxExtent);
         w.quat(body.rotation);
@@ -7970,7 +7771,7 @@ final class B3WorldPort {
         w.vec3(body.angularVelocity);
         w.f32(0);
         w.vec3(new b3Vec3());
-        w.u32(snapshotFlags(w, body, body.stateTransientFlags));
+        w.u32(bodyFlags(body) | body.stateTransientFlags);
         w.quat(b3Quat_identity);
     }
 
@@ -8091,8 +7892,8 @@ final class B3WorldPort {
             w.u32(point.featureId);
             w.i32(point.triangleIndex);
             w.u8(point.persisted ? 1 : 0);
-            w.u8(w.revised ? point.triangleFeature : 0);
-            w.u8(w.revised ? point.meshFlags : 0);
+            w.u8(point.triangleFeature);
+            w.u8(point.meshFlags);
             w.u8(0);
         }
         w.vec3(manifold.normal);
@@ -8133,15 +7934,15 @@ final class B3WorldPort {
         }
         if (shape.type == b3_meshShape) {
             return B3RecordingPort.internGeometry(recording, 1,
-                    B3MeshFormat.write(shape.mesh.data, false, recording.revised));
+                    B3MeshFormat.write(shape.mesh.data, false));
         }
         if (shape.type == b3_heightShape) {
             return B3RecordingPort.internGeometry(recording, 2,
-                    B3HeightFieldFormat.write(shape.heightField, false, recording.revised));
+                    B3HeightFieldFormat.write(shape.heightField, false));
         }
         if (shape.type == b3_compoundShape) {
             return B3RecordingPort.internGeometry(recording, 3,
-                    B3CompoundFormat.write(shape.compound, recording.revised));
+                    B3CompoundFormat.write(shape.compound));
         }
         return B3_NULL_INDEX;
     }
@@ -8251,15 +8052,13 @@ final class B3WorldPort {
             writePrismaticJointSim(w, joint);
         } else if (joint.type == b3_wheelJoint) {
             writeWheelJointSim(w, joint);
-        } else if (w.revised && joint.extension != null) {
+        } else if (joint.extension != null) {
             writeJointCommon(w, joint, true);
             joint.extension.writeSnapshot(w);
         } else {
             throw new IllegalStateException("unsupported snapshot joint type");
         }
-        if (w.revised) {
-            w.zeros(start + 460 - w.position());
-        }
+        w.zeros(start + 460 - w.position());
     }
 
     private static void writeDistanceJointSim(B3SnapshotWriter w, WorldSlot world, JointSlot joint) {
@@ -8327,9 +8126,7 @@ final class B3WorldPort {
         w.matrix3(new b3Matrix3());
         w.f32(joint.constraintHertz);
         w.f32(joint.constraintDampingRatio);
-        Softness soft = WORLDS.get(joint.worldIndex).currentCrossSeeds != null
-                ? joint.preparedConstraintSoftness
-                : new Softness(0, 1, 0);
+        Softness soft = joint.preparedConstraintSoftness;
         w.f32(soft.biasRate);
         w.f32(soft.massScale);
         w.f32(soft.impulseScale);
@@ -8587,9 +8384,7 @@ final class B3WorldPort {
         w.f32(joint.revoluteUpperImpulse);
         w.f32(joint.revoluteHertz);
         w.f32(joint.revoluteDamping);
-        if (w.revised) {
-            w.f32(joint.revoluteMaxSpringTorque);
-        }
+        w.f32(joint.revoluteMaxSpringTorque);
         w.f32(joint.revoluteMaxMotorTorque);
         w.f32(joint.revoluteMotorSpeed);
         w.f32(joint.revoluteTarget);
@@ -9162,39 +8957,28 @@ final class B3WorldPort {
         w.vec3(aabb.upperBound);
     }
 
-    private static int snapshotFlags(B3SnapshotWriter writer, BodySlot body, int transientFlags) {
-        int flags = bodyFlags(body) | transientFlags;
-        if (!writer.revised) {
-            return flags;
-        }
-        // Snapshot 12 collapses the low six motion locks into a single rotation bit.
-        return (flags >>> 5 & ~1) | ((flags & 56) == 56 ? 1 : 0);
-    }
-
     private static int bodyFlags(BodySlot body) {
-        int flags = (body.motionLocks.linearX ? 1 : 0) | (body.motionLocks.linearY ? 2 : 0)
-                | (body.motionLocks.linearZ ? 4 : 0) | (body.motionLocks.angularX ? 8 : 0)
-                | (body.motionLocks.angularY ? 16 : 0) | (body.motionLocks.angularZ ? 32 : 0);
+        int flags = body.fixedRotation ? 1 : 0;
         if (body.bullet) {
-            flags |= 0x80;
+            flags |= 0x4;
         }
         if (body.allowFastRotation) {
-            flags |= 0x400;
+            flags |= 0x20;
         }
         if (body.type == b3_dynamicBody) {
-            flags |= 0x1000;
+            flags |= 0x80;
         }
         if (body.enableSleep) {
-            flags |= 0x2000;
+            flags |= 0x100;
         }
         if (body.contactRecycling) {
-            flags |= 0x4000;
+            flags |= 0x200;
         }
         if (body.dirtyMass) {
-            flags |= 0x8000;
+            flags |= 0x400;
         }
-        if (WORLDS.get(body.worldIndex).currentCrossSeeds != null && body.enableGyroscopicTorque) {
-            flags |= 0x10000;
+        if (body.enableGyroscopicTorque) {
+            flags |= 0x800;
         }
         return flags;
     }
@@ -9247,13 +9031,6 @@ final class B3WorldPort {
         w.i32(pool.freeCount);
         for (int i = 0; i < pool.freeCount; ++i) {
             w.i32(pool.freeArray[i]);
-        }
-    }
-
-    private static void writeSnapshotBitSet(B3SnapshotWriter w, b3BitSet bits) {
-        w.u32(bits.blockCount);
-        for (int i = 0; i < bits.blockCount; ++i) {
-            w.u64(bits.bits[i]);
         }
     }
 
@@ -9349,11 +9126,9 @@ final class B3WorldPort {
         c.taskCount = w.taskCount;
         c.enqueueCount = w.enqueueCount;
         c.recycledContactCount = w.recycledContactCount;
-        if (w.revised) {
-            c.manifoldCounts = w.manifoldCounts.clone();
-            c.satCallCount = w.satCalls;
-            c.satCacheHitCount = w.satHits;
-        }
+        c.manifoldCounts = w.manifoldCounts.clone();
+        c.satCallCount = w.satCalls;
+        c.satCacheHitCount = w.satHits;
         c.distanceIterations = w.distanceIterations;
         c.pushBackIterations = w.pushBackIterations;
         c.rootIterations = w.rootIterations;
@@ -9371,7 +9146,7 @@ final class B3WorldPort {
             if (contact == null || !contact.alive) {
                 continue;
             }
-            if (w.revised && contact.setIndex != B3_AWAKE_SET) {
+            if (contact.setIndex != B3_AWAKE_SET) {
                 continue;
             }
             if (contact.touching) {
@@ -9399,39 +9174,7 @@ final class B3WorldPort {
     static synchronized void stepWorld(b3WorldId id, float timeStep, int subStepCount) {
         WorldSlot w = requireWorld(id);
         checkStepIdle(w);
-        if (w.enableStagedStep) {
-            runStagedStep(w, id, timeStep, subStepCount);
-            return;
-        }
-        long stepTicks = b3GetTicks();
-        b3Profile profile = new b3Profile();
-        startStep(w, id, timeStep, subStepCount);
-        try {
-            long ticks = b3GetTicks();
-            updateBroadPhasePairs(w);
-            profile.pairs = b3GetMilliseconds(ticks);
-            ticks = b3GetTicks();
-            updateContacts(w);
-            profile.collide = b3GetMilliseconds(ticks);
-            rebuildSolverSets(w);
-            w.splitIslandMilliseconds = 0.0f;
-            ticks = b3GetTicks();
-            if (timeStep > 0) {
-                solveWorld(w, timeStep, b3MaxInt(1, subStepCount));
-            } else {
-                w.lastInvDt = 0.0f;
-            }
-            profile.solve = b3GetMilliseconds(ticks);
-            collectSolverTimes(w, profile);
-            finishCurrentTreeTask(w);
-            ticks = b3GetTicks();
-            updateSensors(w);
-            profile.sensors = b3GetMilliseconds(ticks);
-            w.enqueueCount = w.taskCount;
-            endStep(w, id, profile, stepTicks);
-        } finally {
-            finishCurrentTreeTask(w);
-        }
+        runStagedStep(w, id, timeStep, subStepCount);
     }
 
     private static void checkStepIdle(WorldSlot world) {
@@ -9531,15 +9274,18 @@ final class B3WorldPort {
                     }
                 }
                 b3Task local = batch.tasks[last];
-                local.fcn.invoke(local.context);
-                for (int i = 0; i < last; ++i) {
-                    if (!batch.tasks[i].deferred) {
-                        joinTask(world, batch.tasks[i], handles[i]);
+                try {
+                    local.fcn.invoke(local.context);
+                } finally {
+                    for (int i = 0; i < last; ++i) {
+                        if (!batch.tasks[i].deferred) {
+                            joinTask(world, batch.tasks[i], handles[i]);
+                        }
                     }
-                }
-                if (batch.joinCount > 0) {
-                    joinTask(world, batch.joinTasks[0], treeHandle);
-                    treeHandle = null;
+                    if (batch.joinCount > 0) {
+                        joinTask(world, batch.joinTasks[0], treeHandle);
+                        treeHandle = null;
+                    }
                 }
                 batch = continueStep(id);
             }
@@ -9677,7 +9423,7 @@ final class B3WorldPort {
                         ticks = b3GetTicks();
                         type = B3.b3_taskCollide;
                         boolean skip = dt == 0 || getAwakeBodyCount(id) == 0;
-                        beginContacts(world, world.revised && !skip);
+                        beginContacts(world, !skip);
                         if (moved >= 0 && (!tasks.isEmpty() || skip)) {
                             launchTree(!skip);
                         }
@@ -10252,12 +9998,11 @@ final class B3WorldPort {
             b3Vec3 force = getJointConstraintForce(id);
             b3Vec3 torque = getJointConstraintTorque(id);
             b3Pos p = b3LerpPosition(pA, pB, .5f);
-            float scaleForce = world.revised ? draw.forceScale : .001f;
+            float scaleForce = draw.forceScale;
             draw.DrawSegmentFcn.invoke(p, b3OffsetPos(p, b3MulSV(scaleForce, force)),
                     b3_colorAzure, draw.context);
-            String text = world.revised
-                    ? "f = " + B3JointDraw.magnitude(force) + ", t = " + B3JointDraw.magnitude(torque)
-                    : String.format(java.util.Locale.ROOT, "f = %g, t = %g", b3Length(force), b3Length(torque));
+            String text = "f = " + B3JointDraw.magnitude(force)
+                    + ", t = " + B3JointDraw.magnitude(torque);
             draw.DrawStringFcn.invoke(p, text, b3_colorAzure, draw.context);
         }
     }
@@ -11283,13 +11028,11 @@ final class B3WorldPort {
         body.localInverseInertia = new b3Matrix3();
         body.worldInverseInertia = new b3Matrix3();
         body.gyroInertia = new b3Matrix3();
-        if (world.currentCrossSeeds != null) {
-            body.enableGyroscopicTorque = false;
-        }
+        body.enableGyroscopicTorque = false;
         body.localCenter = new b3Vec3();
         body.worldCenter = body.position.copy();
         if (body.type != b3_dynamicBody || body.shapeIndices.isEmpty()) {
-            if (world.currentCrossSeeds != null && body.type == b3_staticBody) {
+            if (body.type == b3_staticBody) {
                 body.minExtent = B3_HUGE();
                 body.maxExtent = new b3Vec3();
             } else {
@@ -11316,15 +11059,7 @@ final class B3WorldPort {
             b3Vec3 offset = b3Sub(body.localCenter, m.center);
             body.inertia = b3AddMM(body.inertia, b3AddMM(m.inertia, b3Steiner(m.mass, offset)));
         }
-        if (body.motionLocks.angularX && body.motionLocks.angularY && body.motionLocks.angularZ) {
-            if (!world.revised) {
-                body.inertia = new b3Matrix3();
-            }
-        } else if (b3Det(body.inertia) > 0) {
-            body.localInverseInertia = b3InvertT(body.inertia);
-            body.worldInverseInertia = rotateBodyInverseInertia(body.rotation, body.localInverseInertia);
-        }
-        updateGyroInertia(body);
+        updateInverseInertia(body);
         body.worldCenter = b3TransformWorldPoint(new b3WorldTransform(body.position, body.rotation),
                 body.localCenter);
         updateBodyExtents(world, body);
@@ -11336,32 +11071,22 @@ final class B3WorldPort {
 
     private static void updateGyroInertia(BodySlot body) {
         WorldSlot world = WORLDS.get(body.worldIndex);
-        if (world.currentCrossSeeds != null) {
-            body.enableGyroscopicTorque = !(body.motionLocks.angularX && body.motionLocks.angularY
-                    && body.motionLocks.angularZ) && B3BodyInertia.requiresGyroscopicTorque(body.inertia,
-                            world.isotropicInertiaTolerance);
-            body.gyroInertia.cx.set(body.inertia.cx);
-            body.gyroInertia.cy.set(body.inertia.cy);
-            body.gyroInertia.cz.set(body.inertia.cz);
-        } else {
-            invertMatrixInto(body.gyroInertia, body.localInverseInertia, SOLVER_SCRATCH.get());
-        }
+        body.enableGyroscopicTorque = !body.fixedRotation
+                && B3BodyInertia.requiresGyroscopicTorque(body.inertia,
+                        world.isotropicInertiaTolerance);
+        body.gyroInertia.cx.set(body.inertia.cx);
+        body.gyroInertia.cy.set(body.inertia.cy);
+        body.gyroInertia.cz.set(body.inertia.cz);
     }
 
     private static void updateBodyExtents(WorldSlot world, BodySlot body) {
-        if (world.currentCrossSeeds != null) {
-            body.minExtent = B3_HUGE();
-            body.maxExtent = new b3Vec3();
-            for (int shapeIndex : body.shapeIndices) {
-                b3ShapeExtent extent = computeCurrentShapeExtent(world.shapes.get(shapeIndex),
-                        body.localCenter);
-                body.minExtent = b3MinFloat(body.minExtent, extent.minExtent);
-                body.maxExtent = b3Max(body.maxExtent, extent.maxExtent);
-            }
-        } else {
-            body.minExtent = body.shapeIndices.isEmpty() ? Float.MAX_VALUE
-                    : computeBodyMinExtent(world, body);
-            body.maxExtent = computeBodyMaxExtent(world, body);
+        body.minExtent = B3_HUGE();
+        body.maxExtent = new b3Vec3();
+        for (int shapeIndex : body.shapeIndices) {
+            b3ShapeExtent extent = computeCurrentShapeExtent(world.shapes.get(shapeIndex),
+                    body.localCenter);
+            body.minExtent = b3MinFloat(body.minExtent, extent.minExtent);
+            body.maxExtent = b3Max(body.maxExtent, extent.maxExtent);
         }
     }
 
@@ -11534,7 +11259,7 @@ final class B3WorldPort {
         }
         broadPhase.movedSiblings = world.currentMovedSiblings;
         int movedCount = B3PairTraversal.gatherMovedSiblings(dynamic, broadPhase.movedSiblings);
-        B3PairTraversal.Seeds seeds = world.currentCrossSeeds;
+        B3PairTraversal.Seeds seeds = world.crossSeeds;
         int staticCount = B3PairTraversal.gatherCrossSeeds(dynamic, statics, seeds, 0);
         int kinematicCount = B3PairTraversal.gatherCrossSeeds(dynamic, kinematic, seeds, staticCount);
         parallelFor(world, staticCount + kinematicCount, 1,
@@ -12027,7 +11752,7 @@ final class B3WorldPort {
                 contact.deferredSeparation = false;
                 if (tryRecycleContact(world, contact, shapeA, shapeB, bodyA, transformA, bodyB, transformB,
                         result.wasTouching, scratch)) {
-                    contact.recycleHint = world.revised;
+                    contact.recycleHint = true;
                     if (contact.manifolds != null && contact.manifolds.length > 0) {
                         if (deferRecycledUpdate && contact.touching) {
                             contact.deferredSeparation = true;
@@ -12069,7 +11794,7 @@ final class B3WorldPort {
 
     private static void endContacts(WorldSlot world) {
         java.util.ArrayList<ContactUpdateResult> results = world.contactUpdateResults;
-        if (world.revised && !results.isEmpty()) {
+        if (!results.isEmpty()) {
             java.util.Arrays.fill(world.manifoldCounts, 0);
             world.satCalls = 0;
             world.satHits = 0;
@@ -12082,15 +11807,13 @@ final class B3WorldPort {
                 destroyContact(world, contact.index);
                 continue;
             }
-            if (world.revised) {
-                int count = contact.manifolds == null ? 0 : contact.manifolds.length;
-                if (count > 0) {
-                    ++world.manifoldCounts[Math.min(count, B3.B3_MAX_MANIFOLDS) - 1];
-                }
-                if (world.stagedStep != null && world.stagedStep.dt > 0) {
-                    world.satCalls += result.satCalls;
-                    world.satHits += result.satHits;
-                }
+            int count = contact.manifolds == null ? 0 : contact.manifolds.length;
+            if (count > 0) {
+                ++world.manifoldCounts[Math.min(count, B3.B3_MAX_MANIFOLDS) - 1];
+            }
+            if (world.stagedStep != null && world.stagedStep.dt > 0) {
+                world.satCalls += result.satCalls;
+                world.satHits += result.satHits;
             }
             if (result.recycled) {
                 world.recycledContactCount++;
@@ -12131,14 +11854,9 @@ final class B3WorldPort {
                 !shapeA.enableSpeculativeContact || !shapeB.enableSpeculativeContact) {
             return false;
         }
-        boolean meshContact = shapeA.type == b3_meshShape || shapeA.type == b3_heightShape;
-        if (shapeA.type == b3_compoundShape) {
-            b3ChildShape child = b3GetCompoundChild(shapeA.compound, contact.childIndex);
-            meshContact = child.type == b3_meshShape;
-        }
         boolean fast = (bodyA.simTransientFlags & B3_IS_FAST) != 0
                 || (bodyB.simTransientFlags & B3_IS_FAST) != 0;
-        if (fast && (world.currentCrossSeeds != null || meshContact)) {
+        if (fast) {
             return false;
         }
 
@@ -12212,9 +11930,7 @@ final class B3WorldPort {
                 float dpZ = deltaCenter.z + (rB.z - rA.z);
                 point.separation = point.baseSeparation +
                         (dpX * manifold.normal.x + dpY * manifold.normal.y + dpZ * manifold.normal.z);
-                if (world.currentCrossSeeds != null) {
-                    point.normalVelocity = 0;
-                }
+                point.normalVelocity = 0;
                 point.persisted = true;
             }
         }
@@ -12246,19 +11962,12 @@ final class B3WorldPort {
         } else if (shapeB.type == b3_sphereShape) {
             b3CollideHullAndSphere(local, 32, shapeA.hull, shapeB.sphere, relative, contact.simplexCache);
         } else if (shapeB.type == b3_capsuleShape) {
-            if (world.currentCrossSeeds != null) {
-                B3ConvexManifold.collideCurrentHullAndCapsule(local, 32, shapeA.hull, shapeB.capsule,
-                        relative, contact.simplexCache);
-            } else {
-                b3CollideHullAndCapsule(local, 32, shapeA.hull, shapeB.capsule, relative,
-                        contact.simplexCache);
-            }
-        } else if (world.currentCrossSeeds != null) {
+            B3ConvexManifold.collideCurrentHullAndCapsule(local, 32, shapeA.hull, shapeB.capsule,
+                    relative, contact.simplexCache);
+        } else {
             B3ConvexManifold.collideCurrentHulls(local, 32, shapeA.hull, shapeB.hull, relative,
                     contact.satCache);
             contact.updateResult.countAxisTest(contact.satCache);
-        } else {
-            b3CollideHulls(local, 32, shapeA.hull, shapeB.hull, relative, contact.satCache);
         }
         if (local.pointCount == 0) {
             contact.manifolds = null;
@@ -12357,9 +12066,7 @@ final class B3WorldPort {
             ShapeSlot meshChild = new ShapeSlot(compoundShape.index, compoundShape.generation,
                     compoundShape.worldIndex, compoundShape.bodyIndex, b3_meshShape, child.mesh, def);
             meshChild.enableHitEvents = compoundShape.enableHitEvents;
-            if (world.currentCrossSeeds != null) {
-                meshChild.enableSpeculativeContact = compoundShape.enableSpeculativeContact;
-            }
+            meshChild.enableSpeculativeContact = compoundShape.enableSpeculativeContact;
             computeMeshContactManifolds(world, contact, meshChild, shapeB,
                     new b3Transform(childWorld.p, childWorld.q), child.materialIndices);
             if (contact.touching) {
@@ -12405,20 +12112,12 @@ final class B3WorldPort {
                 b3CollideHullAndSphere(local, 32, hull, childPrimary ? shapeB.sphere : child.sphere, relative,
                         contact.simplexCache);
             } else if (typeB == b3_capsuleShape) {
-                if (world.currentCrossSeeds != null) {
-                    B3ConvexManifold.collideCurrentHullAndCapsule(local, 32, hull,
-                            childPrimary ? shapeB.capsule : child.capsule, relative, contact.simplexCache);
-                } else {
-                    b3CollideHullAndCapsule(local, 32, hull, childPrimary ? shapeB.capsule : child.capsule,
-                            relative, contact.simplexCache);
-                }
-            } else if (world.currentCrossSeeds != null) {
+                B3ConvexManifold.collideCurrentHullAndCapsule(local, 32, hull,
+                        childPrimary ? shapeB.capsule : child.capsule, relative, contact.simplexCache);
+            } else {
                 B3ConvexManifold.collideCurrentHulls(local, 32, hull, childPrimary ? shapeB.hull : child.hull,
                         relative, contact.satCache);
                 contact.updateResult.countAxisTest(contact.satCache);
-            } else {
-                b3CollideHulls(local, 32, hull, childPrimary ? shapeB.hull : child.hull, relative,
-                        contact.satCache);
             }
         }
         if (local.pointCount == 0) {
@@ -12427,24 +12126,12 @@ final class B3WorldPort {
             contact.enableHitEvents = false;
             return;
         }
-        if (world.currentCrossSeeds == null) {
-            if (local.normal.x == 0) {
-                local.normal.x = 0;
-            }
-            if (local.normal.y == 0) {
-                local.normal.y = 0;
-            }
-            if (local.normal.z == 0) {
-                local.normal.z = 0;
-            }
-        }
-        b3Matrix3 currentMatrix = world.currentCrossSeeds != null ? b3MakeMatrixFromQuat(xfA.q) : null;
+        b3Matrix3 rotation = b3MakeMatrixFromQuat(xfA.q);
         b3Manifold old = contact.manifolds != null && contact.manifolds.length > 0 ? contact.manifolds[0]
                 : null;
         b3Manifold manifold = new b3Manifold();
         manifold.pointCount = local.pointCount;
-        manifold.normal = currentMatrix == null ? b3RotateVector(xfA.q, local.normal)
-                : b3MulMV(currentMatrix, local.normal);
+        manifold.normal = b3MulMV(rotation, local.normal);
         if (old != null) {
             manifold.frictionImpulse = old.frictionImpulse.copy();
             manifold.rollingImpulse = old.rollingImpulse.copy();
@@ -12453,8 +12140,7 @@ final class B3WorldPort {
         for (int i = 0; i < local.pointCount; ++i) {
             b3LocalManifoldPoint source = local.points[i];
             b3ManifoldPoint target = manifold.points[i];
-            target.anchorA = currentMatrix == null ? b3RotateVector(xfA.q, source.point)
-                    : b3MulMV(currentMatrix, source.point);
+            target.anchorA = b3MulMV(rotation, source.point);
             target.anchorB = b3Add(target.anchorA,
                     new b3Vec3(xfA.p.x - xfB.p.x, xfA.p.y - xfB.p.y, xfA.p.z - xfB.p.z));
             target.separation = source.separation;
@@ -12479,9 +12165,7 @@ final class B3WorldPort {
                 manifold.points[i].anchorB = swap;
             }
         }
-        b3Pos currentPreSolvePoint = world.currentCrossSeeds != null
-                ? b3OffsetPos(xfA.p, manifold.points[0].anchorA)
-                : null;
+        b3Pos point = b3OffsetPos(xfA.p, manifold.points[0].anchorA);
         b3Vec3 offset = b3RotateVector(worldA.q, child.transform.p);
         for (int i = 0; i < manifold.pointCount; ++i) {
             manifold.points[i].anchorA = b3Add(manifold.points[i].anchorA, offset);
@@ -12507,16 +12191,12 @@ final class B3WorldPort {
                 : b3Sub(otherTangent, childTangent);
         if (world.preSolveCallback != null
                 && (compoundShape.enablePreSolveEvents || shapeB.enablePreSolveEvents)) {
-            b3Pos point = b3OffsetPos(worldA.p, manifold.points[0].anchorA);
             b3ShapeId idA = new b3ShapeId(compoundShape.index + 1, world.index, compoundShape.generation);
             b3ShapeId idB = new b3ShapeId(shapeB.index + 1, world.index, shapeB.generation);
-            if (world.currentCrossSeeds != null) {
-                point = currentPreSolvePoint;
-                if (!childPrimary) {
-                    b3ShapeId swap = idA;
-                    idA = idB;
-                    idB = swap;
-                }
+            if (!childPrimary) {
+                b3ShapeId swap = idA;
+                idA = idB;
+                idB = swap;
             }
             if (!world.preSolveCallback.invoke(idA, idB, point, manifold.normal.copy(),
                     world.preSolveContext)) {
@@ -12551,7 +12231,6 @@ final class B3WorldPort {
             }
             MeshTriangleCollector triangles = contact.meshTriangles;
             triangles.count = 0;
-            triangles.dynamic = world.enableDynamicMeshContacts;
             if (shapeA.type == b3_meshShape) {
                 b3QueryMesh(shapeA.mesh, localBounds, triangles, null);
             } else {
@@ -12571,16 +12250,10 @@ final class B3WorldPort {
         }
 
         b3Transform aToB = b3InvMulTransforms(xfB, xfA);
-        java.util.ArrayList<MeshCluster> clusters;
-        if (world.enableMeshGhostFiltering) {
-            clusters = B3MeshContacts.collect(shapeA.mesh, shapeA.heightField, shapeB.hull, shapeB.sphere,
-                    shapeB.capsule, aToB, contact.meshCaches,
-                    shapeA.enableSpeculativeContact && shapeB.enableSpeculativeContact,
-                    true, (bodyB.simTransientFlags & B3_IS_FAST) != 0, B3.B3_MAX_MANIFOLDS,
-                    contact.updateResult);
-        } else {
-            clusters = legacyMeshClusters(world, contact, shapeA, shapeB, bodyB, aToB);
-        }
+        java.util.ArrayList<MeshCluster> clusters = B3MeshContacts.collect(shapeA.mesh,
+                shapeA.heightField, shapeB.hull, shapeB.sphere, shapeB.capsule, aToB, contact.meshCaches,
+                shapeA.enableSpeculativeContact && shapeB.enableSpeculativeContact, true,
+                (bodyB.simTransientFlags & B3_IS_FAST) != 0, B3.B3_MAX_MANIFOLDS, contact.updateResult);
         if (clusters.isEmpty()) {
             contact.manifolds = null;
             contact.touching = false;
@@ -12687,153 +12360,6 @@ final class B3WorldPort {
                 b3RotateVector(xfB.q, materialB.tangentVelocity));
     }
 
-    private static java.util.ArrayList<MeshCluster> legacyMeshClusters(WorldSlot world, ContactSlot contact,
-            ShapeSlot shapeA, ShapeSlot shapeB, BodySlot bodyB, b3Transform aToB) {
-        b3Matrix3 relative = b3MakeMatrixFromQuat(aToB.q);
-        if (contact.meshTriangles == null) {
-            contact.meshTriangles = new MeshTriangleCollector();
-        }
-        java.util.ArrayList<b3LocalManifold> accepted = new java.util.ArrayList<>();
-        java.util.ArrayList<b3LocalManifold> tentative = new java.util.ArrayList<>();
-        FoundFeatures found = new FoundFeatures();
-        int manifoldSlot = 0;
-        for (java.util.Map.Entry<Integer, TriangleContactCache> entry : contact.meshCaches.entrySet()) {
-            int triangleIndex = entry.getKey();
-            b3Triangle triangle = shapeA.type == b3_meshShape ? b3GetMeshTriangle(shapeA.mesh, triangleIndex)
-                    : b3GetHeightFieldTriangle(shapeA.heightField, triangleIndex);
-            b3Vec3[] v = b3Vec3.array(3);
-            for (int i = 0; i < 3; ++i) {
-                v[i] = b3Add(b3MulMV(relative, triangle.vertices[i]), aToB.p);
-            }
-            if (world.currentCrossSeeds != null && shapeB.type == b3_hullShape) {
-                float margin = shapeA.enableSpeculativeContact && shapeB.enableSpeculativeContact
-                        ? 4.0f * B3_LINEAR_SLOP()
-                        : 0.0f;
-                if (!triangleBoundsOverlap(v, shapeB.hull.aabb, margin)) {
-                    entry.getValue().sat.clear();
-                    continue;
-                }
-            }
-            b3LocalManifold manifold = contact.meshTriangles.manifold(manifoldSlot++);
-            manifold.triangleFlags = triangle.flags;
-            TriangleContactCache cache = entry.getValue();
-            if (world.currentCrossSeeds != null) {
-                if (shapeB.type == b3_capsuleShape) {
-                    b3CollideTriangleAndCapsule(manifold, 32, v, shapeB.capsule, cache.simplex);
-                } else if (shapeB.type == b3_hullShape) {
-                    // A fast hull can rotate through a cached edge axis between steps.
-                    if ((bodyB.simTransientFlags & B3_IS_FAST) != 0 && cache.sat.type == b3_edgePairAxis) {
-                        cache.sat.clear();
-                    }
-                    b3CollideTriangleAndHull(manifold, 32, v[0], v[1], v[2], triangle.flags, shapeB.hull,
-                            cache.sat, shapeA.enableSpeculativeContact && shapeB.enableSpeculativeContact);
-                } else {
-                    b3CollideTriangleAndSphere(manifold, 32, v, shapeB.sphere);
-                }
-            } else if (shapeB.type == b3_capsuleShape) {
-                b3CollideCapsuleAndTriangle(manifold, 32, shapeB.capsule, v, cache.simplex);
-            } else if (shapeB.type == b3_hullShape) {
-                b3CollideHullAndTriangle(manifold, 32, shapeB.hull, v[0], v[1], v[2], triangle.flags,
-                        cache.sat, shapeA.enableSpeculativeContact && shapeB.enableSpeculativeContact);
-            } else {
-                b3CollideSphereAndTriangle(manifold, 32, shapeB.sphere, v);
-            }
-            if (manifold.pointCount == 0) {
-                continue;
-            }
-            manifold.triangleIndex = triangleIndex;
-            manifold.triangleNormal = b3Normalize(b3Cross(b3Sub(v[1], v[0]), b3Sub(v[2], v[0])));
-            manifold.i1 = triangle.i1;
-            manifold.i2 = triangle.i2;
-            manifold.i3 = triangle.i3;
-            if (manifold.feature == b3_featureTriangleFace) {
-                found.addTriangle(manifold);
-                accepted.add(manifold);
-            } else if (manifold.feature == b3_featureHullFace) {
-                float cosine = b3Dot(manifold.triangleNormal, manifold.normal);
-                float separation = manifold.points[0].separation;
-                for (int i = 1; i < manifold.pointCount; ++i) {
-                    separation = b3MinFloat(separation, manifold.points[i].separation);
-                }
-                if (cosine > 0.5f || separation < -2.0f * B3_LINEAR_SLOP()) {
-                    found.addTriangle(manifold);
-                    accepted.add(manifold);
-                } else {
-                    tentative.add(manifold);
-                }
-            } else {
-                tentative.add(manifold);
-            }
-        }
-        if (shapeB.type == b3_sphereShape) {
-            if (world.currentCrossSeeds != null) {
-                sortTentativeTriangles(tentative, 0, tentative.size() - 1);
-            } else {
-                tentative.sort((b3LocalManifold a, b3LocalManifold b) -> Float.compare(a.squaredDistance,
-                        b.squaredDistance));
-            }
-            for (b3LocalManifold manifold : tentative) {
-                boolean e1 = found.addEdge(manifold.i1, manifold.i2);
-                boolean e2 = found.addEdge(manifold.i2, manifold.i3);
-                boolean e3 = found.addEdge(manifold.i3, manifold.i1);
-                boolean v1 = found.addVertex(manifold.i1);
-                boolean v2 = found.addVertex(manifold.i2);
-                boolean v3 = found.addVertex(manifold.i3);
-                boolean include = manifold.feature == b3_featureEdge1 ? e1
-                        : manifold.feature == b3_featureEdge2 ? e2
-                                : manifold.feature == b3_featureEdge3 ? e3
-                                        : manifold.feature == b3_featureVertex1 ? v1
-                                                : manifold.feature == b3_featureVertex2 ? v2
-                                                        : manifold.feature == b3_featureVertex3 && v3;
-                if (include) {
-                    accepted.add(manifold);
-                }
-            }
-        } else {
-            for (b3LocalManifold manifold : tentative) {
-                int flags = manifold.triangleFlags;
-                if ((flags & b3_allFlatEdges) == b3_allFlatEdges) {
-                    continue;
-                }
-                if ((flags & b3_flatEdge1) == b3_flatEdge1 && found.hasEdge(manifold.i1, manifold.i2)) {
-                    continue;
-                }
-                if ((flags & b3_flatEdge2) == b3_flatEdge2 && found.hasEdge(manifold.i2, manifold.i3)) {
-                    continue;
-                }
-                if ((flags & b3_flatEdge3) == b3_flatEdge3 && found.hasEdge(manifold.i3, manifold.i1)) {
-                    continue;
-                }
-                accepted.add(manifold);
-            }
-        }
-        java.util.ArrayList<MeshCluster> clusters = new java.util.ArrayList<>();
-        for (b3LocalManifold manifold : accepted) {
-            MeshCluster cluster = null;
-            for (MeshCluster candidate : clusters) {
-                if (b3Dot(candidate.manifoldNormal, manifold.normal) > 0.996f
-                        && b3Dot(candidate.triangleNormal, manifold.triangleNormal) > 0.996f) {
-                    cluster = candidate;
-                    break;
-                }
-            }
-            if (cluster == null) {
-                cluster = new MeshCluster(manifold.normal, manifold.triangleNormal);
-                clusters.add(cluster);
-            }
-            for (int i = 0; i < manifold.pointCount; ++i) {
-                b3LocalManifoldPoint point = new b3LocalManifoldPoint(manifold.points[i]);
-                point.triangleIndex = manifold.triangleIndex;
-                cluster.points.add(point);
-            }
-        }
-        for (MeshCluster cluster : clusters) {
-            cluster.points = reduceMeshPoints(cluster.points, cluster.triangleNormal, false);
-        }
-
-        return clusters;
-    }
-
     static boolean triangleBoundsOverlap(b3Vec3[] vertices, b3AABB bounds, float margin) {
         b3Vec3 a = vertices[0];
         b3Vec3 b = vertices[1];
@@ -12846,68 +12372,8 @@ final class B3WorldPort {
                 || b3MinFloat(a.z, b3MinFloat(b.z, c.z)) - margin > bounds.upperBound.z);
     }
 
-    // Preserve upstream's ordering of equal-distance triangles before ghost reduction.
-    // Adapted from Alexey Tourbin's qsort.h; see META-INF/LICENSE-qsort.txt.
-    private static void sortTentativeTriangles(java.util.ArrayList<b3LocalManifold> triangles, int left,
-            int right) {
-        while (right - left + 1 >= 16) {
-            int middle = left + ((right - left) >> 1);
-            int second = left + 1;
-            if (triangles.get(middle).squaredDistance < triangles.get(second).squaredDistance) {
-                if (triangles.get(right).squaredDistance < triangles.get(middle).squaredDistance) {
-                    java.util.Collections.swap(triangles, second, right);
-                } else {
-                    java.util.Collections.swap(triangles, second, middle);
-                    if (triangles.get(right).squaredDistance < triangles.get(middle).squaredDistance) {
-                        java.util.Collections.swap(triangles, middle, right);
-                    }
-                }
-            } else if (triangles.get(right).squaredDistance < triangles.get(middle).squaredDistance) {
-                java.util.Collections.swap(triangles, middle, right);
-                if (triangles.get(middle).squaredDistance < triangles.get(second).squaredDistance) {
-                    java.util.Collections.swap(triangles, second, middle);
-                }
-            }
-            java.util.Collections.swap(triangles, left, middle);
-            int i = left + 1;
-            int j = right;
-            while (true) {
-                do {
-                    ++i;
-                } while (triangles.get(i).squaredDistance < triangles.get(left).squaredDistance);
-                do {
-                    --j;
-                } while (triangles.get(left).squaredDistance < triangles.get(j).squaredDistance);
-                if (i >= j) {
-                    break;
-                }
-                java.util.Collections.swap(triangles, i, j);
-            }
-            i = j + 1;
-            java.util.Collections.swap(triangles, left, j);
-            --j;
-            if (j - left >= right - i) {
-                if (i != right) {
-                    sortTentativeTriangles(triangles, i, right);
-                }
-                right = j;
-            } else {
-                if (left != j) {
-                    sortTentativeTriangles(triangles, left, j);
-                }
-                left = i;
-            }
-        }
-        for (int i = left + 1; i <= right; ++i) {
-            for (int j = i; j > left
-                    && triangles.get(j).squaredDistance < triangles.get(j - 1).squaredDistance; --j) {
-                java.util.Collections.swap(triangles, j, j - 1);
-            }
-        }
-    }
-
     static java.util.ArrayList<b3LocalManifoldPoint> reduceMeshPoints(
-            java.util.ArrayList<b3LocalManifoldPoint> points, b3Vec3 normal, boolean revised) {
+            java.util.ArrayList<b3LocalManifoldPoint> points, b3Vec3 normal) {
         if (points.size() <= 1) {
             return points;
         }
@@ -12919,11 +12385,9 @@ final class B3WorldPort {
             b3Vec3 d = b3Sub(points.get(i).point, origin);
             work[i] = new MeshPoint2D(new b3Vec2(b3Dot(d, u), b3Dot(d, v)), points.get(i).separation, i);
         }
-        int count = revised && work.length > 64 ? trimInterior(work) : work.length;
-        int[] selected = cullMeshPoints(work, count, revised);
-        if (revised) {
-            retainDeepest(selected, points, origin, u, v);
-        }
+        int count = work.length > 64 ? trimInterior(work) : work.length;
+        int[] selected = cullMeshPoints(work, count);
+        retainDeepest(selected, points, origin, u, v);
         java.util.ArrayList<b3LocalManifoldPoint> result = new java.util.ArrayList<>();
         for (int index : selected) {
             result.add(points.get(index));
@@ -12931,7 +12395,7 @@ final class B3WorldPort {
         return result;
     }
 
-    private static int[] cullMeshPoints(MeshPoint2D[] p, int count, boolean revised) {
+    private static int[] cullMeshPoints(MeshPoint2D[] p, int count) {
         float tol = .25f * B3_LINEAR_SLOP();
         float tol2 = tol * tol;
         float separationTol = B3_LINEAR_SLOP();
@@ -12939,7 +12403,7 @@ final class B3WorldPort {
         float bestSeparation = Float.MAX_VALUE;
         int best1 = B3_NULL_INDEX;
         int best2 = B3_NULL_INDEX;
-        if (revised && count > 256) {
+        if (count > 256) {
             int start = 0;
             float score = 0.92106099f * p[0].p.x + 0.38941834f * p[0].p.y;
             for (int i = 1; i < count; ++i) {
@@ -12981,12 +12445,7 @@ final class B3WorldPort {
         }
         MeshPoint2D f0 = p[best1];
         MeshPoint2D f1 = p[best2];
-        if (!revised) {
-            p[best2] = p[count - 1];
-            p[best1] = p[count - 2];
-            count -= 2;
-        }
-        if (count == (revised ? 2 : 0)) {
+        if (count == 2) {
             return new int[] { f0.original, f1.original };
         }
         b3Vec2 a = f0.p;
@@ -12997,7 +12456,7 @@ final class B3WorldPort {
         int best = B3_NULL_INDEX;
         float signedBest = 0;
         for (int i = 0; i < count; ++i) {
-            if (revised && (i == best1 || i == best2)) {
+            if ((i == best1 || i == best2)) {
                 continue;
             }
             float signed = ba.x * (p[i].p.y - a.y) - ba.y * (p[i].p.x - a.x);
@@ -13013,14 +12472,10 @@ final class B3WorldPort {
             return new int[] { f0.original, f1.original };
         }
         MeshPoint2D f2 = p[best];
-        if (count == (revised ? 3 : 1)) {
+        if (count == 3) {
             return new int[] { f0.original, f1.original, f2.original };
         }
         int best3 = best;
-        if (!revised) {
-            p[best] = p[count - 1];
-            count--;
-        }
         b3Vec2 c = f2.p;
         if (signedBest < 0) {
             b3Vec2 swap = b;
@@ -13034,7 +12489,7 @@ final class B3WorldPort {
         bestSeparation = Float.MAX_VALUE;
         best = B3_NULL_INDEX;
         for (int i = 0; i < count; ++i) {
-            if (revised && (i == best1 || i == best2 || i == best3)) {
+            if ((i == best1 || i == best2 || i == best3)) {
                 continue;
             }
             b3Vec2 q = p[i].p;
@@ -13215,37 +12670,10 @@ final class B3WorldPort {
                 sensor.continuousSensorHits.clear();
                 BodySlot sensorBody = world.bodies.get(sensor.bodyIndex);
                 if (sensorBody.enabled && sensor.enableSensorEvents) {
-                    if (world.currentCrossSeeds != null) {
-                        CurrentSensorQuery query = new CurrentSensorQuery(world, sensor, next);
-                        for (int type = 0; type < b3_bodyTypeCount; type++) {
-                            b3DynamicTree_Query(world.broadPhase.trees[type], sensor.aabb,
-                                    sensor.filter.maskBits, false, query, null);
-                        }
-                    } else {
-                        for (ShapeSlot visitor : world.shapes) {
-                            if (visitor == null || !visitor.alive || visitor.index == sensor.index ||
-                                    visitor.bodyIndex == sensor.bodyIndex ||
-                                    bodiesConnectedNoCollide(world, sensor.bodyIndex, visitor.bodyIndex) ||
-                                    !visitor.enableSensorEvents ||
-                                    !shouldShapesCollide(sensor.filter, visitor.filter) ||
-                                    !b3AABB_Overlaps(sensor.aabb, visitor.aabb)) {
-                                continue;
-                            }
-                            if ((sensor.enableCustomFiltering || visitor.enableCustomFiltering) &&
-                                    world.customFilterCallback != null) {
-                                b3ShapeId sensorId = new b3ShapeId(sensor.index + 1, world.index,
-                                        sensor.generation);
-                                b3ShapeId visitorId = new b3ShapeId(visitor.index + 1, world.index,
-                                        visitor.generation);
-                                if (!world.customFilterCallback.invoke(sensorId, visitorId,
-                                        world.customFilterContext)) {
-                                    continue;
-                                }
-                            }
-                            if (overlapSensor(world, sensor, visitor)) {
-                                next.put(visitor.index, visitor.generation);
-                            }
-                        }
+                    CurrentSensorQuery query = new CurrentSensorQuery(world, sensor, next);
+                    for (int type = 0; type < b3_bodyTypeCount; type++) {
+                        b3DynamicTree_Query(world.broadPhase.trees[type], sensor.aabb,
+                                sensor.filter.maskBits, false, query, null);
                     }
                 }
                 result.oldOverlaps = old;
@@ -13507,17 +12935,15 @@ final class B3WorldPort {
             ++awakeBodyCount;
         }
 
-        if (world.currentCrossSeeds != null) {
-            for (JointSlot joint : world.joints) {
-                if (joint == null || !joint.alive || joint.type != b3_filterJoint) {
-                    continue;
-                }
-                BodySlot a = world.bodies.get(joint.bodyA);
-                BodySlot b = world.bodies.get(joint.bodyB);
-                if (a.enabled && b.enabled && (states[a.index] != null || states[b.index] != null)) {
-                    joint.preparedConstraintSoftness = makeSoft(
-                            b3MinFloat(joint.constraintHertz, .25f * invH), joint.constraintDampingRatio, h);
-                }
+        for (JointSlot joint : world.joints) {
+            if (joint == null || !joint.alive || joint.type != b3_filterJoint) {
+                continue;
+            }
+            BodySlot a = world.bodies.get(joint.bodyA);
+            BodySlot b = world.bodies.get(joint.bodyB);
+            if (a.enabled && b.enabled && (states[a.index] != null || states[b.index] != null)) {
+                joint.preparedConstraintSoftness = makeSoft(
+                        b3MinFloat(joint.constraintHertz, .25f * invH), joint.constraintDampingRatio, h);
             }
         }
 
@@ -13543,9 +12969,7 @@ final class B3WorldPort {
                 : buildSnapshotGraph(world);
         Object splitIslandTask = startPendingIslandSplit(world);
 
-        int workers = world.enableAdaptiveSolverWorkers && world.workerCount > 1
-                ? selectSolverWorkers(world, awakeBodyCount, snapshotGraph, contactCandidates)
-                : world.workerCount;
+        int workers = world.workerCount;
         runPersistentSolverTasks(world, workers, states, snapshotGraph, contactCandidates, jointCandidates,
                 contactSoftness, staticSoftness, h, invH, dt, subStepCount);
         if (world.stagedStep != null) {
@@ -13641,19 +13065,17 @@ final class B3WorldPort {
                 B3JointSolver solver = joint.extension;
                 solver.prepare(a, b, sa, sb, joint.localFrameA, joint.localFrameB,
                         world.enableWarmStarting, h);
-                if (world.revised) {
-                    solver.indexA = sa != null ? a.localIndex : B3_NULL_INDEX;
-                    solver.indexB = sb != null ? b.localIndex : B3_NULL_INDEX;
-                    joint.preparedInvMassA = solver.massA;
-                    joint.preparedInvMassB = solver.massB;
-                    if (joint.type != B3.b3_moverJoint) {
-                        joint.preparedInvIA = solver.inertiaA;
-                        joint.preparedInvIB = solver.inertiaB;
-                    }
-                    joint.preparedFixedRotation = solver.fixed;
-                    joint.preparedConstraintSoftness = makeSoft(b3MinFloat(joint.constraintHertz, 0.25f / h),
-                            joint.constraintDampingRatio, h);
+                solver.indexA = sa != null ? a.localIndex : B3_NULL_INDEX;
+                solver.indexB = sb != null ? b.localIndex : B3_NULL_INDEX;
+                joint.preparedInvMassA = solver.massA;
+                joint.preparedInvMassB = solver.massB;
+                if (joint.type != B3.b3_moverJoint) {
+                    joint.preparedInvIA = solver.inertiaA;
+                    joint.preparedInvIB = solver.inertiaB;
                 }
+                joint.preparedFixedRotation = solver.fixed;
+                joint.preparedConstraintSoftness = makeSoft(b3MinFloat(joint.constraintHertz, 0.25f / h),
+                        joint.constraintDampingRatio, h);
             } else if (joint.type == b3_distanceJoint) {
                 prepared.distance = prepareDistanceJoint(world, joint, a, b, sa, sb, h);
             } else if (joint.type == b3_motorJoint) {
@@ -13837,10 +13259,7 @@ final class B3WorldPort {
             for (int i = 0; i < contacts.size(); ++i) {
                 ContactConstraint contact = contacts.get(i);
                 int color = contact.contact.graphColor;
-                ShapeSlot shapeA = world.shapes.get(contact.contact.shapeA);
-                ShapeSlot shapeB = world.shapes.get(contact.contact.shapeB);
-                contact.wide = color < B3_GRAPH_COLOR_COUNT - 1
-                        && (world.currentCrossSeeds != null || isConvex(shapeA) && isConvex(shapeB));
+                contact.wide = color < B3_GRAPH_COLOR_COUNT - 1;
                 result.contacts[color].add(contact);
             }
             result.seal();
@@ -13871,7 +13290,7 @@ final class B3WorldPort {
             for (int contactId : graph.contactsByColor[color]) {
                 ContactConstraint contact = contactById[contactId];
                 if (contact != null) {
-                    contact.wide = world.currentCrossSeeds != null && color < B3_GRAPH_COLOR_COUNT - 1;
+                    contact.wide = color < B3_GRAPH_COLOR_COUNT - 1;
                     result.contacts[color].add(contact);
                 }
             }
@@ -13883,48 +13302,6 @@ final class B3WorldPort {
     private static boolean isConvexContact(ContactSlot contact, ShapeSlot shapeA, ShapeSlot shapeB) {
         return isConvex(shapeB) && (isConvex(shapeA) || shapeA.type == b3_compoundShape
                 && b3GetCompoundChild(shapeA.compound, contact.childIndex).type != b3_meshShape);
-    }
-
-    private static int selectSolverWorkers(WorldSlot world, int awakeBodyCount, SnapshotGraph graph,
-            java.util.List<ContactSlot> contacts) {
-        int[] counts = world.solverContactCounts;
-        if (graph == null) {
-            // Persistent graphs have contacts only. Count convex and mesh batches separately.
-            java.util.Arrays.fill(counts, 0);
-            for (int i = 0; i < contacts.size(); ++i) {
-                ContactSlot contact = contacts.get(i);
-                boolean convex = isConvexContact(contact, world.shapes.get(contact.shapeA),
-                        world.shapes.get(contact.shapeB));
-                ++counts[2 * contact.graphColor + (convex ? 0 : 1)];
-            }
-        }
-
-        int width = SOLVER_BACKEND.wideWidth();
-        int activeColors = 0;
-        int constraints = 0;
-        // The last color contains overflow constraints, which are always solved serially.
-        for (int color = 0; color < B3_GRAPH_COLOR_COUNT - 1; ++color) {
-            int convex = graph == null ? counts[2 * color] : graph.convexContactsByColor[color].size();
-            int mesh = graph == null ? counts[2 * color + 1] : graph.contactsByColor[color].size();
-            int joints = graph == null ? 0 : graph.jointsByColor[color].size();
-            if (convex + mesh + joints > 0) {
-                ++activeColors;
-                constraints += joints + (convex + width - 1) / width + (mesh + width - 1) / width;
-            }
-        }
-        return computeSolverWorkerCount(awakeBodyCount / 32, constraints / 4, activeColors,
-                world.workerCount);
-    }
-
-    static int computeSolverWorkerCount(int bodyBlocks, int graphBlocks, int activeColors, int maxWorkers) {
-        // Two body stages per substep and warm start, solve and relaxation per active color.
-        int stages = 2 + 3 * activeColors;
-        long blocks = 2L * bodyBlocks + 3L * graphBlocks;
-        int workers = 1;
-        while (workers < maxWorkers && workers * workers * stages < blocks) {
-            ++workers;
-        }
-        return workers;
     }
 
     private static void runPersistentSolverTasks(WorldSlot world, int workerCount, SolverState[] states,
@@ -14065,14 +13442,11 @@ final class B3WorldPort {
             }
 
             phaseTicks = b3GetTicks();
-            int restitutionIterations = 1;
-            if (world.currentCrossSeeds != null) {
-                boolean anyRestitution = false;
-                for (ContactSlot contact : contactCandidates) {
-                    anyRestitution |= contact.restitution > 0;
-                }
-                restitutionIterations = anyRestitution ? world.restitutionIterations : 0;
+            boolean anyRestitution = false;
+            for (ContactSlot contact : contactCandidates) {
+                anyRestitution |= contact.restitution > 0;
             }
+            int restitutionIterations = anyRestitution ? world.restitutionIterations : 0;
             for (int iteration = 0; iteration < restitutionIterations; ++iteration) {
                 SOLVER_BACKEND.applyRestitution(world, graph.preparedContacts[overflow], 0,
                         graph.contactArrays[overflow].length);
@@ -14543,7 +13917,7 @@ final class B3WorldPort {
             b3Vec3 error = b3Add(b3Add(b3Sub(dpB, dpA), b3Sub(rB, rA)), c.deltaCenter);
             b3Vec3 bias = b3MulSV(c.linearSpring.biasRate, error);
             b3Vec3 cdot = b3Sub(b3Add(vB, b3Cross(wB, rB)), b3Add(vA, b3Cross(wA, rA)));
-            b3Vec3 solution = solvePointConstraint(j, c.invMassA, c.invMassB, c.invIA, c.invIB, rA, rB,
+            b3Vec3 solution = solvePointConstraint(c.invMassA, c.invMassB, c.invIA, c.invIB, rA, rB,
                     b3Add(cdot, bias));
             b3Vec3 old = j.linearSpringImpulse;
             b3Vec3 impulse = b3MulSub(b3MulSV(-c.linearSpring.massScale, solution),
@@ -14560,7 +13934,7 @@ final class B3WorldPort {
             b3Vec3 cdot = b3Sub(b3Sub(b3Add(vB, b3Cross(wB, rB)), b3Add(vA, b3Cross(wA, rA))),
                     j.linearVelocityTarget);
             b3Vec3 impulse = b3Neg(
-                    solvePointConstraint(j, c.invMassA, c.invMassB, c.invIA, c.invIB, rA, rB, cdot));
+                    solvePointConstraint(c.invMassA, c.invMassB, c.invIA, c.invIB, rA, rB, cdot));
             b3Vec3 old = j.linearVelocityImpulse;
             j.linearVelocityImpulse = clampImpulse(b3Add(j.linearVelocityImpulse, impulse),
                     h * j.maxVelocityForce);
@@ -14814,7 +14188,7 @@ final class B3WorldPort {
             scale = c.linearSpring.impulseScale;
         }
         b3Vec3 impulse = b3MulSub(b3MulSV(-mass,
-                solvePointConstraint(j, c.invMassA, c.invMassB, c.invIA, c.invIB, rA, rB, b3Add(cdot, bias))),
+                solvePointConstraint(c.invMassA, c.invMassB, c.invIA, c.invIB, rA, rB, b3Add(cdot, bias))),
                 scale, j.weldLinearImpulse);
         j.weldLinearImpulse = b3Add(j.weldLinearImpulse, impulse);
         vA = b3MulSub(vA, c.invMassA, impulse);
@@ -14831,7 +14205,7 @@ final class B3WorldPort {
         }
     }
 
-    private static b3Vec3 solveCurrentPointConstraint(float mA, float mB, b3Matrix3 iA, b3Matrix3 iB,
+    private static b3Vec3 solvePointConstraint(float mA, float mB, b3Matrix3 iA, b3Matrix3 iB,
             b3Vec3 rA, b3Vec3 rB, b3Vec3 rhs) {
         float axy = rA.z * iA.cy.y - rA.y * iA.cz.y;
         float axz = rA.z * iA.cy.z - rA.y * iA.cz.z;
@@ -14869,25 +14243,6 @@ final class B3WorldPort {
         }
 
         return b3Vec3_zero;
-    }
-
-    private static b3Vec3 solvePointConstraint(JointSlot joint, float mA, float mB, b3Matrix3 iA,
-            b3Matrix3 iB,
-            b3Vec3 rA, b3Vec3 rB, b3Vec3 rhs) {
-        return WORLDS.get(joint.worldIndex).currentCrossSeeds != null
-                ? solveCurrentPointConstraint(mA, mB, iA, iB, rA, rB, rhs)
-                : b3Solve3(pointMass(mA, mB, iA, iB, rA, rB), rhs);
-    }
-
-    private static b3Matrix3 pointMass(float mA, float mB, b3Matrix3 iA, b3Matrix3 iB, b3Vec3 rA, b3Vec3 rB) {
-        b3Matrix3 sA = b3Skew(rA);
-        b3Matrix3 sB = b3Skew(rB);
-        b3Matrix3 k = b3NegateMat3(b3AddMM(b3MulMM(sA, b3MulMM(iA, sA)), b3MulMM(sB, b3MulMM(iB, sB))));
-        float m = mA + mB;
-        k.cx.x += m;
-        k.cy.y += m;
-        k.cz.z += m;
-        return k;
     }
 
     private static SphericalConstraint prepareSphericalJoint(WorldSlot world, JointSlot j, BodySlot a,
@@ -14982,13 +14337,7 @@ final class B3WorldPort {
         }
     }
 
-    private static b3Vec3 sphericalMotorTarget(JointSlot joint, b3Quat frameA) {
-        return joint.sphericalMotorInFrameA
-                ? b3RotateVector(frameA, joint.sphericalMotorVelocity)
-                : joint.sphericalMotorVelocity;
-    }
-
-    private static void solveCurrentSphericalJoint(SphericalConstraint constraint, float h, float invH,
+    private static void solveSphericalJoint(SphericalConstraint constraint, float h, float invH,
             boolean useBias) {
         JointSlot j = constraint.joint;
         float mA = constraint.invMassA;
@@ -15034,7 +14383,7 @@ final class B3WorldPort {
             }
 
             if (j.sphericalEnableMotor) {
-                b3Vec3 target = sphericalMotorTarget(j, quatA);
+                b3Vec3 target = b3RotateVector(quatA, j.sphericalMotorVelocity);
                 b3Vec3 lambda = b3Neg(b3MulMV(constraint.rotationMass, b3Sub(cdot, target)));
                 b3Vec3 newImpulse = b3Add(j.sphericalMotorImpulse, lambda);
                 float length = b3Length(newImpulse);
@@ -15173,7 +14522,7 @@ final class B3WorldPort {
                 impulseScale = constraint.constraintSoftness.impulseScale;
             }
 
-            b3Vec3 b = solveCurrentPointConstraint(mA, mB, iA, iB, rA, rB, b3Add(cdot, bias));
+            b3Vec3 b = solvePointConstraint(mA, mB, iA, iB, rA, rB, b3Add(cdot, bias));
 
             b3Vec3 impulse = b3MulSub(b3MulSV(-massScale, b), impulseScale, j.sphericalLinearImpulse);
             j.sphericalLinearImpulse = b3Add(j.sphericalLinearImpulse, impulse);
@@ -15191,136 +14540,6 @@ final class B3WorldPort {
         if (constraint.stateB != null && constraint.bodyB.type == b3_dynamicBody) {
             constraint.stateB.linearVelocity = vB;
             constraint.stateB.angularVelocity = wB;
-        }
-    }
-
-    private static void solveSphericalJoint(SphericalConstraint c, float h, float invH, boolean useBias) {
-        if (WORLDS.get(c.joint.worldIndex).currentCrossSeeds != null) {
-            solveCurrentSphericalJoint(c, h, invH, useBias);
-            return;
-        }
-        JointSlot j = c.joint;
-        b3Vec3 vA = linearVelocity(c.stateA);
-        b3Vec3 wA = angularVelocity(c.stateA);
-        b3Vec3 vB = linearVelocity(c.stateB);
-        b3Vec3 wB = angularVelocity(c.stateB);
-        b3Quat da = c.stateA == null ? b3Quat_identity : c.stateA.deltaRotation;
-        b3Quat db = c.stateB == null ? b3Quat_identity : c.stateB.deltaRotation;
-        b3Quat qA = b3MulQuat(da, c.frameA.q);
-        b3Quat qB = b3MulQuat(db, c.frameB.q);
-        b3Quat rel = b3InvMulQuat(qA, qB);
-        if (j.sphericalEnableSpring && !c.fixedRotation) {
-            b3Vec3 error = b3Neg(b3RotateVector(qA, b3DeltaQuatToRotation(rel, j.sphericalTarget)));
-            b3Vec3 bias = b3MulSV(c.springSoftness.biasRate, error);
-            b3Vec3 impulse = b3MulSub(
-                    b3MulSV(-c.springSoftness.massScale, b3MulMV(c.rotationMass, b3Add(b3Sub(wB, wA), bias))),
-                    c.springSoftness.impulseScale, j.sphericalSpringImpulse);
-            j.sphericalSpringImpulse = b3Add(j.sphericalSpringImpulse, impulse);
-            wA = b3Sub(wA, b3MulMV(c.invIA, impulse));
-            wB = b3Add(wB, b3MulMV(c.invIB, impulse));
-        }
-        if (j.sphericalEnableMotor && !c.fixedRotation) {
-            b3Vec3 target = sphericalMotorTarget(j, qA);
-            b3Vec3 lambda = b3Neg(b3MulMV(c.rotationMass, b3Sub(b3Sub(wB, wA), target)));
-            b3Vec3 next = b3Add(j.sphericalMotorImpulse, lambda);
-            float length = b3Length(next);
-            float max = j.sphericalMaxMotorTorque * h;
-            if (length > max) {
-                next = b3MulSV(max / length, next);
-            }
-            lambda = b3Sub(next, j.sphericalMotorImpulse);
-            j.sphericalMotorImpulse = next;
-            wA = b3Sub(wA, b3MulMV(c.invIA, lambda));
-            wB = b3Add(wB, b3MulMV(c.invIB, lambda));
-        }
-        if (j.sphericalEnableTwist && !c.fixedRotation) {
-            float angle = b3GetTwistAngle(rel);
-            float C = angle - j.sphericalLowerTwist;
-            float bias = 0;
-            float mass = 1;
-            float scale = 0;
-            if (C > 0) {
-                bias = C * invH;
-            } else if (useBias) {
-                bias = c.constraintSoftness.biasRate * C;
-                mass = c.constraintSoftness.massScale;
-                scale = c.constraintSoftness.impulseScale;
-            }
-            float cdot = b3Dot(b3Sub(wB, wA), c.twistJacobian);
-            float old = j.sphericalLowerTwistImpulse;
-            float delta = -mass * c.twistMass * (cdot + bias) - scale * old;
-            j.sphericalLowerTwistImpulse = b3MaxFloat(old + delta, 0);
-            delta = j.sphericalLowerTwistImpulse - old;
-            wA = b3MulSub(wA, delta, b3MulMV(c.invIA, c.twistJacobian));
-            wB = b3MulAdd(wB, delta, b3MulMV(c.invIB, c.twistJacobian));
-            C = j.sphericalUpperTwist - angle;
-            bias = 0;
-            mass = 1;
-            scale = 0;
-            if (C > 0) {
-                bias = C * invH;
-            } else if (useBias) {
-                bias = c.constraintSoftness.biasRate * C;
-                mass = c.constraintSoftness.massScale;
-                scale = c.constraintSoftness.impulseScale;
-            }
-            cdot = b3Dot(b3Sub(wA, wB), c.twistJacobian);
-            old = j.sphericalUpperTwistImpulse;
-            delta = -mass * c.twistMass * (cdot + bias) - scale * old;
-            j.sphericalUpperTwistImpulse = b3MaxFloat(old + delta, 0);
-            delta = j.sphericalUpperTwistImpulse - old;
-            wA = b3MulAdd(wA, delta, b3MulMV(c.invIA, c.twistJacobian));
-            wB = b3MulSub(wB, delta, b3MulMV(c.invIB, c.twistJacobian));
-        }
-        if (j.sphericalEnableCone && !c.fixedRotation) {
-            float C = j.sphericalConeAngle - b3GetSwingAngle(rel);
-            float bias = 0;
-            float mass = 1;
-            float scale = 0;
-            if (C > 0) {
-                bias = C * invH;
-            } else if (useBias) {
-                bias = c.constraintSoftness.biasRate * C;
-                mass = c.constraintSoftness.massScale;
-                scale = c.constraintSoftness.impulseScale;
-            }
-            float cdot = b3Dot(b3Sub(wA, wB), c.swingAxis);
-            float old = j.sphericalSwingImpulse;
-            float delta = -mass * c.swingMass * (cdot + bias) - scale * old;
-            j.sphericalSwingImpulse = b3MaxFloat(old + delta, 0);
-            delta = j.sphericalSwingImpulse - old;
-            wA = b3MulAdd(wA, delta, b3MulMV(c.invIA, c.swingAxis));
-            wB = b3MulSub(wB, delta, b3MulMV(c.invIB, c.swingAxis));
-        }
-        b3Vec3 rA = b3RotateVector(da, c.frameA.p);
-        b3Vec3 rB = b3RotateVector(db, c.frameB.p);
-        b3Vec3 cdot = b3Sub(b3Sub(b3Add(vB, b3Cross(wB, rB)), vA), b3Cross(wA, rA));
-        b3Vec3 bias = new b3Vec3();
-        float mass = 1;
-        float scale = 0;
-        if (useBias) {
-            b3Vec3 dpA = c.stateA == null ? new b3Vec3() : c.stateA.deltaPosition;
-            b3Vec3 dpB = c.stateB == null ? new b3Vec3() : c.stateB.deltaPosition;
-            b3Vec3 separation = b3Add(b3Add(b3Sub(dpB, dpA), b3Sub(rB, rA)), c.deltaCenter);
-            bias = b3MulSV(c.constraintSoftness.biasRate, separation);
-            mass = c.constraintSoftness.massScale;
-            scale = c.constraintSoftness.impulseScale;
-        }
-        b3Vec3 impulse = b3MulSub(b3MulSV(-mass,
-                solvePointConstraint(j, c.invMassA, c.invMassB, c.invIA, c.invIB, rA, rB, b3Add(cdot, bias))),
-                scale, j.sphericalLinearImpulse);
-        j.sphericalLinearImpulse = b3Add(j.sphericalLinearImpulse, impulse);
-        vA = b3MulSub(vA, c.invMassA, impulse);
-        wA = b3Sub(wA, b3MulMV(c.invIA, b3Cross(rA, impulse)));
-        vB = b3MulAdd(vB, c.invMassB, impulse);
-        wB = b3Add(wB, b3MulMV(c.invIB, b3Cross(rB, impulse)));
-        if (c.stateA != null && c.bodyA.type == b3_dynamicBody) {
-            c.stateA.linearVelocity = vA;
-            c.stateA.angularVelocity = wA;
-        }
-        if (c.stateB != null && c.bodyB.type == b3_dynamicBody) {
-            c.stateB.linearVelocity = vB;
-            c.stateB.angularVelocity = wB;
         }
     }
 
@@ -15358,7 +14577,8 @@ final class B3WorldPort {
         c.axis = b3RotateVector(c.frameA.q, b3Vec3_axisZ);
         float k = b3Dot(c.axis, b3MulMV(sum, c.axis));
         c.axialMass = k > 0 ? 1 / k : 0;
-        b3Quat rel = b3InvMulQuat(c.frameA.q, c.frameB.q);
+        b3Quat frameB = b3DotQuat(c.frameA.q, c.frameB.q) < 0.0f ? b3NegateQuat(c.frameB.q) : c.frameB.q;
+        b3Quat rel = b3InvMulQuat(c.frameA.q, frameB);
         b3Vec3 perpX = parallelAxis(c.frameA.q, rel, b3Vec3_axisX);
         b3Vec3 perpY = parallelAxis(c.frameA.q, rel, b3Vec3_axisY);
         c.springSoftness = makeSoft(j.revoluteHertz, j.revoluteDamping, h);
@@ -15385,6 +14605,8 @@ final class B3WorldPort {
                 c.springSoftness.impulseScale);
         if (!world.enableWarmStarting) {
             j.revoluteLinearImpulse.set(0, 0, 0);
+        }
+        if (!world.enableWarmStarting || c.fixedRotation) {
             j.revolutePerpImpulse.set(0, 0);
             j.revoluteUpperImpulse = 0;
             j.revoluteLowerImpulse = 0;
@@ -15417,7 +14639,7 @@ final class B3WorldPort {
         }
     }
 
-    private static void solveCurrentRevoluteJoint(RevoluteConstraint constraint, float h, float invH,
+    private static void solveRevoluteJoint(RevoluteConstraint constraint, float h, float invH,
             boolean useBias) {
         JointSlot j = constraint.joint;
         float mA = constraint.invMassA;
@@ -15607,7 +14829,7 @@ final class B3WorldPort {
                 impulseScale = constraint.constraintSoftness.impulseScale;
             }
 
-            b3Vec3 b = solveCurrentPointConstraint(mA, mB, iA, iB, rA, rB, b3Add(cdot, bias));
+            b3Vec3 b = solvePointConstraint(mA, mB, iA, iB, rA, rB, b3Add(cdot, bias));
 
             b3Vec3 impulse = b3Sub(b3MulSV(-massScale, b), b3MulSV(impulseScale, j.revoluteLinearImpulse));
             j.revoluteLinearImpulse = b3Add(j.revoluteLinearImpulse, impulse);
@@ -15625,146 +14847,6 @@ final class B3WorldPort {
         if (constraint.stateB != null && constraint.bodyB.type == b3_dynamicBody) {
             constraint.stateB.linearVelocity = vB;
             constraint.stateB.angularVelocity = wB;
-        }
-    }
-
-    private static void solveRevoluteJoint(RevoluteConstraint c, float h, float invH, boolean useBias) {
-        if (WORLDS.get(c.joint.worldIndex).currentCrossSeeds != null) {
-            solveCurrentRevoluteJoint(c, h, invH, useBias);
-            return;
-        }
-        JointSlot j = c.joint;
-        b3Vec3 vA = linearVelocity(c.stateA);
-        b3Vec3 wA = angularVelocity(c.stateA);
-        b3Vec3 vB = linearVelocity(c.stateB);
-        b3Vec3 wB = angularVelocity(c.stateB);
-        b3Quat da = c.stateA == null ? b3Quat_identity : c.stateA.deltaRotation;
-        b3Quat db = c.stateB == null ? b3Quat_identity : c.stateB.deltaRotation;
-        b3Quat qA = b3MulQuat(da, c.frameA.q);
-        b3Quat qB = b3MulQuat(db, c.frameB.q);
-        if (b3DotQuat(qA, qB) < 0) {
-            qB = b3NegateQuat(qB);
-        }
-        b3Quat rel = b3InvMulQuat(qA, qB);
-        b3Vec3 ia = b3MulMV(c.invIA, c.axis);
-        b3Vec3 ib = b3MulMV(c.invIB, c.axis);
-        if (j.revoluteEnableSpring && !c.fixedRotation) {
-            float C = B3.b3UnwindAngle(b3GetTwistAngle(rel) - j.revoluteTarget);
-            float bias = c.springSoftness.biasRate * C;
-            float cdot = b3Dot(b3Sub(wB, wA), c.axis);
-            float delta = -c.springSoftness.massScale * c.axialMass * (cdot + bias)
-                    - c.springSoftness.impulseScale * j.revoluteSpringImpulse;
-            delta = applySpringLimit(j, delta, h);
-            wA = b3MulSub(wA, delta, ia);
-            wB = b3MulAdd(wB, delta, ib);
-        }
-        if (j.revoluteEnableMotor && !c.fixedRotation) {
-            float cdot = b3Dot(b3Sub(wB, wA), c.axis) - j.revoluteMotorSpeed;
-            float delta = -c.axialMass * cdot;
-            float next = b3ClampFloat(j.revoluteMotorImpulse + delta, -j.revoluteMaxMotorTorque * h,
-                    j.revoluteMaxMotorTorque * h);
-            delta = next - j.revoluteMotorImpulse;
-            j.revoluteMotorImpulse = next;
-            wA = b3MulSub(wA, delta, ia);
-            wB = b3MulAdd(wB, delta, ib);
-        }
-        if (j.revoluteEnableLimit && !c.fixedRotation) {
-            float angle = b3GetTwistAngle(rel);
-            float C = angle - j.revoluteLowerAngle;
-            float bias = 0;
-            float mass = 1;
-            float scale = 0;
-            if (C > 0) {
-                bias = C * invH;
-            } else if (useBias) {
-                bias = c.constraintSoftness.biasRate * C;
-                mass = c.constraintSoftness.massScale;
-                scale = c.constraintSoftness.impulseScale;
-            }
-            float cdot = b3Dot(b3Sub(wB, wA), c.axis);
-            float old = j.revoluteLowerImpulse;
-            float delta = -mass * c.axialMass * (cdot + bias) - scale * old;
-            j.revoluteLowerImpulse = b3MaxFloat(old + delta, 0);
-            delta = j.revoluteLowerImpulse - old;
-            wA = b3MulSub(wA, delta, ia);
-            wB = b3MulAdd(wB, delta, ib);
-            C = j.revoluteUpperAngle - angle;
-            bias = 0;
-            mass = 1;
-            scale = 0;
-            if (C > 0) {
-                bias = C * invH;
-            } else if (useBias) {
-                bias = c.constraintSoftness.biasRate * C;
-                mass = c.constraintSoftness.massScale;
-                scale = c.constraintSoftness.impulseScale;
-            }
-            cdot = b3Dot(b3Sub(wA, wB), c.axis);
-            old = j.revoluteUpperImpulse;
-            delta = -mass * c.axialMass * (cdot + bias) - scale * old;
-            j.revoluteUpperImpulse = b3MaxFloat(old + delta, 0);
-            delta = j.revoluteUpperImpulse - old;
-            wA = b3MulAdd(wA, delta, ia);
-            wB = b3MulSub(wB, delta, ib);
-        }
-        if (!c.fixedRotation) {
-            b3Vec2 bias = new b3Vec2();
-            float mass = 1;
-            float scale = 0;
-            if (useBias) {
-                bias = new b3Vec2(c.constraintSoftness.biasRate * rel.v.x,
-                        c.constraintSoftness.biasRate * rel.v.y);
-                mass = c.constraintSoftness.massScale;
-                scale = c.constraintSoftness.impulseScale;
-            }
-            b3Vec3 x = parallelAxis(qA, rel, b3Vec3_axisX);
-            b3Vec3 y = parallelAxis(qA, rel, b3Vec3_axisY);
-            j.revolutePerpX = x;
-            j.revolutePerpY = y;
-            b3Matrix3 sum = b3AddMM(c.invIA, c.invIB);
-            float kxx = b3Dot(x, b3MulMV(sum, x));
-            float kyy = b3Dot(y, b3MulMV(sum, y));
-            float kxy = b3Dot(x, b3MulMV(sum, y));
-            b3Vec3 wr = b3Sub(wB, wA);
-            b3Vec2 cdot = new b3Vec2(b3Dot(wr, x), b3Dot(wr, y));
-            b3Vec2 old = j.revolutePerpImpulse;
-            b3Vec2 sol = b3Solve2(new b3Matrix2(new b3Vec2(kxx, kxy), new b3Vec2(kxy, kyy)),
-                    new b3Vec2(cdot.x + bias.x, cdot.y + bias.y));
-            b3Vec2 delta = new b3Vec2(-mass * sol.x - scale * old.x, -mass * sol.y - scale * old.y);
-            j.revolutePerpImpulse = new b3Vec2(old.x + delta.x, old.y + delta.y);
-            b3Vec3 angular = b3Add(b3MulSV(delta.x, x), b3MulSV(delta.y, y));
-            wA = b3Sub(wA, b3MulMV(c.invIA, angular));
-            wB = b3Add(wB, b3MulMV(c.invIB, angular));
-        }
-        b3Vec3 rA = b3RotateVector(da, c.frameA.p);
-        b3Vec3 rB = b3RotateVector(db, c.frameB.p);
-        b3Vec3 cdot = b3Sub(b3Sub(b3Add(vB, b3Cross(wB, rB)), vA), b3Cross(wA, rA));
-        b3Vec3 bias = new b3Vec3();
-        float mass = 1;
-        float scale = 0;
-        if (useBias) {
-            b3Vec3 dpA = c.stateA == null ? new b3Vec3() : c.stateA.deltaPosition;
-            b3Vec3 dpB = c.stateB == null ? new b3Vec3() : c.stateB.deltaPosition;
-            b3Vec3 separation = b3Add(b3Add(b3Sub(dpB, dpA), b3Sub(rB, rA)), c.deltaCenter);
-            bias = b3MulSV(c.constraintSoftness.biasRate, separation);
-            mass = c.constraintSoftness.massScale;
-            scale = c.constraintSoftness.impulseScale;
-        }
-        b3Vec3 impulse = b3Sub(b3MulSV(-mass,
-                solvePointConstraint(j, c.invMassA, c.invMassB, c.invIA, c.invIB, rA, rB, b3Add(cdot, bias))),
-                b3MulSV(scale, j.revoluteLinearImpulse));
-        j.revoluteLinearImpulse = b3Add(j.revoluteLinearImpulse, impulse);
-        vA = b3MulSub(vA, c.invMassA, impulse);
-        wA = b3Sub(wA, b3MulMV(c.invIA, b3Cross(rA, impulse)));
-        vB = b3MulAdd(vB, c.invMassB, impulse);
-        wB = b3Add(wB, b3MulMV(c.invIB, b3Cross(rB, impulse)));
-        if (c.stateA != null && c.bodyA.type == b3_dynamicBody) {
-            c.stateA.linearVelocity = vA;
-            c.stateA.angularVelocity = wA;
-        }
-        if (c.stateB != null && c.bodyB.type == b3_dynamicBody) {
-            c.stateB.linearVelocity = vB;
-            c.stateB.angularVelocity = wB;
         }
     }
 
@@ -16471,20 +15553,15 @@ final class B3WorldPort {
             SolverState stateA = states[bodyA.index];
             SolverState stateB = states[bodyB.index];
 
-            boolean wide = contact.graphColor >= 0 && contact.graphColor < B3_GRAPH_COLOR_COUNT - 1
-                    && (world.currentCrossSeeds != null
-                            || contact.manifolds.length == 1 && isConvex(shapeA) && isConvex(shapeB));
-            boolean directWide = wide && SOLVER_BACKEND.supportsDirectWidePreparation()
-                    && (world.currentCrossSeeds != null
-                            || contact.manifolds.length == 1 && isConvex(shapeA) && isConvex(shapeB));
+            boolean wide = contact.graphColor >= 0 && contact.graphColor < B3_GRAPH_COLOR_COUNT - 1;
+            boolean directWide = wide && SOLVER_BACKEND.supportsDirectWidePreparation();
             ContactConstraint constraint = pool.obtain(contact.manifolds, !directWide);
             if (contact.deferredSeparation) {
                 updateRecycledManifolds(world, contact, bodyA, bodyB, prepareScratch);
                 contact.deferredSeparation = false;
             }
-            constraint.liftToi = world.revised
-                    && ((bodyA.simTransientFlags | bodyB.simTransientFlags) & B3_HAD_TIME_OF_IMPACT) != 0;
-            constraint.current = world.currentCrossSeeds != null;
+            constraint.liftToi = ((bodyA.simTransientFlags | bodyB.simTransientFlags)
+                    & B3_HAD_TIME_OF_IMPACT) != 0;
             constraint.enableHitEvents = contact.enableHitEvents;
             // Only active mesh contacts own triangle caches.
             constraint.meshContact = !contact.meshCaches.isEmpty();
@@ -16514,7 +15591,7 @@ final class B3WorldPort {
                 result[candidateIndex] = constraint;
                 continue;
             }
-            if (constraint.current && constraint.wide && constraint.rollingResistance > 0) {
+            if (constraint.wide && constraint.rollingResistance > 0) {
                 B3CurrentContactSolver.prepareRolling(constraint);
             } else {
                 constraint.rollingMass = constraint.rollingResistance > 0.0f
@@ -16574,7 +15651,7 @@ final class B3WorldPort {
                             + contactMassProduct(constraint, rnA, constraint.invIA, rnA)
                             + contactMassProduct(constraint, rnB, constraint.invIB, rnB);
                     cp.normalMass = kNormal > 0.0f ? 1.0f / kNormal : 0.0f;
-                    if (constraint.current && constraint.restitution == 0 && !contact.enableHitEvents) {
+                    if (constraint.restitution == 0 && !contact.enableHitEvents) {
                         cp.relativeVelocity = 0;
                     } else {
                         float vrAx = vA.x + (wA.y * cp.rA.z - wA.z * cp.rA.y);
@@ -16654,7 +15731,7 @@ final class B3WorldPort {
     }
 
     private static float contactMassProduct(ContactConstraint c, b3Vec3 a, b3Matrix3 m, b3Vec3 b) {
-        return c.current && c.wide ? B3CurrentContactSolver.dotMul(a, m, b) : dotMulMatrixVector(a, m, b);
+        return c.wide ? B3CurrentContactSolver.dotMul(a, m, b) : dotMulMatrixVector(a, m, b);
     }
 
     private static float dotMulMatrixVector(b3Vec3 dot, b3Matrix3 matrix, b3Vec3 value) {
@@ -17043,27 +16120,6 @@ final class B3WorldPort {
         mulAddInto(out, value, 2.0f, scratch.t3);
     }
 
-    private static void invertMatrixInto(b3Matrix3 out, b3Matrix3 matrix, SolverScratch scratch) {
-        crossInto(scratch.crossA, matrix.cy, matrix.cz);
-        float det = b3Dot(matrix.cx, scratch.crossA);
-        if (b3AbsFloat(det) <= 1000.0f * Float.MIN_NORMAL) {
-            out.cx.set(0, 0, 0);
-            out.cy.set(0, 0, 0);
-            out.cz.set(0, 0, 0);
-            return;
-        }
-        float invDet = 1.0f / det;
-        crossInto(scratch.crossA, matrix.cy, matrix.cz);
-        crossInto(scratch.crossB, matrix.cz, matrix.cx);
-        crossInto(scratch.crossC, matrix.cx, matrix.cy);
-        scratch.crossA.set(invDet * scratch.crossA.x, invDet * scratch.crossA.y, invDet * scratch.crossA.z);
-        scratch.crossB.set(invDet * scratch.crossB.x, invDet * scratch.crossB.y, invDet * scratch.crossB.z);
-        scratch.crossC.set(invDet * scratch.crossC.x, invDet * scratch.crossC.y, invDet * scratch.crossC.z);
-        out.cx.set(scratch.crossA.x, scratch.crossB.x, scratch.crossC.x);
-        out.cy.set(scratch.crossA.y, scratch.crossB.y, scratch.crossC.y);
-        out.cz.set(scratch.crossA.z, scratch.crossB.z, scratch.crossC.z);
-    }
-
     private static void solve3Into(b3Vec3 out, b3Matrix3 matrix, b3Vec3 value, SolverScratch scratch) {
         crossInto(scratch.crossA, matrix.cy, matrix.cz);
         float det = b3Dot(matrix.cx, scratch.crossA);
@@ -17082,29 +16138,7 @@ final class B3WorldPort {
 
     static void warmStartContactsScalar(ContactConstraint[] constraints, int start, int end) {
         for (int constraintIndex = start; constraintIndex < end; ++constraintIndex) {
-            ContactConstraint c = constraints[constraintIndex];
-            if (c.current) {
-                B3CurrentContactSolver.warmStart(c);
-                continue;
-            }
-            for (int manifoldIndex = 0; manifoldIndex < c.manifolds.length; ++manifoldIndex) {
-                ManifoldConstraint mc = c.manifolds[manifoldIndex];
-                for (int pointIndex = 0; pointIndex < mc.points.length; ++pointIndex) {
-                    ConstraintPoint cp = mc.points[pointIndex];
-                    applyLinearImpulse(c, cp.rA, cp.rB, cp.normalImpulse * mc.normal.x,
-                            cp.normalImpulse * mc.normal.y, cp.normalImpulse * mc.normal.z);
-                }
-                float frictionX = mc.frictionImpulse.x * mc.tangent1.x
-                        + mc.frictionImpulse.y * mc.tangent2.x;
-                float frictionY = mc.frictionImpulse.x * mc.tangent1.y
-                        + mc.frictionImpulse.y * mc.tangent2.y;
-                float frictionZ = mc.frictionImpulse.x * mc.tangent1.z
-                        + mc.frictionImpulse.y * mc.tangent2.z;
-                applyLinearImpulse(c, mc.originA, mc.originB, frictionX, frictionY, frictionZ);
-                applyAngularImpulse(c, mc.twistImpulse * mc.normal.x,
-                        mc.twistImpulse * mc.normal.y, mc.twistImpulse * mc.normal.z);
-                applyAngularImpulse(c, mc.rollingImpulse);
-            }
+            B3CurrentContactSolver.warmStart(constraints[constraintIndex]);
         }
     }
 
@@ -17112,7 +16146,7 @@ final class B3WorldPort {
             float invH, boolean useBias) {
         for (int constraintIndex = start; constraintIndex < end; ++constraintIndex) {
             ContactConstraint c = constraints[constraintIndex];
-            if (c.current && c.wide) {
+            if (c.wide) {
                 B3CurrentContactSolver.solve(world, c, invH, useBias);
                 continue;
             }
@@ -17186,7 +16220,7 @@ final class B3WorldPort {
                     float deltaImpulse;
                     deltaImpulse = newImpulse - cp.normalImpulse;
                     cp.normalImpulse = newImpulse;
-                    if (!c.current || !useBias) {
+                    if (!useBias) {
                         cp.totalNormalImpulse += newImpulse;
                     }
                     totalNormalImpulse += newImpulse;
@@ -17425,23 +16459,8 @@ final class B3WorldPort {
             BodySlot body = state.body;
             b3Vec3 v = state.linearVelocity;
             b3Vec3 w = state.angularVelocity;
-            if (body.motionLocks.linearX) {
-                v.x = 0;
-            }
-            if (body.motionLocks.linearY) {
-                v.y = 0;
-            }
-            if (body.motionLocks.linearZ) {
-                v.z = 0;
-            }
-            if (body.motionLocks.angularX) {
-                w.x = 0;
-            }
-            if (body.motionLocks.angularY) {
-                w.y = 0;
-            }
-            if (body.motionLocks.angularZ) {
-                w.z = 0;
+            if (body.fixedRotation) {
+                w.set(0, 0, 0);
             }
             if (b3LengthSquared(v) > maxLinearSquared) {
                 v = b3MulSV(world.maximumLinearSpeed / b3Length(v), v);
@@ -17569,31 +16588,7 @@ final class B3WorldPort {
 
     static void applyRestitutionScalar(WorldSlot world, ContactConstraint[] constraints, int start, int end) {
         for (int ci = start; ci < end; ++ci) {
-            ContactConstraint c = constraints[ci];
-            if (c.current) {
-                B3CurrentContactSolver.restitution(world, c);
-                continue;
-            }
-            if (c.restitution == 0.0f) {
-                continue;
-            }
-            for (int mi = 0; mi < c.manifolds.length; ++mi) {
-                ManifoldConstraint mc = c.manifolds[mi];
-                for (int pi = 0; pi < mc.points.length; ++pi) {
-                    ConstraintPoint cp = mc.points[pi];
-                    if (cp.relativeVelocity > -world.restitutionThreshold || cp.totalNormalImpulse == 0.0f) {
-                        continue;
-                    }
-                    float vn = relativeVelocityAlong(c, cp.rA, cp.rB, mc.normal);
-                    float negImpulse = cp.normalMass * (vn + c.restitution * cp.relativeVelocity);
-                    float next = b3MaxFloat(cp.normalImpulse - negImpulse, 0.0f);
-                    float impulse = next - cp.normalImpulse;
-                    cp.normalImpulse = next;
-                    cp.totalNormalImpulse += impulse;
-                    applyLinearImpulse(c, cp.rA, cp.rB, impulse * mc.normal.x, impulse * mc.normal.y,
-                            impulse * mc.normal.z);
-                }
-            }
+            B3CurrentContactSolver.restitution(world, constraints[ci]);
         }
     }
 
@@ -17614,7 +16609,7 @@ final class B3WorldPort {
                     b3ManifoldPoint mp = m.points[i];
                     mp.normalImpulse = cp.normalImpulse;
                     mp.totalNormalImpulse = cp.totalNormalImpulse;
-                    mp.normalVelocity = c.current && !c.enableHitEvents ? 0 : cp.relativeVelocity;
+                    mp.normalVelocity = !c.enableHitEvents ? 0 : cp.relativeVelocity;
                 }
             }
         }
@@ -17751,19 +16746,15 @@ final class B3WorldPort {
                 rotateInto(rotatedCenter, body.rotation, body.localCenter, scratch);
                 body.position.set(body.worldCenter.x - rotatedCenter.x,
                         body.worldCenter.y - rotatedCenter.y, body.worldCenter.z - rotatedCenter.z);
-                body.bodyTransientFlags = world.currentCrossSeeds != null ? 0
-                        : body.simTransientFlags & (B3_IS_SPEED_CAPPED | B3_HAD_TIME_OF_IMPACT);
+                body.bodyTransientFlags = 0;
                 if (state.speedCapped) {
                     body.bodyTransientFlags |= B3_IS_SPEED_CAPPED;
-                }
-                if (world.currentCrossSeeds == null && state.hadTimeOfImpact) {
-                    body.bodyTransientFlags |= B3_HAD_TIME_OF_IMPACT;
                 }
                 body.simTransientFlags = 0;
                 body.stateTransientFlags = 0;
                 float maxMotion = b3MaxFloat(maxDeltaPosition, maxVelocity * dt);
                 state.fast = body.type == b3_dynamicBody && world.enableContinuous &&
-                        (world.currentCrossSeeds == null || !world.enableSleep || !body.enableSleep
+                        (!world.enableSleep || !body.enableSleep
                                 || sleepVelocity > body.sleepThreshold)
                         &&
                         maxMotion > body.safetyFactor * body.minExtent;
@@ -17773,13 +16764,13 @@ final class B3WorldPort {
                         hits = new java.util.ArrayList<>();
                         sensorHits[body.index] = hits;
                     }
-                    solveContinuous(world, state, states, hits, dt);
+                    solveContinuous(world, state, hits, dt);
                 }
-                if (world.currentCrossSeeds != null && body.type == b3_dynamicBody) {
+                if (body.type == b3_dynamicBody) {
                     rotateBodyInverseInertiaInto(body.worldInverseInertia, body.rotation,
                             body.localInverseInertia, scratch);
                 }
-                if (world.currentCrossSeeds != null && !state.fast) {
+                if (!state.fast) {
                     for (int shapeIndex : body.shapeIndices) {
                         synchronizeShapeProxy(world, body, world.shapes.get(shapeIndex), scratch);
                     }
@@ -17791,10 +16782,8 @@ final class B3WorldPort {
     private static void beginBullets(WorldSlot world, SolverState[] states, float dt) {
         java.util.ArrayList<SensorToiHit>[] sensorHits = world.solverSensorHits;
 
-        if (world.currentCrossSeeds != null) {
-            B3PairedTree.refit(world.broadPhase.trees[b3_kinematicBody]);
-            B3PairedTree.refit(world.broadPhase.trees[b3_dynamicBody]);
-        }
+        B3PairedTree.refit(world.broadPhase.trees[b3_kinematicBody]);
+        B3PairedTree.refit(world.broadPhase.trees[b3_dynamicBody]);
 
         java.util.ArrayList<SolverState> bullets = world.solverBullets;
         bullets.clear();
@@ -17811,7 +16800,7 @@ final class B3WorldPort {
                     hits = new java.util.ArrayList<>();
                     sensorHits[state.body.index] = hits;
                 }
-                solveContinuous(world, state, states, hits, dt);
+                solveContinuous(world, state, hits, dt);
             }
         }, null, "bullets");
     }
@@ -17820,15 +16809,13 @@ final class B3WorldPort {
         java.util.ArrayList<SensorToiHit>[] sensorHits = world.solverSensorHits;
         java.util.ArrayList<SolverState> bullets = world.solverBullets;
 
-        if (world.currentCrossSeeds != null) {
-            b3DynamicTree tree = world.broadPhase.trees[b3_dynamicBody];
-            for (SolverState state : bullets) {
-                for (int shapeIndex : state.body.shapeIndices) {
-                    ShapeSlot shape = world.shapes.get(shapeIndex);
-                    int proxy = B3_PROXY_ID(shape.proxyKey);
-                    if (!b3AABB_Contains(b3DynamicTree_GetAABB(tree, proxy), shape.fatAabb)) {
-                        B3PairedTree.enlargeProxy(tree, proxy, shape.fatAabb);
-                    }
+        b3DynamicTree tree = world.broadPhase.trees[b3_dynamicBody];
+        for (SolverState state : bullets) {
+            for (int shapeIndex : state.body.shapeIndices) {
+                ShapeSlot shape = world.shapes.get(shapeIndex);
+                int proxy = B3_PROXY_ID(shape.proxyKey);
+                if (!b3AABB_Contains(b3DynamicTree_GetAABB(tree, proxy), shape.fatAabb)) {
+                    B3PairedTree.enlargeProxy(tree, proxy, shape.fatAabb);
                 }
             }
         }
@@ -17843,7 +16830,6 @@ final class B3WorldPort {
                 hit.sensor.continuousSensorHits.put(hit.visitor.index, hit.visitor.generation);
             }
         }
-        SolverScratch finalizeScratch = SOLVER_SCRATCH.get();
         for (SolverState state : states) {
             if (state == null) {
                 continue;
@@ -17855,21 +16841,6 @@ final class B3WorldPort {
             world.rootIterations = Math.max(world.rootIterations, state.rootIterations);
             body.simTransientFlags = (state.fast ? B3_IS_FAST : 0) |
                     (state.hadTimeOfImpact ? B3_HAD_TIME_OF_IMPACT : 0);
-            if (world.currentCrossSeeds == null && body.type == b3_dynamicBody) {
-                rotateBodyInverseInertiaInto(body.worldInverseInertia, body.rotation,
-                        body.localInverseInertia, finalizeScratch);
-            }
-            for (int bodyShapeIndex = 0; bodyShapeIndex < body.shapeIndices.size(); ++bodyShapeIndex) {
-                int shapeIndex = body.shapeIndices.get(bodyShapeIndex);
-                ShapeSlot shape = world.shapes.get(shapeIndex);
-                if (world.currentCrossSeeds == null) {
-                    if (state.fast && !state.hadTimeOfImpact) {
-                        synchronizeFastShapeProxy(world, body, shape);
-                    } else {
-                        synchronizeShapeProxy(world, body, shape, finalizeScratch);
-                    }
-                }
-            }
             b3BodyMoveEvent event = body.moveEvent;
             event.userData = body.userData;
             event.transform.p.set(body.position);
@@ -17932,124 +16903,7 @@ final class B3WorldPort {
                 a.cx.z * x + a.cy.z * y + a.cz.z * z);
     }
 
-    private static void solveContinuous(WorldSlot world, SolverState fastState, SolverState[] states,
-            java.util.ArrayList<SensorToiHit> sensorHits, float dt) {
-        if (world.currentCrossSeeds != null) {
-            solveCurrentContinuous(world, fastState, sensorHits, dt);
-            return;
-        }
-        BodySlot fastBody = fastState.body;
-        b3Pos base = fastState.previousCenter.copy();
-        b3Sweep fastSweep = bodySweep(fastBody, fastState, base);
-        float fraction = 1.0f;
-        boolean checkShapeSpeed = world.currentCrossSeeds != null && !fastBody.bullet;
-        float rotationChord = checkShapeSpeed ? 2.0f * b3Length(b3InvMulQuat(fastSweep.q1, fastSweep.q2).v)
-                : 0.0f;
-        b3Transform xf1 = checkShapeSpeed
-                ? new b3Transform(b3Sub(fastSweep.c1, b3RotateVector(fastSweep.q1, fastSweep.localCenter)),
-                        fastSweep.q1)
-                : null;
-        b3Transform xf2 = checkShapeSpeed
-                ? new b3Transform(b3Sub(fastSweep.c2, b3RotateVector(fastSweep.q2, fastSweep.localCenter)),
-                        fastSweep.q2)
-                : null;
-        for (int fastShapeIndex : fastBody.shapeIndices) {
-            ShapeSlot fastShape = world.shapes.get(fastShapeIndex);
-            if (fastShape.sensor || fastShape.type == b3_meshShape || fastShape.type == b3_heightShape
-                    || fastShape.type == b3_compoundShape) {
-                continue;
-            }
-            if (checkShapeSpeed && !isCurrentShapeFast(fastShape,
-                    b3TransformPoint(xf1, fastShape.localCentroid),
-                    b3TransformPoint(xf2, fastShape.localCentroid), rotationChord, fastBody.safetyFactor)) {
-                continue;
-            }
-            b3AABB fastBounds = b3AABB_Union(
-                    shapeAabbAt(fastShape, fastState.previousPosition, fastState.previousRotation),
-                    shapeAabbAt(fastShape, fastBody.position, fastBody.rotation));
-            for (ShapeSlot shape : world.shapes) {
-                if (shape == null || !shape.alive || shape.index == fastShape.index
-                        || shape.bodyIndex == fastBody.index) {
-                    continue;
-                }
-                BodySlot body = world.bodies.get(shape.bodyIndex);
-                if (!body.enabled
-                        || shape.sensor && (!shape.enableSensorEvents || !fastShape.enableSensorEvents)
-                        || (!fastBody.bullet && body.type != b3_staticBody)
-                        || (fastBody.bullet && body.bullet)
-                        || !shouldShapesCollide(fastShape.filter, shape.filter)
-                        || bodiesConnectedNoCollide(world, fastBody.index, body.index)) {
-                    continue;
-                }
-                if ((shape.enableCustomFiltering || fastShape.enableCustomFiltering)
-                        && world.customFilterCallback != null
-                        && !world.customFilterCallback.invoke(
-                                new b3ShapeId(shape.index + 1, world.index, shape.generation),
-                                new b3ShapeId(fastShape.index + 1, world.index, fastShape.generation),
-                                world.customFilterContext)) {
-                    continue;
-                }
-                SolverState bodyState = body.index < states.length ? states[body.index] : null;
-                b3AABB bodyBounds = bodyState == null ? shape.aabb
-                        : b3AABB_Union(
-                                shapeAabbAt(shape, bodyState.previousPosition, bodyState.previousRotation),
-                                shapeAabbAt(shape, body.position, body.rotation));
-                if (!b3AABB_Overlaps(fastBounds, bodyBounds)) {
-                    continue;
-                }
-                b3Sweep bodySweep = bodySweep(body, bodyState, base);
-                b3TOIOutput output = shapeTimeOfImpact(shape, fastShape, bodySweep, fastSweep, fraction);
-                if (shape.sensor) {
-                    if (output.fraction <= fraction && sensorHits.size() < 8) {
-                        sensorHits.add(new SensorToiHit(shape, fastShape, output.fraction));
-                    }
-                    continue;
-                }
-                if (output.fraction <= 0 || output.fraction >= fraction) {
-                    continue;
-                }
-                if (world.preSolveCallback != null
-                        && (shape.enablePreSolveEvents || fastShape.enablePreSolveEvents)
-                        && !world.preSolveCallback.invoke(
-                                new b3ShapeId(shape.index + 1, world.index, shape.generation),
-                                new b3ShapeId(fastShape.index + 1, world.index, fastShape.generation),
-                                b3OffsetPos(base, output.point), output.normal.copy(),
-                                world.preSolveContext)) {
-                    continue;
-                }
-                fraction = output.fraction;
-            }
-        }
-        for (int i = sensorHits.size() - 1; i >= 0; --i) {
-            if (sensorHits.get(i).fraction >= fraction) {
-                sensorHits.remove(i);
-            }
-        }
-        if (fraction < 1) {
-            fastBody.rotation = b3NLerp(fastSweep.q1, fastSweep.q2, fraction);
-            b3Vec3 center = b3Lerp(fastSweep.c1, fastSweep.c2, fraction);
-            fastBody.worldCenter = b3OffsetPos(base, center);
-            fastBody.position = b3OffsetPos(base,
-                    b3Sub(center, b3RotateVector(fastBody.rotation, fastBody.localCenter)));
-            fastState.hadTimeOfImpact = true;
-            if (world.currentCrossSeeds != null) {
-                float timeLoss = (1.0f - fraction) * dt;
-                b3Vec3 dv = b3MulSV(-timeLoss * fastBody.gravityScale, world.gravity);
-                if (fastBody.motionLocks.linearX) {
-                    dv.x = 0.0f;
-                }
-                if (fastBody.motionLocks.linearY) {
-                    dv.y = 0.0f;
-                }
-                if (fastBody.motionLocks.linearZ) {
-                    dv.z = 0.0f;
-                }
-                fastState.linearVelocity.set(b3Add(fastState.linearVelocity, dv));
-            }
-        }
-    }
-
-    private static void solveCurrentContinuous(WorldSlot world, SolverState state,
+    private static void solveContinuous(WorldSlot world, SolverState state,
             java.util.ArrayList<SensorToiHit> hits, float dt) {
         BodySlot body = state.body;
         b3Pos base = state.previousCenter.copy();
@@ -18088,15 +16942,6 @@ final class B3WorldPort {
             state.hadTimeOfImpact = true;
             float loss = (1.0f - query.fraction) * dt;
             b3Vec3 dv = b3MulSV(-loss * body.gravityScale, world.gravity);
-            if (body.motionLocks.linearX) {
-                dv.x = 0;
-            }
-            if (body.motionLocks.linearY) {
-                dv.y = 0;
-            }
-            if (body.motionLocks.linearZ) {
-                dv.z = 0;
-            }
             state.linearVelocity.set(b3Add(state.linearVelocity, dv));
         }
         state.distanceIterations = query.distanceIterations;
@@ -18225,7 +17070,6 @@ final class B3WorldPort {
 
     private static b3TOIInput impactInput(ShapeSlot movingShape) {
         b3TOIInput input = new b3TOIInput();
-        input.useFullTOIRadius = WORLDS.get(movingShape.worldIndex).useFullTOIRadius;
         return input;
     }
 
@@ -18512,20 +17356,6 @@ final class B3WorldPort {
         return b3ComputeCompoundAABB(shape.compound, xf);
     }
 
-    private static void synchronizeFastShapeProxy(WorldSlot world, BodySlot body, ShapeSlot shape) {
-        b3AABB old = shape.fatAabb.copy();
-        shape.aabb = shapeAabbAt(shape, body.position, body.rotation);
-        if (shape.proxyKey == B3_NULL_INDEX) {
-            return;
-        }
-        if (b3AABB_Contains(old, shape.aabb)) {
-            shape.fatAabb = old;
-            return;
-        }
-        shape.fatAabb = expand(shape.aabb, shape.aabbMargin);
-        b3BroadPhase_EnlargeProxy(world.broadPhase, shape.proxyKey, shape.fatAabb);
-    }
-
     private static void moveShapeProxyForBodyTransform(WorldSlot world, BodySlot body, ShapeSlot shape) {
         b3AABB old = shape.fatAabb.copy();
         updateShapeAabbs(body, shape);
@@ -18593,66 +17423,6 @@ final class B3WorldPort {
         }
     }
 
-    private static b3Vec3 computeBodyMaxExtent(WorldSlot world, BodySlot body) {
-        b3Vec3 result = new b3Vec3();
-        for (int shapeIndex : body.shapeIndices) {
-            ShapeSlot shape = world.shapes.get(shapeIndex);
-            b3Vec3 extent;
-            if (shape.type == b3_sphereShape) {
-                b3Vec3 radius = new b3Vec3(shape.sphere.radius, shape.sphere.radius, shape.sphere.radius);
-                b3Vec3 point = b3Add(b3Sub(shape.sphere.center, body.localCenter), radius);
-                extent = b3Abs(b3Sub(point, body.localCenter));
-            } else if (shape.type == b3_capsuleShape) {
-                b3Vec3 c1 = b3Sub(shape.capsule.center1, body.localCenter);
-                b3Vec3 c2 = b3Sub(shape.capsule.center2, body.localCenter);
-                b3Vec3 radius = new b3Vec3(shape.capsule.radius, shape.capsule.radius, shape.capsule.radius);
-                extent = b3Add(b3Max(c1, c2), radius);
-            } else if (shape.type == b3_hullShape) {
-                extent = b3ComputeHullExtent(shape.hull, body.localCenter).maxExtent;
-            } else if (shape.type == b3_meshShape) {
-                b3AABB box = b3ComputeMeshAABB(shape.mesh.data, b3Transform_identity, shape.mesh.scale);
-                b3Vec3 p = new b3Vec3(
-                        body.localCenter.x - box.lowerBound.x > box.upperBound.x - body.localCenter.x
-                                ? box.lowerBound.x
-                                : box.upperBound.x,
-                        body.localCenter.y - box.lowerBound.y > box.upperBound.y - body.localCenter.y
-                                ? box.lowerBound.y
-                                : box.upperBound.y,
-                        body.localCenter.z - box.lowerBound.z > box.upperBound.z - body.localCenter.z
-                                ? box.lowerBound.z
-                                : box.upperBound.z);
-                extent = b3Abs(p);
-            } else {
-                extent = new b3Vec3();
-            }
-            result = b3Max(result, extent);
-        }
-        return result;
-    }
-
-    private static float computeBodyMinExtent(WorldSlot world, BodySlot body) {
-        float result = Float.MAX_VALUE;
-        for (int shapeIndex : body.shapeIndices) {
-            ShapeSlot shape = world.shapes.get(shapeIndex);
-            float extent;
-            if (shape.type == b3_sphereShape) {
-                extent = shape.sphere.radius;
-            } else if (shape.type == b3_capsuleShape) {
-                extent = shape.capsule.radius;
-            } else if (shape.type == b3_hullShape) {
-                extent = b3ComputeHullExtent(shape.hull, body.localCenter).minExtent;
-            } else {
-                extent = shape.aabbMargin;
-            }
-            result = b3MinFloat(result, extent);
-        }
-        return result == Float.MAX_VALUE ? 0 : result;
-    }
-
-    private static b3Vec3 modifiedCross(b3Vec3 a, b3Vec3 b) {
-        return new b3Vec3(a.y * b.z + a.z * b.y, a.z * b.x + a.x * b.z, a.x * b.y + a.y * b.x);
-    }
-
     private static b3Vec3 linearVelocity(SolverState state) {
         return state == null ? SOLVER_ZERO : state.linearVelocity;
     }
@@ -18673,10 +17443,6 @@ final class B3WorldPort {
         float by = vB.y + (wB.z * rB.x - wB.x * rB.z);
         float bz = vB.z + (wB.x * rB.y - wB.y * rB.x);
         return (bx - ax) * axis.x + (by - ay) * axis.y + (bz - az) * axis.z;
-    }
-
-    private static b3Vec3 mulContactMatrix(ContactConstraint c, b3Matrix3 matrix, b3Vec3 vector) {
-        return c.wide ? mulSymmetric(matrix, vector) : b3MulMV(matrix, vector);
     }
 
     private static void applyLinearImpulse(ContactConstraint c, b3Vec3 rA, b3Vec3 rB, b3Vec3 impulse) {
@@ -18918,12 +17684,6 @@ final class B3WorldPort {
         result.restitutionCallback = source.restitutionCallback;
         result.enableSleep = source.enableSleep;
         result.enableContinuous = source.enableContinuous;
-        result.enableDynamicMeshContacts = source.enableDynamicMeshContacts;
-        result.enableMeshGhostFiltering = source.enableMeshGhostFiltering;
-        result.useFullTOIRadius = source.useFullTOIRadius;
-        result.enableAdaptiveSolverWorkers = source.enableAdaptiveSolverWorkers;
-        result.useCurrentRevision = source.useCurrentRevision;
-        result.enableStagedStep = source.enableStagedStep;
         result.enqueueTypedTask = source.enqueueTypedTask;
         result.workerCount = source.workerCount;
         result.enqueueTask = source.enqueueTask;
@@ -18957,7 +17717,7 @@ final class B3WorldPort {
         Object userTreeTask;
         long[] currentPairKeys = new long[0];
         final CurrentPairWorker[] currentPairWorkers;
-        final B3PairTraversal.Seeds currentCrossSeeds;
+        final B3PairTraversal.Seeds crossSeeds;
         int[] currentMovedSiblings = new int[0];
         b3Vec3 gravity;
         float hitEventThreshold;
@@ -19018,14 +17778,7 @@ final class B3WorldPort {
         boolean enableSleep;
         boolean enableWarmStarting = true;
         boolean enableContinuous;
-        final boolean enableDynamicMeshContacts;
-        final boolean enableMeshGhostFiltering;
-        final boolean useFullTOIRadius;
-        final boolean enableAdaptiveSolverWorkers;
-        final boolean revised;
-        final boolean enableStagedStep;
         final b3EnqueueTypedTaskCallback enqueueTypedTask;
-        final int[] solverContactCounts;
         float lastInvH;
         float lastInvDt;
         long stepIndex;
@@ -19072,16 +17825,11 @@ final class B3WorldPort {
         final java.util.ArrayList<b3JointEvent> jointEvents = new java.util.ArrayList<>();
 
         WorldSlot(int index, int generation, b3WorldDef def) {
-            this(index, generation, def, true);
-        }
-
-        WorldSlot(int index, int generation, b3WorldDef def, boolean currentReference) {
             this.index = index;
             this.generation = generation;
-            currentPairWorkers = currentReference ? new CurrentPairWorker[B3_MAX_WORKERS] : null;
-            currentCrossSeeds = currentReference ? new B3PairTraversal.Seeds() : null;
-            broadPhase = currentReference ? B3BroadPhasePort.createCurrent(def.capacity)
-                    : b3CreateBroadPhase(def.capacity);
+            currentPairWorkers = new CurrentPairWorker[B3_MAX_WORKERS];
+            crossSeeds = new B3PairTraversal.Seeds();
+            broadPhase = B3BroadPhasePort.createCurrent(def.capacity);
             gravity = def.gravity.copy();
             hitEventThreshold = def.hitEventThreshold;
             restitutionThreshold = def.restitutionThreshold;
@@ -19099,14 +17847,7 @@ final class B3WorldPort {
                     : B3WorldPort::defaultRestitution;
             enableSleep = def.enableSleep;
             enableContinuous = def.enableContinuous;
-            revised = def.useCurrentRevision;
-            enableMeshGhostFiltering = revised || def.enableMeshGhostFiltering;
-            enableDynamicMeshContacts = def.enableDynamicMeshContacts || enableMeshGhostFiltering;
-            useFullTOIRadius = revised || def.useFullTOIRadius;
-            enableAdaptiveSolverWorkers = def.enableAdaptiveSolverWorkers;
             enqueueTypedTask = def.enqueueTypedTask;
-            enableStagedStep = revised || def.enableStagedStep || enqueueTypedTask != null;
-            solverContactCounts = enableAdaptiveSolverWorkers ? new int[2 * B3_GRAPH_COLOR_COUNT] : null;
             userData = def.userData;
             createDebugShape = def.createDebugShape;
             destroyDebugShape = def.destroyDebugShape;
@@ -19230,14 +17971,14 @@ final class B3WorldPort {
         float gravityScale;
         float sleepThreshold;
         float safetyFactor;
-        boolean enableGyroscopicTorque = true;
+        boolean enableGyroscopicTorque;
         float sleepTime;
         float sleepVelocity;
         float replaySleepTime = -1.0f;
         String name;
         int nameId;
         Object userData;
-        b3MotionLocks motionLocks;
+        boolean fixedRotation;
         boolean enableSleep;
         boolean awake;
         boolean bullet;
@@ -19262,7 +18003,7 @@ final class B3WorldPort {
         b3Matrix3 localInverseInertia = new b3Matrix3();
         b3Matrix3 worldInverseInertia = new b3Matrix3();
         b3Matrix3 gyroInertia = new b3Matrix3();
-        float minExtent = Float.MAX_VALUE;
+        float minExtent = B3_HUGE();
         b3Vec3 maxExtent = new b3Vec3();
         final b3BodyMoveEvent moveEvent = new b3BodyMoveEvent();
         final java.util.ArrayList<Integer> shapeIndices = new java.util.ArrayList<>();
@@ -19283,17 +18024,10 @@ final class B3WorldPort {
             gravityScale = def.gravityScale;
             sleepThreshold = def.sleepThreshold;
             safetyFactor = def.safetyFactor;
-            enableGyroscopicTorque = WORLDS.get(worldIndex).currentCrossSeeds == null;
-            if (!enableGyroscopicTorque) {
-                minExtent = B3_HUGE();
-            }
             name = copyName(def.name);
             userData = def.userData;
-            motionLocks = def.motionLocks.copy();
-            if (def.fixedRotation) {
-                motionLocks.angularX = true;
-                motionLocks.angularY = true;
-                motionLocks.angularZ = true;
+            fixedRotation = def.fixedRotation;
+            if (fixedRotation) {
                 angularVelocity.set(0.0f, 0.0f, 0.0f);
             }
             enableSleep = def.enableSleep;
@@ -19371,7 +18105,7 @@ final class B3WorldPort {
                 mesh = (b3Mesh) geometry;
             } else if (t == b3_heightShape) {
                 heightField = (b3HeightFieldData) geometry;
-                if (WORLDS.get(w).enableMeshGhostFiltering && heightField.vertexFlags == null) {
+                if (heightField.vertexFlags == null) {
                     heightField.vertexFlags = B3MeshNeighbors.heightFlags(heightField);
                 }
             } else {
@@ -19602,7 +18336,6 @@ final class B3WorldPort {
         Softness preparedSphericalSpringSoftness = new Softness();
         boolean sphericalEnableSpring;
         boolean sphericalEnableMotor;
-        boolean sphericalMotorInFrameA;
         boolean sphericalEnableCone;
         boolean sphericalEnableTwist;
         boolean revolutePrepared;
@@ -19773,7 +18506,6 @@ final class B3WorldPort {
             sphericalUpperTwist = b3ClampFloat(hi, -.99f * B3_PI, .99f * B3_PI);
             sphericalMaxMotorTorque = def.maxMotorTorque;
             sphericalMotorVelocity = def.motorVelocity.copy();
-            sphericalMotorInFrameA = def.motorInFrameA || WORLDS.get(worldIndex).revised;
             sphericalEnableSpring = def.enableSpring;
             sphericalEnableCone = def.enableConeLimit;
             sphericalEnableTwist = def.enableTwistLimit;
@@ -19925,45 +18657,14 @@ final class B3WorldPort {
     private static final class MeshTriangleCollector implements b3MeshQueryFcn {
         int[] indices = new int[16];
         int count;
-        boolean dynamic;
-        final java.util.ArrayList<b3LocalManifold> manifolds = new java.util.ArrayList<>();
-
-        b3LocalManifold manifold(int slot) {
-            if (slot == manifolds.size()) {
-                b3LocalManifold value = new b3LocalManifold(32);
-                manifolds.add(value);
-                return value;
-            }
-            b3LocalManifold value = manifolds.get(slot);
-            value.normal.set(0, 0, 0);
-            value.triangleNormal.set(0, 0, 0);
-            value.triangleFlags = 0;
-            value.feature = 0;
-            value.i3 = 0;
-            value.i2 = 0;
-            value.i1 = 0;
-            value.triangleIndex = 0;
-            value.pointCount = 0;
-            value.squaredDistance = 0;
-            for (b3LocalManifoldPoint point : value.points) {
-                point.point.set(0, 0, 0);
-                point.separation = 0;
-                point.triangleIndex = 0;
-                point.pair.owner1 = point.pair.index1 = point.pair.owner2 = point.pair.index2 = 0;
-            }
-            return value;
-        }
 
         @Override
         public boolean invoke(b3Vec3 a, b3Vec3 b, b3Vec3 c, int index, Object context) {
-            if (!dynamic && count >= B3_MAX_MESH_CONTACT_TRIANGLES) {
-                return false;
-            }
             if (count == indices.length) {
                 indices = java.util.Arrays.copyOf(indices, indices.length + (indices.length >> 1));
             }
             indices[count++] = index;
-            return dynamic || count < B3_MAX_MESH_CONTACT_TRIANGLES;
+            return true;
         }
     }
 
@@ -20412,25 +19113,7 @@ final class B3WorldPort {
                 baseRotationY[slot] = body.rotation.v.y;
                 baseRotationZ[slot] = body.rotation.v.z;
                 baseRotationS[slot] = body.rotation.s;
-                int flags = 1;
-                if (body.motionLocks.linearX) {
-                    flags |= 1 << 1;
-                }
-                if (body.motionLocks.linearY) {
-                    flags |= 1 << 2;
-                }
-                if (body.motionLocks.linearZ) {
-                    flags |= 1 << 3;
-                }
-                if (body.motionLocks.angularX) {
-                    flags |= 1 << 4;
-                }
-                if (body.motionLocks.angularY) {
-                    flags |= 1 << 5;
-                }
-                if (body.motionLocks.angularZ) {
-                    flags |= 1 << 6;
-                }
+                int flags = body.fixedRotation ? 1 | (7 << 4) : 1;
                 if (body.allowFastRotation) {
                     flags |= 1 << 7;
                 }
@@ -20709,7 +19392,6 @@ final class B3WorldPort {
         Softness softness;
         boolean wide;
         boolean directWide;
-        boolean current;
         boolean liftToi;
         boolean enableHitEvents;
         boolean meshContact;

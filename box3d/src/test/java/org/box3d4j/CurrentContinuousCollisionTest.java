@@ -47,7 +47,7 @@ final class CurrentContinuousCollisionTest {
 
     private void verify(int workers) throws Exception {
         ByteBuffer bytes;
-        try (InputStream input = getClass().getResourceAsStream("ccd-f36d061.bin.gz")) {
+        try (InputStream input = getClass().getResourceAsStream("ccd.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
@@ -60,7 +60,7 @@ final class CurrentContinuousCollisionTest {
             definition.gravity = vector(bytes);
             definition.enableSleep = false;
             definition.workerCount = workers;
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
+            b3WorldId world = B3.b3CreateWorld(definition);
             try {
                 b3BodyId ground = b3CreateBody(world, b3DefaultBodyDef());
                 b3ShapeDef shape = b3DefaultShapeDef();
@@ -74,8 +74,7 @@ final class CurrentContinuousCollisionTest {
                 body.safetyFactor = bytes.getFloat();
                 body.isBullet = bytes.getInt() != 0;
                 body.allowFastRotation = true;
-                body.motionLocks.linearX = bytes.getInt() != 0;
-                body.motionLocks.linearZ = bytes.getInt() != 0;
+                body.fixedRotation = bytes.getInt() != 0;
                 int kind = bytes.getInt();
                 b3BodyId id = b3CreateBody(world, body);
                 if (kind == 0) {
@@ -124,7 +123,7 @@ final class CurrentContinuousCollisionTest {
             definition.gravity = new b3Vec3();
             definition.enableSleep = false;
             definition.workerCount = workers;
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
+            b3WorldId world = B3.b3CreateWorld(definition);
             try {
                 List<Long> calls = Collections.synchronizedList(new ArrayList<>());
                 b3World_SetCustomFilterCallback(world, (b3ShapeId a, b3ShapeId b, Object context) -> {

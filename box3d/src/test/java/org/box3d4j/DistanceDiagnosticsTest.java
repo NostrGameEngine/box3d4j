@@ -33,7 +33,7 @@ final class DistanceDiagnosticsTest {
     @Test
     void nativeWitnessesCountersAndCachesMatchForOverlapAndSeparatedColdAndWarmQueries() throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("distance-diagnostics-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("distance-diagnostics.bin")) {
             assertNotNull(input);
             fixture = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

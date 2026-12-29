@@ -39,7 +39,7 @@ final class CurrentCompoundContactTest {
     }
 
     private void runFixture(int workers) throws Exception {
-        try (java.io.InputStream raw = getClass().getResourceAsStream("compound-contact-f36d061.bin.gz")) {
+        try (java.io.InputStream raw = getClass().getResourceAsStream("compound-contact.bin.gz")) {
             if (raw == null) {
                 throw new AssertionError("missing native compound fixture");
             }

@@ -36,7 +36,7 @@ final class CurrentUpstreamJointTest {
     void creatingANonCollidingJointClearsExistingContacts() {
         b3WorldDef wd = b3DefaultWorldDef();
         wd.gravity = new b3Vec3();
-        b3WorldId world = B3WorldPort.createWorldForCurrentReference(wd);
+        b3WorldId world = B3.b3CreateWorld(wd);
         try {
             b3BodyDef bd = b3DefaultBodyDef();
             bd.type = b3_dynamicBody;
@@ -68,7 +68,7 @@ final class CurrentUpstreamJointTest {
     void disablingNonDynamicJointEndpointsPreservesTheStaticSolverSet() {
         b3WorldDef wd = b3DefaultWorldDef();
         wd.gravity = new b3Vec3();
-        b3WorldId world = B3WorldPort.createWorldForCurrentReference(wd);
+        b3WorldId world = B3.b3CreateWorld(wd);
         try {
             b3BodyDef bd = b3DefaultBodyDef();
             bd.type = b3_dynamicBody;

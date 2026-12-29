@@ -898,11 +898,9 @@ final class B3RecPlayerPort {
                     hit.normal = r.vec3();
                     r.f32();
                     hit.point = new b3Pos(r.vec3());
-                    if (B3RecordingPort.isCurrentRecording(r.data)) {
-                        r.i32();
-                        r.i32();
-                        r.i32();
-                    }
+                    r.i32();
+                    r.i32();
+                    r.i32();
                     parsed.hits.add(hit);
                 }
                 r.bool();

@@ -161,12 +161,12 @@ int main(void)
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
     b3CollideTriangleAndSphere(&manifold, 8, triangle, &triangleSphere);
     PrintManifold("sphereTriangleFace", &manifold);
-    printf("triMeta %d %08x\n", manifold.feature, Bits(manifold.squaredDistance));
+    printf("triMeta %d\n", manifold.feature);
     triangleSphere.center = (b3Vec3){2.1f, 0.2f, -1.9f};
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
     b3CollideTriangleAndSphere(&manifold, 8, triangle, &triangleSphere);
     PrintManifold("sphereTriangleEdge", &manifold);
-    printf("triMeta %d %08x\n", manifold.feature, Bits(manifold.squaredDistance));
+    printf("triMeta %d\n", manifold.feature);
     triangleSphere.center = (b3Vec3){0.0f, -0.2f, 0.0f};
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
     b3CollideTriangleAndSphere(&manifold, 8, triangle, &triangleSphere);
@@ -199,12 +199,12 @@ int main(void)
     b3Vec3 hv3 = {3.0f, -0.8f, -3.0f};
     sat = (b3SATCache){0};
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
-    b3CollideTriangleAndHull(&manifold, 8, hv1, hv2, hv3, 0, &box.base, &sat, true);
+    b3CollideTriangleAndHull(&manifold, 8, hv1, hv2, hv3, &box.base, &sat, true);
     PrintManifold("hullTriangleFace", &manifold);
     printf("hullTriMeta %d %08x %d %d %d %d\n", manifold.feature, Bits(sat.separation),
            sat.type, sat.indexA, sat.indexB, sat.hit);
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
-    b3CollideTriangleAndHull(&manifold, 8, hv1, hv2, hv3, 0, &box.base, &sat, true);
+    b3CollideTriangleAndHull(&manifold, 8, hv1, hv2, hv3, &box.base, &sat, true);
     PrintManifold("hullTriangleCached", &manifold);
     printf("hullTriMeta %d %08x %d %d %d %d\n", manifold.feature, Bits(sat.separation),
            sat.type, sat.indexA, sat.indexB, sat.hit);
@@ -214,45 +214,45 @@ int main(void)
     b3Vec3 sv3 = {3.0f, -1.02f, -3.0f};
     sat = (b3SATCache){0};
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
-    b3CollideTriangleAndHull(&manifold, 8, sv1, sv2, sv3, 0, &box.base, &sat, true);
+    b3CollideTriangleAndHull(&manifold, 8, sv1, sv2, sv3, &box.base, &sat, true);
     PrintManifold("hullTriangleSpeculative", &manifold);
     printf("hullTriMeta %d %08x %d %d %d %d\n", manifold.feature, Bits(sat.separation),
            sat.type, sat.indexA, sat.indexB, sat.hit);
     sat = (b3SATCache){0};
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
-    b3CollideTriangleAndHull(&manifold, 8, sv1, sv2, sv3, 0, &box.base, &sat, false);
+    b3CollideTriangleAndHull(&manifold, 8, sv1, sv2, sv3, &box.base, &sat, false);
     PrintManifold("hullTriangleSpeculativeDisabled", &manifold);
     printf("hullTriMeta %d %08x %d %d %d %d\n", manifold.feature, Bits(sat.separation),
            sat.type, sat.indexA, sat.indexB, sat.hit);
 
     sat = (b3SATCache){.type = b3_manualFaceAxisA};
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
-    b3CollideTriangleAndHull(&manifold, 8, hv1, hv2, hv3, b3_allFlatEdges, &box.base, &sat, true);
+    b3CollideTriangleAndHull(&manifold, 8, hv1, hv2, hv3, &box.base, &sat, true);
     PrintManifold("hullTriangleManualA", &manifold);
     printf("hullTriMeta %d %08x %d %d %d %d\n", manifold.feature, Bits(sat.separation),
            sat.type, sat.indexA, sat.indexB, sat.hit);
     sat = (b3SATCache){.type = b3_manualFaceAxisB};
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
-    b3CollideTriangleAndHull(&manifold, 8, hv1, hv2, hv3, b3_allFlatEdges, &box.base, &sat, true);
+    b3CollideTriangleAndHull(&manifold, 8, hv1, hv2, hv3, &box.base, &sat, true);
     PrintManifold("hullTriangleManualB", &manifold);
     printf("hullTriMeta %d %08x %d %d %d %d\n", manifold.feature, Bits(sat.separation),
            sat.type, sat.indexA, sat.indexB, sat.hit);
     sat = (b3SATCache){.type = b3_manualEdgePairAxis};
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
-    b3CollideTriangleAndHull(&manifold, 8, hv1, hv2, hv3, b3_allFlatEdges, &box.base, &sat, true);
+    b3CollideTriangleAndHull(&manifold, 8, hv1, hv2, hv3, &box.base, &sat, true);
     PrintManifold("hullTriangleManualEdge", &manifold);
     printf("hullTriMeta %d %08x %d %d %d %d\n", manifold.feature, Bits(sat.separation),
            sat.type, sat.indexA, sat.indexB, sat.hit);
 
     sat = (b3SATCache){0};
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
-    b3CollideTriangleAndHull(&manifold, 8, (b3Vec3){-3.0f, -1.2f, -3.0f}, (b3Vec3){0.0f, -1.2f, 3.0f}, (b3Vec3){3.0f, -1.2f, -3.0f}, 0, &box.base, &sat, true);
+    b3CollideTriangleAndHull(&manifold, 8, (b3Vec3){-3.0f, -1.2f, -3.0f}, (b3Vec3){0.0f, -1.2f, 3.0f}, (b3Vec3){3.0f, -1.2f, -3.0f}, &box.base, &sat, true);
     PrintManifold("hullTriangleMiss", &manifold);
     printf("hullTriMeta %d %08x %d %d %d %d\n", manifold.feature, Bits(sat.separation),
            sat.type, sat.indexA, sat.indexB, sat.hit);
     sat = (b3SATCache){0};
     memset(points, 0, sizeof(points)); manifold = MakeManifold(points);
-    b3CollideTriangleAndHull(&manifold, 8, (b3Vec3){-3.0f, 0.8f, -3.0f}, (b3Vec3){0.0f, 0.8f, 3.0f}, (b3Vec3){3.0f, 0.8f, -3.0f}, 0, &box.base, &sat, true);
+    b3CollideTriangleAndHull(&manifold, 8, (b3Vec3){-3.0f, 0.8f, -3.0f}, (b3Vec3){0.0f, 0.8f, 3.0f}, (b3Vec3){3.0f, 0.8f, -3.0f}, &box.base, &sat, true);
     PrintManifold("hullTriangleBack", &manifold);
     printf("hullTriMeta %d %08x %d %d %d %d\n", manifold.feature, Bits(sat.separation),
            sat.type, sat.indexA, sat.indexB, sat.hit);

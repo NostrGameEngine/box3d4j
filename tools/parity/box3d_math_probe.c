@@ -25,7 +25,7 @@ int main(void)
     b3Version version = b3GetVersion();
     printf("version %d %d %d %d\n", version.major, version.minor, version.revision, b3IsDoublePrecision());
 
-    printf("constants %d %d %08x\n", B3_GYROSCOPIC_ITERATIONS, B3_MAX_MESH_CONTACT_TRIANGLES, Bits(B3_PARALLEL_EDGE_TOL));
+    printf("constants %d %08x\n", B3_GYROSCOPIC_ITERATIONS, Bits(B3_PARALLEL_EDGE_TOL));
 
     float atanInputs[][2] = {
         {1.0f, 0.0f}, {-1.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, -1.0f},

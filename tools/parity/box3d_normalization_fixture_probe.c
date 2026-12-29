@@ -1,4 +1,4 @@
-// Generate against Box3D f36d061 with -DNDEBUG and -ffp-contract=off.
+// Generate against Box3D 804557e with -DNDEBUG and -ffp-contract=off.
 #include "box3d/math_functions.h"
 #include <float.h>
 #include <math.h>

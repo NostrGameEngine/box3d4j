@@ -2,14 +2,13 @@ package org.box3d4j.samples;
 
 import static org.box3d4j.B3.b3CreateBody;
 import static org.box3d4j.B3.b3CreateCapsuleShape;
-import static org.box3d4j.B3.b3CreateHullShape;
 import static org.box3d4j.B3.b3CreateWorld;
 import static org.box3d4j.B3.b3DefaultBodyDef;
 import static org.box3d4j.B3.b3DefaultShapeDef;
 import static org.box3d4j.B3.b3DefaultWorldDef;
-import static org.box3d4j.B3.b3MakeBoxHull;
 import static org.box3d4j.B3.b3_dynamicBody;
 
+import org.box3d4j.B3;
 import org.box3d4j.b3BodyDef;
 import org.box3d4j.b3BodyId;
 import org.box3d4j.b3Capsule;
@@ -36,14 +35,11 @@ public final class CapsuleStack {
             debugHooks.applyTo(worldDef);
         }
         b3WorldId world = b3CreateWorld(worldDef);
-        addGround(world, 40.0f);
+        b3BodyId ground = SampleGround.create(world, 40.0f);
 
         b3BodyDef bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
-        bodyDef.motionLocks.linearZ = true;
-        bodyDef.motionLocks.angularX = true;
-        bodyDef.motionLocks.angularY = true;
-        bodyDef.motionLocks.angularZ = true;
+        bodyDef.fixedRotation = true;
         float radius = 0.5f;
         b3Capsule capsule = new b3Capsule(new b3Vec3(-1.0f, 0.0f, 0.0f),
                 new b3Vec3(1.0f, 0.0f, 0.0f), radius);
@@ -54,6 +50,7 @@ public final class CapsuleStack {
             bodyDef.position = new b3Pos(0.0f, y, 0.0f);
             b3BodyId body = b3CreateBody(world, bodyDef);
             b3CreateCapsuleShape(body, shapeDef, capsule);
+            SampleMotionLock.create(ground, body, false, false, true, false, B3.b3Quat_identity);
             if (i == 0) {
                 focus = body;
             }
@@ -69,13 +66,5 @@ public final class CapsuleStack {
             }
             return scene.result();
         }
-    }
-
-    private static void addGround(b3WorldId world, float extent) {
-        b3BodyDef bodyDef = b3DefaultBodyDef();
-        bodyDef.name = "ground";
-        bodyDef.position = new b3Pos(0.0f, -1.0f, 0.0f);
-        b3BodyId ground = b3CreateBody(world, bodyDef);
-        b3CreateHullShape(ground, b3DefaultShapeDef(), b3MakeBoxHull(extent, 1.0f, extent).base);
     }
 }

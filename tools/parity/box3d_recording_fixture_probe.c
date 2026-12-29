@@ -1,4 +1,4 @@
-// Build against f36d061 with scalar C and -ffp-contract=off.
+// Build against 804557e with scalar C and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include "recording.h"
 #include "joint.h"

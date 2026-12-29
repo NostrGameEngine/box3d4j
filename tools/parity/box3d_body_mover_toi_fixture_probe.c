@@ -1,4 +1,4 @@
-// Compile with f36d061's include and test directories, scalar C, -ffp-contract=off.
+// Compile with 804557e's include and test directories, scalar C, -ffp-contract=off.
 // The output path is argv[1]. Captures every input/output of its eleven mover TOI subtests.
 #include "box3d/box3d.h"
 #include "box3d/collision.h"

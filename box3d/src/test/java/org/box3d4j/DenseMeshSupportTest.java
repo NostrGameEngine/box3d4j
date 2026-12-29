@@ -32,7 +32,6 @@ class DenseMeshSupportTest {
     void aWideBodyKeepsSupportAcrossMoreThanTheNativeTriangleCacheCapacity() {
         b3MeshData mesh = b3CreateGridMesh(64, 64, .01f, 1, true);
         b3WorldDef worldDef = b3DefaultWorldDef();
-        worldDef.enableDynamicMeshContacts = true;
         b3WorldId world = b3CreateWorld(worldDef);
         b3Recording recording = b3CreateRecording(64);
         try {

@@ -239,9 +239,7 @@ final class CurrentUpstreamDeltaTest {
         try {
             b3BodyDef bodyDef = b3DefaultBodyDef();
             bodyDef.type = b3_dynamicBody;
-            bodyDef.motionLocks.angularX = true;
-            bodyDef.motionLocks.angularY = true;
-            bodyDef.motionLocks.angularZ = true;
+            bodyDef.fixedRotation = true;
             b3BodyId body = b3CreateBody(world, bodyDef);
             b3MassData massData = new b3MassData();
             massData.mass = 5.0f;
@@ -251,9 +249,9 @@ final class CurrentUpstreamDeltaTest {
             assertEquals(5.0f, b3Body_GetMass(body));
             assertEquals(0.2f, b3Body_GetInverseMass(body));
             b3Matrix3 inertia = b3Body_GetLocalRotationalInertia(body);
-            assertEquals(0.0f, inertia.cx.x);
-            assertEquals(0.0f, inertia.cy.y);
-            assertEquals(0.0f, inertia.cz.z);
+            assertEquals(2.0f, inertia.cx.x);
+            assertEquals(4.0f, inertia.cy.y);
+            assertEquals(8.0f, inertia.cz.z);
         } finally {
             b3DestroyWorld(world);
         }

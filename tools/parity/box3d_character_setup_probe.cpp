@@ -248,9 +248,7 @@ static b3BodyId CreateRigidCharacter(b3WorldId world)
 	b3BodyDef bodyDef = b3DefaultBodyDef();
 	bodyDef.type = b3_dynamicBody;
 	bodyDef.position = {7.5f, 2.0f, 9.0f};
-	bodyDef.motionLocks.angularX = true;
-	bodyDef.motionLocks.angularY = true;
-	bodyDef.motionLocks.angularZ = true;
+	bodyDef.fixedRotation = true;
 	bodyDef.enableSleep = false;
 	bodyDef.enableContactRecycling = false;
 	bodyDef.name = "character";

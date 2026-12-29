@@ -73,13 +73,12 @@ final class ManifoldSampleSetupParityTest {
         b3SimplexCache simplex = state.simplexCache;
         b3SATCache sat = state.satCache;
         StringBuilder line = new StringBuilder(String.format(Locale.ROOT,
-                "%s %d %08x %08x %08x %08x %08x %08x %d %08x %d %d %d %d %d %08x %d %d %d %d %d %08x",
+                "%s %d %08x %08x %08x %08x %08x %08x %d %d %08x %d %d %d %d %d %08x",
                 label, manifold.pointCount,
                 bits(manifold.normal.x), bits(manifold.normal.y), bits(manifold.normal.z),
                 bits(manifold.triangleNormal.x), bits(manifold.triangleNormal.y),
                 bits(manifold.triangleNormal.z), manifold.feature,
-                bits(manifold.squaredDistance), manifold.triangleIndex, manifold.i1,
-                manifold.i2, manifold.i3, manifold.triangleFlags,
+                manifold.triangleIndex,
                 bits(sat.separation), sat.type, sat.indexA, sat.indexB, sat.hit,
                 simplex.count, bits(simplex.metric)));
         for (int i = 0; i < 4; ++i) {

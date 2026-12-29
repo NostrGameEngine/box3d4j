@@ -119,7 +119,7 @@ final class B3Hull {
         }
     }
 
-    static b3HullData createHull(b3Vec3[] points, int pointCount, int maxVertexCount, boolean checkWidth) {
+    static b3HullData createHull(b3Vec3[] points, int pointCount, int maxVertexCount) {
         if (points == null || pointCount < 4 || pointCount > points.length) {
             return null;
         }
@@ -127,7 +127,7 @@ final class B3Hull {
         int clampedMaxCount = b3ClampInt(maxVertexCount, 4, B3_HULL_LIMIT);
         b3Vec3[] shifted = b3Vec3.array(pointCount);
         Builder builder = new Builder();
-        if (!construct(builder, points, pointCount, clampedMaxCount, origin, shifted, checkWidth)) {
+        if (!construct(builder, points, pointCount, clampedMaxCount, origin, shifted)) {
             return null;
         }
         if (builder.finalVertexCount > B3_MAX_HULL_VERTICES || builder.finalFaceCount > B3_MAX_HULL_FACES
@@ -839,7 +839,7 @@ final class B3Hull {
     }
 
     private static boolean construct(Builder b, b3Vec3[] points, int pointCount, int maxVertexCount,
-            b3Vec3 origin, b3Vec3[] shiftedPoints, boolean checkWidth) {
+            b3Vec3 origin, b3Vec3[] shiftedPoints) {
         for (int i = 0; i < pointCount; ++i) {
             shiftedPoints[i] = b3Sub(points[i], origin);
         }
@@ -857,7 +857,7 @@ final class B3Hull {
             vertex = nextConflictVertex(b);
             --budget;
         }
-        if (checkWidth && isThin(b)) {
+        if (isThin(b)) {
             return false;
         }
         cleanHull(b, origin);

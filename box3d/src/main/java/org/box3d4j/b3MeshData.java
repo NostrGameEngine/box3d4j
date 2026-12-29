@@ -31,21 +31,20 @@ public class b3MeshData {
     public byte[] materialIndices = new byte[0];
     public byte[] flags = new byte[0];
 
-    // Derived adjacency data is separate from the version 11 snapshot geometry.
     byte[] edgeAngles;
     byte[] vertexFlags;
     int[] ringStarts;
     short[] ringEntries;
 
     /**
-     * Encodes a self-contained Box3D 804557e geometry blob with a content hash.
+     * Encodes a self-contained native geometry blob with a content hash.
      */
-    public byte[] toCurrentBytes() {
-        return B3MeshFormat.write(this, false, true);
+    public byte[] toBytes() {
+        return B3MeshFormat.write(this, false);
     }
 
     /**
-     * Reads and validates geometry from either supported native revision.
+     * Reads and validates geometry from the native layout.
      */
     public static b3MeshData fromBytes(byte[] bytes) {
         return B3MeshFormat.read(bytes);

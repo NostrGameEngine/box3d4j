@@ -29,39 +29,8 @@ public class b3WorldDef {
     public boolean enableSleep;
     public boolean enableContinuous;
     /**
-     * Select the Box3D 804557e step, mesh contacts, TOI radius, spherical motor frame
-     * and native recording 9.11 with snapshot 12. Leave false for recording 6.9.
-     */
-    public boolean useCurrentRevision;
-    /**
-     * Use the full radius target from Box3D 804557e for continuous collisions and mover sweeps.
-     * This Java-specific recording option is fixed when the world is created.
-     */
-    public boolean useFullTOIRadius;
-    /**
-     * Retain all nearby mesh and height-field triangles for each contact. Set to
-     * true before creating a world to extend Box3D's default 512-triangle limit.
-     * This Java-specific setting is fixed for the lifetime of the world.
-     */
-    public boolean enableDynamicMeshContacts;
-    /**
-     * Use the 804557e mesh pipeline with neighbor filtering and up to eight manifolds per contact.
-     * This also enables the dynamically sized triangle query.
-     */
-    public boolean enableMeshGhostFiltering;
-    /**
-     * Limit solver tasks to the available work on each step. Other stages keep the configured
-     * worker count. Disabled by default to preserve the original scheduler callbacks.
-     */
-    public boolean enableAdaptiveSolverWorkers;
-    /**
-     * Drive synchronous steps through the staged task scheduler from Box3D 804557e.
-     * Pull steps always use this scheduler.
-     */
-    public boolean enableStagedStep;
-    /**
-     * Optional typed enqueue hook. Setting this enables staged steps and takes precedence
-     * over the legacy string callback. The finish hook is optional with this callback.
+     * Optional typed enqueue hook. This takes precedence over the string callback.
+     * The finish hook is optional with this callback.
      */
     public b3EnqueueTypedTaskCallback enqueueTypedTask;
     public int workerCount;

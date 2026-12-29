@@ -38,7 +38,7 @@ final class CurrentContactEventSampleBehaviorTest {
     private static void verify(int workers) throws Exception {
         ByteBuffer expected;
         try (InputStream input = CurrentContactEventSampleBehaviorTest.class
-                .getResourceAsStream("current-contact-event-f36d061.bin")) {
+                .getResourceAsStream("current-contact-event.bin")) {
             assertNotNull(input);
             expected = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

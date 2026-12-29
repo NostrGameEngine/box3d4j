@@ -57,7 +57,7 @@ final class CurrentRecordingTest {
 
     private void verify(int workers) throws Exception {
         ByteBuffer fixture;
-        try (InputStream resource = getClass().getResourceAsStream("recordings69-f36d061.bin.gz");
+        try (InputStream resource = getClass().getResourceAsStream("recordings911.bin.gz");
                 GZIPInputStream gzip = new GZIPInputStream(resource)) {
             fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
@@ -75,8 +75,8 @@ final class CurrentRecordingTest {
     }
 
     private void verifyData(byte[] data, int scene, int workers) {
-        assertEquals(6, ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).getShort(4));
-        assertEquals(9, ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).getShort(6));
+        assertEquals(9, ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).getShort(4));
+        assertEquals(11, ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).getShort(6));
         b3RecPlayer player = b3CreatePlayer(data, data.length, workers);
         assertNotNull(player, "native player scene=" + scene);
         try {
@@ -101,7 +101,7 @@ final class CurrentRecordingTest {
     @Test
     void currentCaptureBodyDefinitionsAndMoverPlanePayloadsMatchNative() throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("recordings69-f36d061.bin.gz");
+        try (InputStream input = getClass().getResourceAsStream("recordings911.bin.gz");
                 GZIPInputStream gzip = new GZIPInputStream(input)) {
             fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
@@ -121,7 +121,7 @@ final class CurrentRecordingTest {
         wd.enableContinuous = false;
         wd.gravity = new b3Vec3(0, -2, 0);
         wd.isotropicInertiaTolerance = 0;
-        b3WorldId world = B3WorldPort.createWorldForCurrentReference(wd);
+        b3WorldId world = B3.b3CreateWorld(wd);
         b3Recording rec = b3CreateRecording(64);
         try {
             b3BodyDef bd = b3DefaultBodyDef();
@@ -166,7 +166,7 @@ final class CurrentRecordingTest {
             byte[] actual = b3Recording_GetData(rec);
             normalizeWorldHandles(expected);
             normalizeWorldHandles(actual);
-            assertArrayEquals(expected, actual, "complete recording 6.9 capture");
+            assertArrayEquals(expected, actual, "complete recording 9.11 capture");
         } finally {
             b3DestroyWorld(world);
             b3DestroyRecording(rec);

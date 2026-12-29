@@ -2065,11 +2065,18 @@ final class NonTouchingContactSnapshotParityTest {
         }
     }
 
-    private static void compile(Path root, Path exe) throws Exception {
-        List<String> cmd = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2", "-ffp-contract=off"));
-        if (!"simd".equals(System.getProperty("box3d4j.solver", "scalar"))) {
-            cmd.add("-DBOX3D_DISABLE_SIMD");
+    private static Path compiledProbe;
+
+    private static synchronized void compile(Path root, Path exe) throws Exception {
+        if (exe.equals(compiledProbe) && Files.isExecutable(exe)) {
+            return;
         }
+        if (!"simd".equals(System.getProperty("box3d4j.solver", "scalar"))) {
+            NativeProbe.compile(root, "box3d_contact_snapshot_probe.c", exe);
+            compiledProbe = exe;
+            return;
+        }
+        List<String> cmd = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2", "-ffp-contract=off"));
         cmd.addAll(Arrays.asList("-I" + root.resolve("vendor/box3d/include"),
                 "-I" + root.resolve("vendor/box3d/src")));
         try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {
@@ -2082,5 +2089,6 @@ final class NonTouchingContactSnapshotParityTest {
         Process p = new ProcessBuilder(cmd).directory(root.toFile()).redirectErrorStream(true).start();
         String text = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, p.waitFor(), text);
+        compiledProbe = exe;
     }
 }

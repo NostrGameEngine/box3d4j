@@ -34,7 +34,6 @@ final class StagedStepParityTest {
     private static void trace(List<String> rows, int workers, int bodies, boolean push) {
         b3WorldDef def = B3.b3DefaultWorldDef();
         def.workerCount = workers;
-        def.enableStagedStep = push;
         b3WorldId world = B3.b3CreateWorld(def);
         try {
             b3BodyDef bd = B3.b3DefaultBodyDef();

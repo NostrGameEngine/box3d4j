@@ -153,7 +153,7 @@ final class B3MeshContacts {
             limitClusters(clusters, capacity, transform.q);
         }
         for (MeshCluster cluster : clusters) {
-            cluster.points = B3WorldPort.reduceMeshPoints(cluster.points, cluster.triangleNormal, true);
+            cluster.points = B3WorldPort.reduceMeshPoints(cluster.points, cluster.triangleNormal);
         }
         return clusters;
     }

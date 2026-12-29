@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 final class CurrentBodyInertiaTest {
     @Test
     void nativeIsotropicClassificationIncludesThresholdNeighborsAndFixedRotation() throws Exception {
-        ByteBuffer bytes = fixture("inertia-f36d061.bin.gz");
+        ByteBuffer bytes = fixture("inertia.bin.gz");
         assertEquals(1280, bytes.getInt());
         for (int sample = 0; sample < 1280; sample++) {
             b3WorldDef definition = b3DefaultWorldDef();
@@ -49,13 +49,14 @@ final class CurrentBodyInertiaTest {
             float tolerance = bytes.getFloat();
             b3Matrix3 expectedInertia = matrix(bytes);
             boolean enabled = bytes.getInt() != 0;
-            assertEquals(enabled, B3BodyInertia.requiresGyroscopicTorque(expectedInertia, tolerance),
+            assertEquals(enabled,
+                    !fixed && B3BodyInertia.requiresGyroscopicTorque(expectedInertia, tolerance),
                     "formula " + sample);
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
+            b3WorldId world = B3.b3CreateWorld(definition);
             try {
                 b3BodyDef body = b3DefaultBodyDef();
                 body.type = b3_dynamicBody;
-                body.motionLocks.angularX = body.motionLocks.angularY = body.motionLocks.angularZ = fixed;
+                body.fixedRotation = fixed;
                 b3BodyId id = b3CreateBody(world, body);
                 b3MassData mass = new b3MassData();
                 mass.mass = 1;
@@ -85,7 +86,7 @@ final class CurrentBodyInertiaTest {
     }
 
     private void trajectories(int workers) throws Exception {
-        ByteBuffer bytes = fixture("gyro-trajectory-f36d061.bin.gz");
+        ByteBuffer bytes = fixture("gyro-trajectory.bin.gz");
         assertEquals(3, bytes.getInt());
         for (int sample = 0; sample < 3; sample++) {
             assertEquals(sample, bytes.getInt());
@@ -95,7 +96,7 @@ final class CurrentBodyInertiaTest {
             definition.enableContinuous = false;
             definition.isotropicInertiaTolerance = bytes.getFloat();
             definition.workerCount = workers;
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
+            b3WorldId world = B3.b3CreateWorld(definition);
             try {
                 int count = bytes.getInt();
                 assertEquals(32, count);
@@ -162,15 +163,15 @@ final class CurrentBodyInertiaTest {
 
     @Test
     void nativeExtentsMatchForMassRecomputationAndExplicitCenters() throws Exception {
-        ByteBuffer bytes = fixture("body-extents-f36d061.bin.gz");
+        ByteBuffer bytes = fixture("body-extents.bin.gz");
         assertEquals(108, bytes.getInt());
         for (int sample = 0; sample < 108; sample++) {
             assertEquals(sample, bytes.getInt());
             b3BodyDef body = b3DefaultBodyDef();
             body.type = bytes.getInt();
             boolean fixed = bytes.getInt() != 0;
-            body.motionLocks.angularX = body.motionLocks.angularY = body.motionLocks.angularZ = fixed;
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(b3DefaultWorldDef());
+            body.fixedRotation = fixed;
+            b3WorldId world = B3.b3CreateWorld(b3DefaultWorldDef());
             try {
                 b3BodyId id = b3CreateBody(world, body);
                 int count = bytes.getInt();

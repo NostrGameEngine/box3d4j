@@ -41,7 +41,7 @@ final class CurrentRestitutionTest {
 
     private void verify(int workers) throws Exception {
         ByteBuffer bytes;
-        try (InputStream input = getClass().getResourceAsStream("restitution-f36d061.bin.gz")) {
+        try (InputStream input = getClass().getResourceAsStream("restitution.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
@@ -72,7 +72,7 @@ final class CurrentRestitutionTest {
                     definition.isotropicInertiaTolerance = bytes.getFloat();
                     bytes.getInt(); // The native battery independently checks workers 1, 2 and 4.
                     definition.workerCount = workers;
-                    world = B3WorldPort.createWorldForCurrentReference(definition);
+                    world = B3.b3CreateWorld(definition);
                     bodies.clear();
                     frame = 0;
                     worlds++;
@@ -127,7 +127,7 @@ final class CurrentRestitutionTest {
                         assertVector(bytes, inertia.cy, context + " inertia.cy");
                         assertVector(bytes, inertia.cz, context + " inertia.cz");
                         assertEquals(bytes.getInt() != 0,
-                                (B3WorldPort.getBodyFlagsForTest(bodies.get(i))[1] & 0x200) != 0,
+                                (B3WorldPort.getBodyFlagsForTest(bodies.get(i))[1] & 0x10) != 0,
                                 context + " time of impact");
                         b3ContactData[] data = new b3ContactData[64];
                         int count = b3Body_GetContactData(bodies.get(i), data, data.length);

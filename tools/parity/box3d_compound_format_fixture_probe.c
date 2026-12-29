@@ -1,4 +1,4 @@
-// Generate against Box3D f36d061 with scalar C, -DNDEBUG and -ffp-contract=off.
+// Generate against Box3D 804557e with scalar C, -DNDEBUG and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include "box3d/collision.h"
 #include <stdint.h>

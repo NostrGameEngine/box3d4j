@@ -374,7 +374,7 @@ final class ManifoldSampleSupport {
                     triangleToShape = b3InvMulWorldTransforms(transformB, transformA);
                     b3Vec3[] local = transformedTriangle(triangleToShape);
                     b3CollideTriangleAndHull(manifold, manifold.points.length, local[0], local[1], local[2],
-                            flags, hullB, satCache, true);
+                            hullB, satCache, true);
                     break;
                 default:
                     throw new AssertionError(kind);

@@ -30,18 +30,18 @@ import org.junit.jupiter.api.Test;
 
 final class CurrentSnapshotTest {
     @Test
-    void nativeSnapshot11ImagesMatchWithOneWorker() throws Exception {
+    void nativeSnapshot12ImagesMatchWithOneWorker() throws Exception {
         verify(1);
     }
 
     @Test
-    void nativeSnapshot11ImagesMatchWithFourWorkers() throws Exception {
+    void nativeSnapshot12ImagesMatchWithFourWorkers() throws Exception {
         verify(4);
     }
 
     private void verify(int workers) throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("snapshots11-f36d061.bin.gz");
+        try (InputStream input = getClass().getResourceAsStream("snapshots12.bin.gz");
                 GZIPInputStream gzip = new GZIPInputStream(input)) {
             fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
@@ -60,7 +60,7 @@ final class CurrentSnapshotTest {
                 wd.enableRestitutionPropagation = true;
                 wd.isotropicInertiaTolerance = .75f;
             }
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(wd);
+            b3WorldId world = B3.b3CreateWorld(wd);
             b3Recording recording = b3CreateRecording(64);
             try {
                 if (scene >= 2) {
@@ -105,7 +105,7 @@ final class CurrentSnapshotTest {
                 }
                 byte[] actual = B3WorldPort.getRecordingSnapshotForTest(world, recording);
                 assertArrayEquals(expected, actual, "snapshot scene=" + scene + " workerCount=" + workers);
-                assertEquals(11, ByteBuffer.wrap(actual).order(ByteOrder.LITTLE_ENDIAN).getInt(4));
+                assertEquals(12, ByteBuffer.wrap(actual).order(ByteOrder.LITTLE_ENDIAN).getInt(4));
                 int registry = fixture.getInt();
                 assertEquals(registry, recording.registryBytes.size());
                 for (int i = 0; i < registry; i++) {

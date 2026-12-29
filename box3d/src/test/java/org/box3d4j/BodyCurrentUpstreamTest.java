@@ -124,16 +124,14 @@ final class BodyCurrentUpstreamTest {
         try {
             b3BodyDef bodyDef = b3DefaultBodyDef();
             bodyDef.type = b3_dynamicBody;
-            bodyDef.motionLocks.angularX = true;
-            bodyDef.motionLocks.angularY = true;
-            bodyDef.motionLocks.angularZ = true;
+            bodyDef.fixedRotation = true;
             b3BodyId body = b3CreateBody(world, bodyDef);
             b3Body_SetMassData(body, massData(5, new b3Vec3(), diagonalInertia()));
             assertEquals(5.0f, b3Body_GetMass(body), TOLERANCE);
             assertEquals(0.2f, b3Body_GetInverseMass(body), TOLERANCE);
-            assertDiagonal(b3Body_GetLocalRotationalInertia(body), 0, 0, 0, TOLERANCE);
+            assertDiagonal(b3Body_GetLocalRotationalInertia(body), 2, 4, 8, TOLERANCE);
             assertDiagonal(b3Body_GetWorldInverseRotationalInertia(body), 0, 0, 0, TOLERANCE);
-            assertDiagonal(b3Body_GetMassData(body).inertia, 0, 0, 0, TOLERANCE);
+            assertDiagonal(b3Body_GetMassData(body).inertia, 2, 4, 8, TOLERANCE);
         } finally {
             b3DestroyWorld(world);
         }

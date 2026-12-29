@@ -20,7 +20,7 @@ final class HeightFieldFormatTest {
     @Test
     void currentNativeBlobsMatchGridsWavesHolesMaterialsAndWinding() throws Exception {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("height-field-format-f36d061.bin")) {
+        try (InputStream input = getClass().getResourceAsStream("height-field-format.bin")) {
             assertNotNull(input);
             fixture = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }

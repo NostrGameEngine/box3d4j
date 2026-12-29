@@ -30,7 +30,7 @@ final class UpstreamUnitInventoryParityTest {
     private static final Map<String, Integer> SUBTEST_COUNTS = Map.ofEntries(
             Map.entry("test_allocator.c", 3),
             Map.entry("test_bitset.c", 2),
-            Map.entry("test_body.c", 11),
+            Map.entry("test_body.c", 13),
             Map.entry("test_body_query.c", 31),
             Map.entry("test_broad_phase.c", 2),
             Map.entry("test_collision.c", 4),
@@ -40,19 +40,21 @@ final class UpstreamUnitInventoryParityTest {
             Map.entry("test_distance.c", 12),
             Map.entry("test_dynamic_tree.c", 8),
             Map.entry("test_hash.c", 13),
-            Map.entry("test_height_field.c", 13),
-            Map.entry("test_hull.c", 18),
-            Map.entry("test_joint.c", 11),
+            Map.entry("test_height_field.c", 15),
+            Map.entry("test_hull.c", 23),
+            Map.entry("test_joint.c", 26),
             Map.entry("test_large_world.c", 3),
             Map.entry("test_manifold.c", 21),
-            Map.entry("test_mesh.c", 7),
+            Map.entry("test_mesh.c", 17),
             Map.entry("test_mover.c", 22),
             Map.entry("test_name_cache.c", 3),
-            Map.entry("test_recording.c", 21),
+            Map.entry("test_recording.c", 24),
             Map.entry("test_restitution.c", 14),
             Map.entry("test_sat.c", 7),
-            Map.entry("test_shape.c", 20),
-            Map.entry("test_world.c", 26));
+            Map.entry("test_shape.c", 30),
+            Map.entry("test_step.c", 11),
+            Map.entry("test_vehicle.c", 10),
+            Map.entry("test_world.c", 28));
 
     /**
      * These test the private C block allocator and macro-generated raw arrays. Java deliberately
@@ -64,10 +66,104 @@ final class UpstreamUnitInventoryParityTest {
             "TestStructWithArray", "TestArrayEmplace", "TestArrayRemove", "TestArrayPop");
 
     /**
+     * Native scenarios without a corresponding Java test. Keep the names explicit so changes to
+     * the upstream suite and new Java ports both require updating the inventory.
+     */
+    private static final Set<String> NATIVE_SCENARIOS = Set.of(
+            "AlternateTest",
+            "DeferredJoinTest",
+            "HeightFieldNeighborNormals",
+            "HillClimb",
+            "LedgeDrop",
+            "MeshApexContact",
+            "MeshCapsuleOverCrest",
+            "MeshEdgeAngles",
+            "MeshGhostOracle",
+            "MeshHullOnSaddleRidge",
+            "MeshManyTriangles",
+            "MeshPeelCylinder",
+            "MeshSphereOnRidge",
+            "MeshVertexRing",
+            "MeshWideHullSlide",
+            "MixedSceneTest",
+            "MultithreadedDeterminism",
+            "NeighborNormalDispatch",
+            "PhasedRecordingTest",
+            "PooledPullTest",
+            "ReverseOrderTest",
+            "SettleFlat",
+            "ShapeApplyWindWakeTest",
+            "ShapeBuoyancyContinuityTest",
+            "ShapeMaterialRecycleTest",
+            "ShapeSetGeometryCentroidTest",
+            "SleepAfterRestore",
+            "SlopeSleep",
+            "SplitBatchTest",
+            "StaleMoveIndexSleep",
+            "SubmergedCapsuleTest",
+            "SubmergedHullTest",
+            "TestConstraintForceAndTorque",
+            "TestJointReleasesLoad",
+            "TestKinematicJointFan",
+            "TestMotionLockJointCoupled",
+            "TestMotionLockJointFar",
+            "TestMotionLockJointPlatform",
+            "TestMotionLockJointRedundant",
+            "TestOverflowColorLarge",
+            "TestRevoluteSpringShortWay",
+            "TestWheelSteeringShortWay",
+            "ThreadedBuoyancy",
+            "TireJointReplay",
+            "TreeCrash",
+            "TreeGlance",
+            "TreeHeadOn",
+            "TreeSideSwipe");
+
+    /**
      * Upstream names whose direct translation or native corpus has a descriptive JUnit method name.
      * Width and worker coverage are exercised by the scalar and SIMD Gradle gates on both hosts.
      */
     private static final Map<String, String> ALIASES = Map.ofEntries(
+            Map.entry("CreateHullThinSlabTest",
+                    "compareRejectedSlabsAndSurvivingHullHashes"),
+            Map.entry("EmptyWorldTest",
+                    "comparePushAndPull"),
+            Map.entry("EnqueueOnlyTest",
+                    "typedPushCanJoinWithoutFinishOnASingleWorker"),
+            Map.entry("FixedRotationRejectsSpin",
+                    "fixedRotationClearsAngularVelocityWithoutChangingDefinition"),
+            Map.entry("Hull2DExactMergeTest",
+                    "allHullFlagsMatchCollinearAndPolygonInputs"),
+            Map.entry("Hull2DIndexOrderTest",
+                    "allHullFlagsMatchCollinearAndPolygonInputs"),
+            Map.entry("Hull2DKeepCollinearTest",
+                    "allHullFlagsMatchCollinearAndPolygonInputs"),
+            Map.entry("Hull2DNearCollinearTest",
+                    "allHullFlagsMatchCollinearAndPolygonInputs"),
+            Map.entry("JoinPlacementTest",
+                    "comparePushAndPull"),
+            Map.entry("SerialPullTest",
+                    "comparePushAndPull"),
+            Map.entry("ShapeApplyBuoyancyTest",
+                    "buoyancyAndWindMatchNativeVelocitiesAndDragLimits"),
+            Map.entry("ShapeWindStabilityTest",
+                    "buoyancyAndWindMatchNativeVelocitiesAndDragLimits"),
+            Map.entry("TestMotionLockJoint",
+                    "motionLocksMatchOneTwoAndThreeAxisBlocks"),
+            Map.entry("TestMotionLockJointLinear",
+                    "motionLocksMatchOneTwoAndThreeAxisBlocks"),
+            Map.entry("TestMotionLockJointRotation",
+                    "motionLocksMatchOneTwoAndThreeAxisBlocks"),
+            Map.entry("TestMoverJoint",
+                    "moverTracksPlanarVelocityWithClampedImpulse"),
+            Map.entry("TestOverlapStaticDuringStep",
+                    "staticQueriesDoNotWaitForStepMonitorOrVisitMovingShapes"),
+            Map.entry("TestPogoJoint",
+                    "pogoMatchesOffCenterForcesAndSpringVelocity"),
+            Map.entry("TestSphericalMotorFrame",
+                    "sphericalMotorFollowsFrameAAndClearsTorqueOnFixedRotation"),
+            Map.entry("TireJointApi",
+                    "tireFrictionAndBrakingMatchNativeImpulses"),
             Map.entry("AABBTest", "aabbValidityOverlapAndContainmentMatchUpstream"),
             Map.entry("AllOps", "allRecordedOperationsRoundTripThroughValidatorFileAndPlayer"),
             Map.entry("CacheUnit", "cacheUnitDeduplicatesAndSupportsArbitraryLength"),
@@ -223,7 +319,7 @@ final class UpstreamUnitInventoryParityTest {
             Map.entry("WorkerParityTest", "allFourteenNativeMeasurementsMatchWithOneWorker"));
 
     @Test
-    void everyEnabledPinnedSubtestHasJavaCoverageOrAnExplicitCOnlyPolicy() throws IOException {
+    void classifyEveryEnabledUpstreamSubtest() throws IOException {
         Path upstreamDirectory = Paths.get("vendor", "box3d", "test");
         String main = Files.readString(upstreamDirectory.resolve("main.c"));
         Set<String> topLevel = matches(TOP_LEVEL, removeIfZeroBlocks(main));
@@ -234,7 +330,8 @@ final class UpstreamUnitInventoryParityTest {
                 "HeightFieldTest", "HullTest", "IdTest", "JointTest",
                 "LargeWorldTest", "ManifoldTest", "MathTest", "MeshTest",
                 "MoverTest", "NameCacheTest", "RecordingTest", "RestitutionTest",
-                "SeparatingAxisTest", "ShapeTest", "TableTest", "WorldTest"), topLevel,
+                "SeparatingAxisTest", "ShapeTest", "StepTest", "TableTest", "VehicleTest",
+                "WorldTest"), topLevel,
                 "pinned top-level C test registry changed");
 
         Map<String, Set<String>> byFile = new LinkedHashMap<>();
@@ -253,7 +350,8 @@ final class UpstreamUnitInventoryParityTest {
             }
         });
         assertEquals(SUBTEST_COUNTS, actualCounts, "pinned enabled subtest inventory changed");
-        assertEquals(320, enabled.size());
+        assertEquals(390, enabled.size());
+        assertTrue(enabled.containsAll(NATIVE_SCENARIOS));
         assertTrue(enabled.containsAll(C_ONLY));
 
         Set<String> javaMethods = matches(Pattern.compile(
@@ -261,6 +359,10 @@ final class UpstreamUnitInventoryParityTest {
                 readJavaTests().toLowerCase(Locale.ROOT));
         Set<String> aliased = new LinkedHashSet<>();
         for (String name : enabled) {
+            if (NATIVE_SCENARIOS.contains(name)) {
+                assertTrue(!javaMethods.contains(name.toLowerCase(Locale.ROOT)), name);
+                continue;
+            }
             if (C_ONLY.contains(name)) {
                 continue;
             }
@@ -274,8 +376,8 @@ final class UpstreamUnitInventoryParityTest {
             aliased.add(name);
         }
         assertEquals(ALIASES.keySet(), aliased, "stale or missing upstream-to-JUnit aliases");
-        assertEquals(310, enabled.size() - C_ONLY.size(),
-                "applicable enabled upstream subtest count changed");
+        assertEquals(332, enabled.size() - C_ONLY.size() - NATIVE_SCENARIOS.size(),
+                "Java coverage inventory changed");
     }
 
     private static void collectSubtests(Path path, Map<String, Set<String>> byFile) {

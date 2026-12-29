@@ -39,7 +39,7 @@ final class CurrentContactEquationsTest {
 
     private void verify(int workers) throws Exception {
         ByteBuffer bytes;
-        try (InputStream input = getClass().getResourceAsStream("contact-equations-f36d061.bin.gz")) {
+        try (InputStream input = getClass().getResourceAsStream("contact-equations.bin.gz")) {
             assertNotNull(input);
             try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                 bytes = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
@@ -60,7 +60,7 @@ final class CurrentContactEquationsTest {
             float restitution = bytes.getFloat();
             int substeps = bytes.getInt();
             boolean hitEvents = bytes.getInt() != 0;
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
+            b3WorldId world = B3.b3CreateWorld(definition);
             try {
                 b3BodyDef groundDef = b3DefaultBodyDef();
                 groundDef.position.y = -.5f;

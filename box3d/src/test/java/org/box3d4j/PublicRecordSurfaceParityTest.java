@@ -37,7 +37,7 @@ final class PublicRecordSurfaceParityTest {
         assertEquals(0, process.waitFor(), ast);
 
         Map<String, Set<String>> records = parseRecords(ast);
-        assertEquals(110, records.size(), "unexpected public C record inventory");
+        assertEquals(115, records.size(), "unexpected public C record inventory");
         for (Map.Entry<String, Set<String>> entry : records.entrySet()) {
             Class<?> javaType = Class.forName("org.box3d4j." + entry.getKey());
             Set<String> javaFields = new TreeSet<>();

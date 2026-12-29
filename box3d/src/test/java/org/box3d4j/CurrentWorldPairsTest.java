@@ -44,7 +44,7 @@ final class CurrentWorldPairsTest {
     void filteredContactOrderMatchesNativeWithOneAndFourWorkers() throws Exception {
         for (int workers : new int[] { 1, 4 }) {
             ByteBuffer fixture;
-            try (InputStream input = getClass().getResourceAsStream("world-pairs-f36d061.bin.gz")) {
+            try (InputStream input = getClass().getResourceAsStream("world-pairs.bin.gz")) {
                 assertNotNull(input);
                 try (GZIPInputStream gzip = new GZIPInputStream(input)) {
                     fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
@@ -58,7 +58,7 @@ final class CurrentWorldPairsTest {
                 int bodyCount = fixture.getInt();
                 b3WorldDef definition = b3DefaultWorldDef();
                 definition.workerCount = workers;
-                b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
+                b3WorldId world = B3.b3CreateWorld(definition);
                 try {
                     b3BodyId[] bodies = new b3BodyId[bodyCount];
                     List<Long> calls = Collections.synchronizedList(new ArrayList<>());
@@ -152,7 +152,7 @@ final class CurrentWorldPairsTest {
             b3WorldDef definition = b3DefaultWorldDef();
             definition.workerCount = 1;
             definition.enqueueTask = (b3TaskCallback task, Object context, Object user, String name) -> {
-                if (name.equals("rebuild tree")) {
+                if (name.equals("tree")) {
                     queued[0] = true;
                     return (Runnable) () -> {
                         task.invoke(context);
@@ -163,7 +163,7 @@ final class CurrentWorldPairsTest {
                 return null;
             };
             definition.finishTask = (Object task, Object context) -> ((Runnable) task).run();
-            b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
+            b3WorldId world = B3.b3CreateWorld(definition);
             try {
                 b3ShapeDef shape = b3DefaultShapeDef();
                 shape.enablePreSolveEvents = true;
@@ -205,7 +205,7 @@ final class CurrentWorldPairsTest {
         definition.gravity = new b3Vec3();
         definition.enableContinuous = false;
         definition.workerCount = 4;
-        b3WorldId world = B3WorldPort.createWorldForCurrentReference(definition);
+        b3WorldId world = B3.b3CreateWorld(definition);
         try {
             b3BodyId[] bodies = new b3BodyId[24];
             b3ShapeId[] shapes = new b3ShapeId[bodies.length];

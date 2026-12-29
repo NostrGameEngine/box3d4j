@@ -1,6 +1,5 @@
 package org.box3d4j;
 
-import static org.box3d4j.B3.B3_HASH_INIT;
 import static org.box3d4j.B3.B3_LINEAR_SLOP;
 import static org.box3d4j.B3.B3_MAX_SHAPE_CAST_POINTS;
 import static org.box3d4j.B3.B3_MESH_VERSION;
@@ -17,7 +16,6 @@ import static org.box3d4j.B3.b3ComputeCosSin;
 import static org.box3d4j.B3.b3Cos;
 import static org.box3d4j.B3.b3Cross;
 import static org.box3d4j.B3.b3Dot;
-import static org.box3d4j.B3.b3Hash;
 import static org.box3d4j.B3.b3Hash64NonZero;
 import static org.box3d4j.B3.b3InvertTransform;
 import static org.box3d4j.B3.b3IsSaneAABB;
@@ -51,7 +49,6 @@ import static org.box3d4j.B3.b3_inverseConcaveEdge2;
 import static org.box3d4j.B3.b3_inverseConcaveEdge3;
 
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -197,7 +194,7 @@ final class B3MeshPort {
         mesh.triangleCount = triangleCount;
         mesh.degenerateCount = degenerateCount;
         mesh.materialCount = materialCount;
-        int byteCount = align8(96);
+        int byteCount = B3MeshFormat.HEADER_BYTES;
         mesh.nodeOffset = byteCount;
         byteCount += align8(mesh.nodeCount * 32);
         mesh.vertexOffset = byteCount;
@@ -229,6 +226,11 @@ final class B3MeshPort {
         }
         if (def.identifyEdges) {
             identifyEdges(mesh);
+            mesh.edgeAngleOffset = byteCount;
+            mesh.vertexFlagOffset = mesh.edgeAngleOffset + align8(3 * triangleCount);
+            mesh.vertexRingOffset = mesh.vertexFlagOffset + align8(vertexCount);
+            mesh.byteCount = mesh.vertexRingOffset + align8(4 * (vertexCount + 1))
+                    + align8(2 * mesh.ringEntries.length);
         }
         mesh.hash = computeHash(mesh);
         return mesh;
@@ -1298,64 +1300,11 @@ final class B3MeshPort {
 
     private static long computeHash(b3MeshData mesh) {
         byte[] data = serialize(mesh, true);
-        if (mesh.version == B3MeshFormat.VERSION || mesh.version == B3MeshFormat.CURRENT) {
-            return b3Hash64NonZero(data, data.length);
-        }
-        int hash = b3Hash(B3_HASH_INIT, data, data.length);
-        return Integer.toUnsignedLong(hash != 0 ? hash : 1);
+        return b3Hash64NonZero(data, data.length);
     }
 
     static byte[] serialize(b3MeshData mesh, boolean clearHash) {
-        if (mesh.version == B3MeshFormat.VERSION || mesh.version == B3MeshFormat.CURRENT) {
-            return B3MeshFormat.write(mesh, clearHash);
-        }
-        ByteBuffer bytes = ByteBuffer.allocate(mesh.byteCount).order(ByteOrder.LITTLE_ENDIAN);
-        bytes.putLong(0, mesh.version);
-        bytes.putInt(8, mesh.byteCount);
-        bytes.putInt(12, clearHash ? 0 : (int) mesh.hash);
-        putVec(bytes, 16, mesh.bounds.lowerBound);
-        putVec(bytes, 28, mesh.bounds.upperBound);
-        bytes.putFloat(40, mesh.surfaceArea);
-        bytes.putInt(44, mesh.treeHeight);
-        bytes.putInt(48, mesh.degenerateCount);
-        bytes.putInt(52, mesh.nodeOffset);
-        bytes.putInt(56, mesh.nodeCount);
-        bytes.putInt(60, mesh.vertexOffset);
-        bytes.putInt(64, mesh.vertexCount);
-        bytes.putInt(68, mesh.triangleOffset);
-        bytes.putInt(72, mesh.triangleCount);
-        bytes.putInt(76, mesh.materialOffset);
-        bytes.putInt(80, mesh.materialCount);
-        bytes.putInt(84, mesh.flagsOffset);
-        for (int i = 0; i < mesh.nodeCount; ++i) {
-            b3MeshNode node = mesh.nodes[i];
-            int offset = mesh.nodeOffset + 32 * i;
-            putVec(bytes, offset, node.lowerBound);
-            int data = node.isLeaf() ? 3 | node.triangleCount << 2 : node.axis | node.childOffset << 2;
-            node.data = data;
-            bytes.putInt(offset + 12, data);
-            putVec(bytes, offset + 16, node.upperBound);
-            bytes.putInt(offset + 28, node.triangleOffset);
-        }
-        for (int i = 0; i < mesh.vertexCount; ++i) {
-            putVec(bytes, mesh.vertexOffset + 12 * i, mesh.vertices[i]);
-        }
-        for (int i = 0; i < mesh.triangleCount; ++i) {
-            int offset = mesh.triangleOffset + 12 * i;
-            b3MeshTriangle triangle = mesh.triangles[i];
-            bytes.putInt(offset, triangle.index1);
-            bytes.putInt(offset + 4, triangle.index2);
-            bytes.putInt(offset + 8, triangle.index3);
-            bytes.put(mesh.materialOffset + i, mesh.materialIndices[i]);
-            bytes.put(mesh.flagsOffset + i, mesh.flags[i]);
-        }
-        return bytes.array();
-    }
-
-    private static void putVec(ByteBuffer bytes, int offset, b3Vec3 value) {
-        bytes.putFloat(offset, value.x);
-        bytes.putFloat(offset + 4, value.y);
-        bytes.putFloat(offset + 8, value.z);
+        return B3MeshFormat.write(mesh, clearHash);
     }
 
     private static b3AABB addPoint(b3AABB bounds, b3Vec3 point) {

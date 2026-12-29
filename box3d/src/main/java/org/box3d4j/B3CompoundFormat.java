@@ -20,13 +20,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The compact compound layout at upstream f36d061, with 16-bit material maps.
+ * The compact compound layout, with 16-bit material maps.
  */
 final class B3CompoundFormat {
     static final long VERSION = 0x9e4b17d3a25c68f1L ^ B3MeshFormat.VERSION ^ B3HullFormat.VERSION;
     static final int HEADER_BYTES = 96;
-
-    static final long CURRENT = 0x9e4b17d3a25c68f1L ^ B3MeshFormat.CURRENT ^ B3HullFormat.VERSION;
 
     private B3CompoundFormat() {
     }
@@ -36,7 +34,7 @@ final class B3CompoundFormat {
             throw new IllegalArgumentException("truncated compound header");
         }
         ByteBuffer bytes = ByteBuffer.wrap(source).order(ByteOrder.LITTLE_ENDIAN);
-        if (bytes.getLong(0) != VERSION && bytes.getLong(0) != CURRENT) {
+        if (bytes.getLong(0) != VERSION) {
             throw new IllegalArgumentException("unsupported compound format version");
         }
         if (bytes.getInt(8) != source.length) {
@@ -259,10 +257,6 @@ final class B3CompoundFormat {
     }
 
     static byte[] write(b3CompoundData compound) {
-        return write(compound, compound != null && compound.version == CURRENT);
-    }
-
-    static byte[] write(b3CompoundData compound, boolean revised) {
         if (compound == null || compound.materialCount <= 0 || compound.materialCount > 65535
                 || compound.materials.length < compound.materialCount
                 || compound.capsuleCount != compound.capsules.length
@@ -276,30 +270,28 @@ final class B3CompoundFormat {
         if (shapeCount <= 0 || shapeCount >= B3_MAX_CHILD_SHAPES) {
             throw new IllegalArgumentException("compound child count is out of range");
         }
-        b3AABB[] boxes = new b3AABB[shapeCount];
-        int child = 0;
-        for (b3CompoundCapsule capsule : compound.capsules) {
-            boxes[child++] = b3ComputeCapsuleAABB(capsule.capsule, b3Transform_identity);
-        }
-        for (b3CompoundHull hull : compound.hulls) {
-            boxes[child++] = b3ComputeHullAABB(hull.hull, hull.transform);
-        }
-        for (b3CompoundMesh mesh : compound.meshes) {
-            boxes[child++] = b3ComputeMeshAABB(mesh.meshData, mesh.transform, mesh.scale);
-        }
-        for (b3CompoundSphere sphere : compound.spheres) {
-            boxes[child++] = b3ComputeSphereAABB(sphere.sphere, b3Transform_identity);
-        }
         b3TreeNode[] nodes;
-        if (compound.version == VERSION || compound.version == CURRENT) {
+        if (compound.version == VERSION) {
             if (compound.tree == null || compound.tree.nodes == null
                     || compound.tree.nodes.length != 2 * shapeCount) {
                 throw new IllegalArgumentException("invalidated compound tree");
             }
             nodes = compound.tree.nodes;
-        } else if (compound.tree != null && compound.tree.version == B3PairedTree.VERSION) {
-            nodes = java.util.Arrays.copyOf(compound.tree.nodes, compound.tree.nodeEnd);
         } else {
+            b3AABB[] boxes = new b3AABB[shapeCount];
+            int child = 0;
+            for (b3CompoundCapsule capsule : compound.capsules) {
+                boxes[child++] = b3ComputeCapsuleAABB(capsule.capsule, b3Transform_identity);
+            }
+            for (b3CompoundHull hull : compound.hulls) {
+                boxes[child++] = b3ComputeHullAABB(hull.hull, hull.transform);
+            }
+            for (b3CompoundMesh mesh : compound.meshes) {
+                boxes[child++] = b3ComputeMeshAABB(mesh.meshData, mesh.transform, mesh.scale);
+            }
+            for (b3CompoundSphere sphere : compound.spheres) {
+                boxes[child++] = b3ComputeSphereAABB(sphere.sphere, b3Transform_identity);
+            }
             nodes = B3PairedTree.build(boxes);
         }
         Blobs hulls = new Blobs(compound.hullCount);
@@ -315,7 +307,7 @@ final class B3CompoundFormat {
                 throw new IllegalArgumentException("compound mesh material map does not cover its mesh");
             }
             meshMaterialTotal += count;
-            meshes.add(i, B3MeshFormat.write(mesh.meshData, false, revised));
+            meshes.add(i, B3MeshFormat.write(mesh.meshData, false));
         }
         long nodeOffset = HEADER_BYTES;
         long materialOffset = nodeOffset + align8(32L * nodes.length);
@@ -334,7 +326,7 @@ final class B3CompoundFormat {
             throw new IllegalArgumentException("compound blob exceeds the native 32-bit size limit");
         }
         ByteBuffer bytes = ByteBuffer.allocate((int) byteCount).order(ByteOrder.LITTLE_ENDIAN);
-        bytes.putLong(0, revised ? CURRENT : VERSION);
+        bytes.putLong(0, VERSION);
         bytes.putInt(8, (int) byteCount);
         putVec(bytes, 12, nodes[0].aabb.lowerBound);
         putVec(bytes, 24, nodes[0].aabb.upperBound);

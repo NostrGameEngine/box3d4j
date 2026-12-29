@@ -39,7 +39,7 @@ final class CurrentMoverPlanesTest {
     @Test
     void nativePlanesWindingMetadataAndWorldMaterialRemappingMatch() throws Exception {
         ByteBuffer fixture;
-        try (InputStream resource = getClass().getResourceAsStream("mover-planes-f36d061.bin.gz");
+        try (InputStream resource = getClass().getResourceAsStream("mover-planes.bin.gz");
                 GZIPInputStream gzip = new GZIPInputStream(resource)) {
             fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
@@ -69,7 +69,7 @@ final class CurrentMoverPlanesTest {
                 b3WorldTransform transform = new b3WorldTransform(bd.position, bd.rotation);
                 b3WorldDef wd = b3DefaultWorldDef();
                 wd.gravity = new b3Vec3();
-                b3WorldId world = B3WorldPort.createWorldForCurrentReference(wd);
+                b3WorldId world = B3.b3CreateWorld(wd);
                 try {
                     b3BodyId body = b3CreateBody(world, bd);
                     b3ShapeDef sd = b3DefaultShapeDef();

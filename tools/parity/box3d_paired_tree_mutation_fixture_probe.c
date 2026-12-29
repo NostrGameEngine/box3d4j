@@ -1,4 +1,4 @@
-// Generate against f36d061 with scalar C, -DNDEBUG and -ffp-contract=off.
+// Generate against 804557e with scalar C, -DNDEBUG and -ffp-contract=off.
 // Pass a temporary native tree file path as argv[1]; gzip stdout with no timestamp.
 #include "dynamic_tree.h"
 #include <stdint.h>

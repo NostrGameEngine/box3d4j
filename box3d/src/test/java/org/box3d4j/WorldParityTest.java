@@ -65,10 +65,8 @@ final class WorldParityTest {
                     bits(bd.rotation.s), bits(bd.sleepThreshold), bool(bd.enableSleep), bool(bd.isAwake),
                     bool(bd.isBullet), bool(bd.isEnabled), bool(bd.allowFastRotation),
                     bool(bd.enableContactRecycling), bd.internalValue));
-            lines.add(format("body2 %08x %d%d%d%d%d%d %d %d", bits(bd.gravityScale),
-                    bool(bd.motionLocks.linearX), bool(bd.motionLocks.linearY), bool(bd.motionLocks.linearZ),
-                    bool(bd.motionLocks.angularX), bool(bd.motionLocks.angularY),
-                    bool(bd.motionLocks.angularZ),
+            lines.add(format("body2 %08x %d %d %d", bits(bd.gravityScale),
+                    bool(bd.fixedRotation),
                     bool(bd.name == null), bool(bd.userData == null)));
 
             b3Filter filter = b3DefaultFilter();

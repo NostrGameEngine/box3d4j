@@ -1,4 +1,4 @@
-// Generate against f36d061 with scalar C, -DNDEBUG and -ffp-contract=off.
+// Generate against 804557e with scalar C, -DNDEBUG and -ffp-contract=off.
 #include "box3d/box3d.h"
 #include "manifold.h"
 #include <stdint.h>
@@ -11,7 +11,7 @@ static uint32_t state=0x836fd91a;
 static uint32_t random32(void){state^=state<<13;state^=state>>17;state^=state<<5;return state;}
 static float randomFloat(void){return(float)((int)(random32()&65535)-32768)*(1.f/8192.f);}
 static void manifold(b3LocalManifold m){
- wv(m.normal);wv(m.triangleNormal);w32((uint32_t)m.pointCount);w32((uint32_t)m.triangleIndex);w32((uint32_t)m.i1);w32((uint32_t)m.i2);w32((uint32_t)m.i3);wf(m.squaredDistance);w32((uint32_t)m.feature);w32((uint32_t)m.triangleFlags);
+ wv(m.normal);wv(m.triangleNormal);w32((uint32_t)m.pointCount);w32((uint32_t)m.triangleIndex);w32((uint32_t)m.feature);
  for(int i=0;i<m.pointCount;i++){wv(m.points[i].point);wf(m.points[i].separation);w32(b3MakeFeatureId(m.points[i].pair));w32((uint32_t)m.points[i].triangleIndex);}
 }
 int main(void){
@@ -36,7 +36,7 @@ int main(void){
    for(int i=0;i<3;i++)wv(tri[i]);
    b3LocalManifoldPoint points[4]={0};b3LocalManifold m={.points=points};b3CollideTriangleAndSphere(&m,4,tri,&sphere);manifold(m);
    b3LocalManifoldPoint cp[4]={0};m=(b3LocalManifold){.points=cp};b3CollideTriangleAndCapsule(&m,4,tri,&capsule,&gjk);manifold(m);w32(gjk.count);for(int i=0;i<3;i++)w32(gjk.indexA[i]);for(int i=0;i<3;i++)w32(gjk.indexB[i]);
-   b3LocalManifoldPoint hp[4]={0};m=(b3LocalManifold){.points=hp};b3CollideTriangleAndHull(&m,4,tri[0],tri[1],tri[2],flags,hulls[hull],&sat,speculative);manifold(m);wf(sat.separation);w32(sat.type);w32(sat.indexA);w32(sat.indexB);w32(sat.hit);
+   b3LocalManifoldPoint hp[4]={0};m=(b3LocalManifold){.points=hp};b3CollideTriangleAndHull(&m,4,tri[0],tri[1],tri[2],hulls[hull],&sat,speculative);manifold(m);wf(sat.separation);w32(sat.type);w32(sat.indexA);w32(sat.indexB);w32(sat.hit);
   }
  }
 

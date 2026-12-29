@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * The self-contained hull layout at upstream f36d061, including derived SAT data.
+ * The self-contained hull layout, including derived SAT data.
  */
 final class B3HullFormat {
     static final long VERSION = 0x6b1e39d4a87c25f3L;

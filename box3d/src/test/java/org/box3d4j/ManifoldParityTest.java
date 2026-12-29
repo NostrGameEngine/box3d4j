@@ -16,7 +16,6 @@ import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
 import static org.box3d4j.B3.b3Quat_identity;
 import static org.box3d4j.B3.b3Transform_identity;
 import static org.box3d4j.B3.b3Vec3_axisY;
-import static org.box3d4j.B3.b3_allFlatEdges;
 import static org.box3d4j.B3.b3_manualEdgePairAxis;
 import static org.box3d4j.B3.b3_manualFaceAxisA;
 import static org.box3d4j.B3.b3_manualFaceAxisB;
@@ -197,11 +196,11 @@ final class ManifoldParityTest {
         b3Vec3 hv3 = new b3Vec3(3, -0.8f, -3);
         sat = new b3SATCache();
         manifold = new b3LocalManifold(8);
-        b3CollideTriangleAndHull(manifold, 8, hv1, hv2, hv3, 0, box, sat, true);
+        b3CollideTriangleAndHull(manifold, 8, hv1, hv2, hv3, box, sat, true);
         addManifold(lines, "hullTriangleFace", manifold);
         addHullTriangleMeta(lines, manifold, sat);
         manifold = new b3LocalManifold(8);
-        b3CollideTriangleAndHull(manifold, 8, hv1, hv2, hv3, 0, box, sat, true);
+        b3CollideTriangleAndHull(manifold, 8, hv1, hv2, hv3, box, sat, true);
         addManifold(lines, "hullTriangleCached", manifold);
         addHullTriangleMeta(lines, manifold, sat);
 
@@ -210,44 +209,44 @@ final class ManifoldParityTest {
         b3Vec3 sv3 = new b3Vec3(3, -1.02f, -3);
         sat = new b3SATCache();
         manifold = new b3LocalManifold(8);
-        b3CollideTriangleAndHull(manifold, 8, sv1, sv2, sv3, 0, box, sat, true);
+        b3CollideTriangleAndHull(manifold, 8, sv1, sv2, sv3, box, sat, true);
         addManifold(lines, "hullTriangleSpeculative", manifold);
         addHullTriangleMeta(lines, manifold, sat);
         sat = new b3SATCache();
         manifold = new b3LocalManifold(8);
-        b3CollideTriangleAndHull(manifold, 8, sv1, sv2, sv3, 0, box, sat, false);
+        b3CollideTriangleAndHull(manifold, 8, sv1, sv2, sv3, box, sat, false);
         addManifold(lines, "hullTriangleSpeculativeDisabled", manifold);
         addHullTriangleMeta(lines, manifold, sat);
 
         sat = new b3SATCache();
         sat.type = b3_manualFaceAxisA;
         manifold = new b3LocalManifold(8);
-        b3CollideTriangleAndHull(manifold, 8, hv1, hv2, hv3, b3_allFlatEdges, box, sat, true);
+        b3CollideTriangleAndHull(manifold, 8, hv1, hv2, hv3, box, sat, true);
         addManifold(lines, "hullTriangleManualA", manifold);
         addHullTriangleMeta(lines, manifold, sat);
         sat = new b3SATCache();
         sat.type = b3_manualFaceAxisB;
         manifold = new b3LocalManifold(8);
-        b3CollideTriangleAndHull(manifold, 8, hv1, hv2, hv3, b3_allFlatEdges, box, sat, true);
+        b3CollideTriangleAndHull(manifold, 8, hv1, hv2, hv3, box, sat, true);
         addManifold(lines, "hullTriangleManualB", manifold);
         addHullTriangleMeta(lines, manifold, sat);
         sat = new b3SATCache();
         sat.type = b3_manualEdgePairAxis;
         manifold = new b3LocalManifold(8);
-        b3CollideTriangleAndHull(manifold, 8, hv1, hv2, hv3, b3_allFlatEdges, box, sat, true);
+        b3CollideTriangleAndHull(manifold, 8, hv1, hv2, hv3, box, sat, true);
         addManifold(lines, "hullTriangleManualEdge", manifold);
         addHullTriangleMeta(lines, manifold, sat);
 
         sat = new b3SATCache();
         manifold = new b3LocalManifold(8);
         b3CollideTriangleAndHull(manifold, 8, new b3Vec3(-3, -1.2f, -3), new b3Vec3(0, -1.2f, 3),
-                new b3Vec3(3, -1.2f, -3), 0, box, sat, true);
+                new b3Vec3(3, -1.2f, -3), box, sat, true);
         addManifold(lines, "hullTriangleMiss", manifold);
         addHullTriangleMeta(lines, manifold, sat);
         sat = new b3SATCache();
         manifold = new b3LocalManifold(8);
         b3CollideTriangleAndHull(manifold, 8, new b3Vec3(-3, 0.8f, -3), new b3Vec3(0, 0.8f, 3),
-                new b3Vec3(3, 0.8f, -3), 0, box, sat, true);
+                new b3Vec3(3, 0.8f, -3), box, sat, true);
         addManifold(lines, "hullTriangleBack", manifold);
         addHullTriangleMeta(lines, manifold, sat);
         assertEquals(runProbe(), String.join("\n", lines));
@@ -274,7 +273,7 @@ final class ManifoldParityTest {
     }
 
     private static void addTriangleMeta(List<String> lines, b3LocalManifold manifold) {
-        lines.add(format("triMeta %d %08x", manifold.feature, bits(manifold.squaredDistance)));
+        lines.add(format("triMeta %d", manifold.feature));
     }
 
     private static void addTriangleCapsuleMeta(List<String> lines, b3LocalManifold manifold,
