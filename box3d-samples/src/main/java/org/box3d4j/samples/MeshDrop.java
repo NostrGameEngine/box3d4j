@@ -1,0 +1,201 @@
+package org.box3d4j.samples;
+
+import org.box3d4j.*;
+
+import java.util.List;
+
+import static org.box3d4j.B3.*;
+
+/** Direct setup and control port of Continuous / Mesh Drop from {@code sample_continuous.cpp}. */
+public final class MeshDrop {
+    private static final int GRID_COUNT = 32;
+    private static final int BODY_COUNT = GRID_COUNT * GRID_COUNT;
+
+    private MeshDrop() {
+    }
+
+    public static SampleScene createScene() {
+        return createScene(null);
+    }
+
+    public static SampleScene createScene(WorldDebugHooks debugHooks) {
+        return createScene(debugHooks, (int)b3GetTicks(), false);
+    }
+
+    /** Deterministic setup entry used by the native sample oracle. */
+    public static SampleScene createScene(WorldDebugHooks debugHooks, int seed) {
+        return createScene(debugHooks, seed, true);
+    }
+
+    static SampleScene createScene(WorldDebugHooks debugHooks, int seed, boolean fixedSeed) {
+        b3WorldDef worldDef = b3DefaultWorldDef();
+        if (debugHooks != null) debugHooks.applyTo(worldDef);
+        b3WorldId world = b3CreateWorld(worldDef);
+        State state = new State(seed, fixedSeed);
+        state.cylinder = b3CreateCylinder(0.4f, 0.05f, 0.0f, 6);
+        createGround(world, state);
+        generate(world, state);
+
+        SampleControl type = SampleControl.choice("type", "Type",
+            new String[]{"box", "capsule", "cylinder", "sphere"}, () -> state.shapeType,
+            value -> {
+                state.shapeType = value;
+                state.stepCount = 0;
+                generate(world, state);
+            });
+        SampleControl amplitude = SampleControl.decimal("amplitude", "Amplitude",
+            () -> state.groundAmplitude, value -> {
+                state.groundAmplitude = value;
+                createGround(world, state);
+                generate(world, state);
+            }, 0.0f, 1.0f, 0.1f, 1);
+        SampleControl regenerate = SampleControl.action("generate", "Generate",
+            () -> generate(world, state));
+        SampleControl auto = SampleControl.toggle("auto-generate", "Auto Generate",
+            () -> state.autoGenerate, value -> {
+                state.autoGenerate = value;
+                state.stepCount = 0;
+            });
+
+        SampleScene.StepHook afterStep = timeStep -> afterStep(world, state, timeStep);
+        return new SampleScene("mesh-drop", world, state.focus, null, afterStep,
+            List.of(type, amplitude, regenerate, auto));
+    }
+
+    private static void createGround(b3WorldId world, State state) {
+        if (b3Body_IsValid(state.ground)) b3DestroyBody(state.ground);
+        b3BodyDef bodyDef = b3DefaultBodyDef();
+        state.ground = b3CreateBody(world, bodyDef);
+
+        b3MeshData mesh = b3CreateWaveMesh(40, 40, 1.0f, state.groundAmplitude, 0.1f, 0.2f);
+        b3ShapeDef shapeDef = b3DefaultShapeDef();
+        shapeDef.filter.categoryBits = 1;
+        b3CreateMeshShape(state.ground, shapeDef, mesh, b3Vec3_one);
+        b3DestroyMesh(mesh);
+
+        float extent = 20.0f;
+        addWall(state.ground, shapeDef, new b3Vec3(0.0f, 1.0f, -extent),
+            extent, 1.0f, 0.1f);
+        addWall(state.ground, shapeDef, new b3Vec3(0.0f, 1.0f, extent),
+            extent, 1.0f, 0.1f);
+        addWall(state.ground, shapeDef, new b3Vec3(-extent, 1.0f, 0.0f),
+            0.1f, 1.0f, extent);
+        addWall(state.ground, shapeDef, new b3Vec3(extent, 1.0f, 0.0f),
+            0.1f, 1.0f, extent);
+    }
+
+    private static void addWall(b3BodyId body, b3ShapeDef shapeDef, b3Vec3 center,
+                                float x, float y, float z) {
+        b3Transform transform = new b3Transform(center, b3Quat_identity);
+        b3CreateHullShape(body, shapeDef, b3MakeTransformedBoxHull(x, y, z, transform).base);
+    }
+
+    private static void generate(b3WorldId world, State state) {
+        for (int i = 0; i < state.bodies.length; ++i) {
+            if (b3Body_IsValid(state.bodies[i])) b3DestroyBody(state.bodies[i]);
+            state.bodies[i] = null;
+        }
+
+        b3HullData box = b3MakeBoxHull(0.02f, 0.2f, 0.04f).base;
+        b3Capsule capsule = new b3Capsule(new b3Vec3(0.0f, -0.2f, 0.0f),
+            new b3Vec3(0.0f, 0.2f, 0.0f), 0.05f);
+        b3Sphere sphere = new b3Sphere(b3Vec3_zero, 0.05f);
+        int seed = state.fixedSeed ? state.seed : (int)b3GetTicks();
+        SampleRandom random = new SampleRandom(seed);
+
+        b3BodyDef bodyDef = b3DefaultBodyDef();
+        bodyDef.type = b3_dynamicBody;
+        b3ShapeDef shapeDef = b3DefaultShapeDef();
+        shapeDef.baseMaterial.rollingResistance = state.shapeType == 1 ? 0.4f : 0.1f;
+        shapeDef.filter.categoryBits = 2;
+        shapeDef.filter.maskBits = 1;
+
+        int bodyIndex = 0;
+        for (int i = 0; i < GRID_COUNT; ++i) {
+            for (int j = 0; j < GRID_COUNT; ++j) {
+                bodyDef.position = new b3Pos(0.5f * (i - 0.5f * GRID_COUNT), 5.0f,
+                    0.5f * (j - 0.5f * GRID_COUNT));
+                bodyDef.linearVelocity = random.uniform(-1.0f, 1.0f);
+                bodyDef.angularVelocity = random.uniform(-5.0f, 5.0f);
+                bodyDef.userData = new IndexPair(i, j);
+                b3BodyId body = b3CreateBody(world, bodyDef);
+                if (state.shapeType == 0) b3CreateHullShape(body, shapeDef, box);
+                else if (state.shapeType == 1) b3CreateCapsuleShape(body, shapeDef, capsule);
+                else if (state.shapeType == 2) b3CreateHullShape(body, shapeDef, state.cylinder);
+                else b3CreateSphereShape(body, shapeDef, sphere);
+                state.bodies[bodyIndex++] = body;
+            }
+        }
+        copyId(state.focus, state.bodies[0]);
+        ++state.runCount;
+        state.stepCount = 0;
+        state.failure = false;
+    }
+
+    private static void afterStep(b3WorldId world, State state, float timeStep) {
+        ++state.stepCount;
+        if (!state.failure) {
+            for (b3BodyId body : state.bodies) {
+                if (b3Body_IsValid(body) && b3Body_GetWorldCenterOfMass(body).y < -2.0f) {
+                    state.failure = true;
+                    state.autoGenerate = false;
+                    break;
+                }
+            }
+        }
+        if (!state.autoGenerate) return;
+        if (b3World_GetBodyEvents(world).moveCount == 0) generate(world, state);
+        if (timeStep > 0.0f) {
+            for (int i = 0; i < 20; ++i) b3World_Step(world, timeStep, 4);
+            state.stepCount += 20;
+        }
+        int maxSteps = state.shapeType == 1 ? 3000 : 1000;
+        if (state.stepCount > maxSteps) {
+            state.failure = true;
+            state.autoGenerate = false;
+        }
+    }
+
+    public static SampleResult run(int steps) {
+        try (SampleScene scene = createScene()) {
+            for (int i = 0; i < steps; ++i) scene.step();
+            return scene.result();
+        }
+    }
+
+    private static void copyId(b3BodyId target, b3BodyId source) {
+        target.index1 = source.index1;
+        target.world0 = source.world0;
+        target.generation = source.generation;
+    }
+
+    private static final class State {
+        final b3BodyId[] bodies = new b3BodyId[BODY_COUNT];
+        final b3BodyId focus = new b3BodyId();
+        final int seed;
+        final boolean fixedSeed;
+        b3BodyId ground = new b3BodyId();
+        b3HullData cylinder;
+        float groundAmplitude = 0.5f;
+        int shapeType;
+        int runCount;
+        int stepCount;
+        boolean failure;
+        boolean autoGenerate;
+
+        State(int seed, boolean fixedSeed) {
+            this.seed = seed;
+            this.fixedSeed = fixedSeed;
+        }
+    }
+
+    private static final class IndexPair {
+        final int index1;
+        final int index2;
+
+        IndexPair(int index1, int index2) {
+            this.index1 = index1;
+            this.index2 = index2;
+        }
+    }
+}

@@ -1,0 +1,30 @@
+plugins {
+    id 'java-library'
+}
+
+description = 'Java 26 Vector API SIMD Box3D solver backend'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(26)
+        vendor = JvmVendorSpec.ADOPTIUM
+    }
+}
+
+dependencies {
+    api project(':box3d-solver-scalar')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 26
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['--add-modules', 'jdk.incubator.vector']
+}
+
+tasks.withType(Test).configureEach {
+    jvmArgs '--add-modules', 'jdk.incubator.vector'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.addStringOption('-add-modules', 'jdk.incubator.vector')
+}

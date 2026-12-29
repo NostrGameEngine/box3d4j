@@ -1,0 +1,23 @@
+package org.box3d4j;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.box3d4j.B3.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+final class CompoundRecordingParityTest {
+    @Test void createCompoundJournalRegistryAndReplayMatchNative()throws Exception{
+        Path root=new File(".").getCanonicalFile().toPath(),out=root.resolve("build/parity"),nativeFile=out.resolve("compound-native.b3r"),exe=out.resolve("box3d_compound_recording_probe");Files.createDirectories(out);compile(root,exe);b3WorldId world=b3CreateWorld(b3DefaultWorldDef());Process p=new ProcessBuilder(exe.toString(),nativeFile.toString(),Integer.toString(world.index1),Integer.toString(world.generation)).directory(root.toFile()).redirectErrorStream(true).start();String summary=new String(p.getInputStream().readAllBytes(),StandardCharsets.UTF_8).trim();assertEquals(0,p.waitFor(),summary);b3Recording recording=b3CreateRecording(64);b3CompoundSphereDef sphere=new b3CompoundSphereDef();sphere.sphere=new b3Sphere(new b3Vec3(.5f,-.25f,.75f),1.2f);sphere.material.friction=.29f;sphere.material.userMaterialId=77;b3CompoundDef compoundDef=new b3CompoundDef();compoundDef.spheres=new b3CompoundSphereDef[]{sphere};compoundDef.sphereCount=1;b3CompoundData compound=b3CreateCompound(compoundDef);try{b3World_StartRecording(world,recording);b3BodyId body=b3CreateBody(world,b3DefaultBodyDef());b3CreateCompoundShape(body,b3DefaultShapeDef(),compound);b3World_Step(world,1f/60f,2);b3World_StopRecording(world);byte[]nativeBytes=Files.readAllBytes(nativeFile),javaBytes=b3Recording_GetData(recording);assertEquals(nativeBytes.length,javaBytes.length);assertArrayEquals(nativeBytes,javaBytes);assertTrue(b3ValidateReplay(nativeBytes,nativeBytes.length,1));assertTrue(b3ValidateReplay(javaBytes,javaBytes.length,1));}finally{b3DestroyCompound(compound);b3DestroyRecording(recording);b3DestroyWorld(world);}
+    }
+    private static void compile(Path root,Path exe)throws Exception{List<String>cmd=new ArrayList<>(Arrays.asList("clang","-std=c17","-O2","-ffp-contract=off","-DBOX3D_DISABLE_SIMD","-I"+root.resolve("vendor/box3d/include"),"-I"+root.resolve("vendor/box3d/src")));try(java.util.stream.Stream<Path>paths=Files.list(root.resolve("vendor/box3d/src"))){paths.filter(p->p.getFileName().toString().endsWith(".c")).sorted().map(Path::toString).forEach(cmd::add);}cmd.add(root.resolve("tools/parity/box3d_compound_recording_probe.c").toString());cmd.addAll(Arrays.asList("-pthread","-lm","-o",exe.toString()));Process p=new ProcessBuilder(cmd).directory(root.toFile()).redirectErrorStream(true).start();String text=new String(p.getInputStream().readAllBytes(),StandardCharsets.UTF_8);assertEquals(0,p.waitFor(),text);}
+}
