@@ -5786,7 +5786,8 @@ public final class B3 {
         sweepB.c2 = b3Sub(sweepB.c2, origin);
         int maxPushBackIterations = input.proxyA.count + input.proxyB.count;
         float linearSlop = B3_LINEAR_SLOP();
-        float target = b3MaxFloat(linearSlop, input.proxyA.radius + input.proxyB.radius - linearSlop);
+        float radius = input.proxyA.radius + input.proxyB.radius;
+        float target = b3MaxFloat(linearSlop, input.useFullTOIRadius ? radius : radius - linearSlop);
         float tolerance = 0.25f * linearSlop;
         float time1 = 0.0f;
         int distanceIterations = 0;

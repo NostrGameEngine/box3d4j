@@ -32,11 +32,17 @@ signature require API work even where a name exists in both trees.
 | `1767150` Pull tasks | Task names are available. Java keeps the push scheduler. Deferred work and join batches require a staged step implementation. |
 | `31d0e31` Motion locks | Motion lock joint with one-, two- and three-axis translation blocks and optional angular alignment. Fixed rotation maps to the three angular body locks. The old lock API remains available. The revolute reaction torque uses the prepared axes and counts the axial impulse once. |
 | `e48b902` Joint fixes | Reset stale impulses for disabled constraints and motors, handle steering changes and unwind angular spring error. Spherical reaction torque uses the prepared swing axis and twist Jacobian. Set `b3SphericalJointDef.motorInFrameA` for the revised motor velocity convention. The default retains world-space velocity for older recordings. |
-| `905a3b5` Geometry fixes | Correct the second vertex boundary in closest-point classification. Time of impact, separation and degenerate-hull changes require further comparisons. |
+| `905a3b5` Geometry fixes | Correct the second vertex boundary in closest-point classification. The revised time-of-impact target is available through `useFullTOIRadius`. Separation and degenerate-hull changes require further comparisons. |
 | `042be58`, `01a9785` Vehicle | Pogo and tire constraints, spring torque limits, braking, friction saturation and bump stops. Vehicle samples and specialized debug drawings remain open. |
 | `c49bcc6` Display scale and contacts | The commit also defers recycled contact separation work into wide preparation. Java still updates these contacts using the baseline pipeline. |
 | `acf1467` Buoyancy | Sphere, capsule and hull buoyancy and the five-argument wind function. The original maximum-speed wind overload remains available for existing callers. |
 | `804557e` Hit velocities | Capture both bodies' pre-step linear and angular velocities in each hit event. |
+
+The prismatic and wheel reactions use the suspension or slider axis as X
+and take the difference between lower and upper limit impulses. The wheel
+warm start and reaction torque use the same angular impulse calculation.
+A prismatic motor can drive translation even when both bodies have fixed
+rotation. Parallel torque uses the most recent perpendicular axes.
 
 The four new joint types share the existing graph ordering and the scalar
 joint passes used by both backends. Selecting SIMD accelerates supported
@@ -56,6 +62,11 @@ contact and body batches. It does not vectorize the new joint equations.
   Their getters return null for geometry without that data, including
   imported baseline blobs. The default mesh query considers 512 triangles.
   `enableDynamicMeshContacts` opts into the Java extension via bit `0x20`.
+- The full-radius option on `b3WorldDef` applies to continuous collisions
+  and mover sweeps. Direct queries use `b3TOIInput.useFullTOIRadius`. Both
+  targets have a lower bound of one linear slop. Existing recordings
+  subtract one linear slop from the sum of radii. Bit `0x40` in the Java
+  snapshot requests the full sum. Use the defaults for native 6.9 replay.
 - The earlier [porting status](PORTING_STATUS.md) and
   [parity report](FINAL_PARITY_REPORT.md) describe the baseline inventory.
   New upstream scenes, binary formats and all possible trajectories are
@@ -88,9 +99,22 @@ compares the recorded float bits and discrete results. The separate
 [revolute probe](tools/parity/box3d_world_revolute_joint_probe.c) emits four
 rows. It checks all columns against the revised implementation and keeps
 a live baseline comparison for the columns unaffected by the torque fix.
+Parallel, prismatic and wheel probes cover another 12 rows. A common
+[reaction check](box3d/src/test/java/org/box3d4j/JointReactionParity.java)
+compares all columns with the revised C results, then checks the unaffected
+baseline columns. The suspension case also changes quaternion Z, angular
+velocity Z and spin speed because the old warm start applied spin twice.
+
 The [spherical joint probe](tools/parity/box3d_world_spherical_joint_probe.c)
 checks four rows against each revision, including a combined spring, motor,
 cone and twist limit case. It uses the original numerical tolerances.
+
+The [distance probe](tools/parity/box3d_distance_probe.c) checks 12 rows
+bit for bit. The [continuous collision probe](tools/parity/box3d_world_ccd_probe.c)
+checks 11 rows with its existing 64-ULP tolerance, including sensors,
+bullets, meshes, height fields and compounds. Each test runs against both
+native versions. A separate replay test recovers both targets with one and
+four workers.
 
 Run the extension probe with `--joint-sweep` to print all 2,304 additional
 rows. Six joint scenarios each run for 32 steps with a static, kinematic or
@@ -110,14 +134,14 @@ The SIMD run executes it. The counts include repeated tests across backends.
 
 | Task | Passed | Skipped |
 | --- | ---: | ---: |
-| `:box3d:coreUnitTest` | 538 | 1 |
-| `unitTest` | 538 | 1 |
-| `simdUnitTest` | 539 | 0 |
+| `:box3d:coreUnitTest` | 541 | 1 |
+| `unitTest` | 541 | 1 |
+| `simdUnitTest` | 542 | 0 |
 | `debuggerTest` | 34 | 0 |
-| `parityTest` | 154 | 0 |
-| `simdParityTest` | 154 | 0 |
+| `parityTest` | 156 | 0 |
+| `simdParityTest` | 156 | 0 |
 
-All 1,957 executed cases passed. The native probes reproduced 96 reference
+All 1,970 executed cases passed. The native probes reproduced 131 reference
 rows and all 72 trajectory digests. The remaining suites include live probes
 against the pinned source. A local object cache reused unchanged native
 translation units with the same compiler flags across probe links. The

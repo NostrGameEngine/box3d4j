@@ -3298,18 +3298,17 @@ final class B3WorldPort {
             return b3MulSV(world.lastInvH, joint.revoluteLinearImpulse);
         }
         if (joint.type == b3_prismaticJoint) {
-            b3Vec3 local = new b3Vec3(joint.prismaticPerpImpulse.x,
-                    joint.prismaticPerpImpulse.y, joint.prismaticMotorImpulse
-                            + joint.prismaticLowerImpulse + joint.prismaticUpperImpulse
-                            + joint.prismaticSpringImpulse);
+            float axial = joint.prismaticMotorImpulse + joint.prismaticLowerImpulse
+                    - joint.prismaticUpperImpulse + joint.prismaticSpringImpulse;
+            b3Vec3 local = new b3Vec3(axial, joint.prismaticPerpImpulse.x, joint.prismaticPerpImpulse.y);
             BodySlot bodyA = world.bodies.get(joint.bodyA);
             return b3RotateVector(bodyA.rotation,
                     b3RotateVector(joint.localFrameA.q, b3MulSV(world.lastInvH, local)));
         }
         if (joint.type == b3_wheelJoint) {
-            b3Vec3 local = new b3Vec3(joint.wheelLinearImpulse.x,
-                    joint.wheelLinearImpulse.y, joint.wheelLowerSuspensionLimit
-                            + joint.wheelUpperSuspensionImpulse + joint.wheelSuspensionSpringImpulse);
+            float suspension = joint.wheelSuspensionSpringImpulse + joint.wheelLowerSuspensionImpulse
+                    - joint.wheelUpperSuspensionImpulse;
+            b3Vec3 local = new b3Vec3(suspension, joint.wheelLinearImpulse.x, joint.wheelLinearImpulse.y);
             BodySlot bodyA = world.bodies.get(joint.bodyA);
             return b3RotateVector(bodyA.rotation,
                     b3RotateVector(joint.localFrameA.q, b3MulSV(world.lastInvH, local)));
@@ -3342,15 +3341,17 @@ final class B3WorldPort {
             return b3MulSV(world.lastInvH, joint.weldAngularImpulse);
         }
         if (joint.type == b3_prismaticJoint) {
-            BodySlot bodyA = world.bodies.get(joint.bodyA);
-            return b3RotateVector(bodyA.rotation, b3RotateVector(joint.localFrameA.q,
-                    b3MulSV(world.lastInvH, joint.prismaticAngularImpulse)));
+            return b3MulSV(world.lastInvH, joint.prismaticAngularImpulse);
         }
         if (joint.type == b3_wheelJoint) {
-            BodySlot bodyA = world.bodies.get(joint.bodyA);
-            b3Quat q = b3MulQuat(bodyA.rotation, joint.localFrameA.q);
-            return b3MulSV(world.lastInvH * joint.wheelSpinImpulse,
-                    b3RotateVector(q, b3Vec3_axisZ));
+            b3Quat qA = b3MulQuat(world.bodies.get(joint.bodyA).rotation, joint.localFrameA.q);
+            b3Quat qB = b3MulQuat(world.bodies.get(joint.bodyB).rotation, joint.localFrameB.q);
+            if (b3DotQuat(qA, qB) < 0) {
+                qB = b3NegateQuat(qB);
+            }
+            b3Vec3 impulse = wheelAngularImpulse(joint, qA, qB,
+                    b3MakeMatrixFromQuat(qA), b3MakeMatrixFromQuat(qB));
+            return b3MulSV(world.lastInvH, impulse);
         }
         if (joint.type == b3_sphericalJoint) {
             b3Vec3 impulse = b3Add(joint.sphericalSpringImpulse, joint.sphericalMotorImpulse);
@@ -3370,11 +3371,8 @@ final class B3WorldPort {
             return b3MulSV(world.lastInvH, angular);
         }
         if (joint.type == b3_parallelJoint) {
-            b3Quat relative = b3InvMulQuat(joint.parallelQuatA, joint.parallelQuatB);
-            b3Vec3 x = parallelAxis(joint.parallelQuatA, relative, b3Vec3_axisX);
-            b3Vec3 y = parallelAxis(joint.parallelQuatA, relative, b3Vec3_axisY);
-            return b3MulSV(world.lastInvH,
-                    b3Blend2(joint.perpImpulse.x, x, joint.perpImpulse.y, y));
+            return b3MulSV(world.lastInvH, b3Blend2(joint.perpImpulse.x, joint.perpAxisX,
+                    joint.perpImpulse.y, joint.perpAxisY));
         }
         return new b3Vec3();
     }
@@ -6966,6 +6964,7 @@ final class B3WorldPort {
         b3BodyTOIResult result = new b3BodyTOIResult();
         result.fraction = 1.0f;
         b3TOIInput input = new b3TOIInput();
+        input.useFullTOIRadius = world.useFullTOIRadius;
         input.proxyB = proxy;
         input.sweepA.c1 = b3TransformPoint(b3ToRelativeTransform(transform1, origin), body.localCenter);
         input.sweepA.c2 = b3TransformPoint(b3ToRelativeTransform(transform2, origin), body.localCenter);
@@ -7597,7 +7596,8 @@ final class B3WorldPort {
         writeCapacity(w, world.maxCapacity);
         int flags = (world.enableSleep ? 1 : 0) | (world.enableWarmStarting ? 2 : 0)
                 | (world.enableContinuous ? 4 : 0) | (world.enableSpeculative ? 8 : 0)
-                | (world.enableRestitutionPropagation ? 16 : 0) | (world.enableDynamicMeshContacts ? 32 : 0);
+                | (world.enableRestitutionPropagation ? 16 : 0) | (world.enableDynamicMeshContacts ? 32 : 0)
+                | (world.useFullTOIRadius ? 64 : 0);
         w.u8(flags);
         writeIdPool(w, world.bodyIdPool);
         writeIdPool(w, world.shapeIdPool);
@@ -13807,7 +13807,10 @@ final class B3WorldPort {
         c.fixedRotation = b3Det(b3AddMM(c.invIA, c.invIB)) < 1000.0f * Float.MIN_NORMAL;
         j.parallelQuatA = b3MulQuat(a.rotation, j.localFrameA.q);
         j.parallelQuatB = b3MulQuat(b.rotation, j.localFrameB.q);
-        b3Quat rel = b3InvMulQuat(j.parallelQuatA, j.parallelQuatB);
+        b3Quat qB = b3DotQuat(j.parallelQuatA, j.parallelQuatB) < 0
+                ? b3NegateQuat(j.parallelQuatB)
+                : j.parallelQuatB;
+        b3Quat rel = b3InvMulQuat(j.parallelQuatA, qB);
         j.perpAxisX = parallelAxis(j.parallelQuatA, rel, b3Vec3_axisX);
         j.perpAxisY = parallelAxis(j.parallelQuatA, rel, b3Vec3_axisY);
         c.softness = makeSoft(j.parallelHertz, j.parallelDampingRatio, h);
@@ -15007,9 +15010,11 @@ final class B3WorldPort {
         j.preparedPrismaticRotationMass = c.rotationMass.copy();
         j.preparedPrismaticSpringSoftness = new Softness(c.springSoftness.biasRate,
                 c.springSoftness.massScale, c.springSoftness.impulseScale);
+        if (!world.enableWarmStarting || c.fixedRotation) {
+            j.prismaticAngularImpulse.set(0, 0, 0);
+        }
         if (!world.enableWarmStarting) {
             j.prismaticPerpImpulse.set(0, 0);
-            j.prismaticAngularImpulse.set(0, 0, 0);
             j.prismaticUpperImpulse = 0;
             j.prismaticLowerImpulse = 0;
             j.prismaticSpringImpulse = 0;
@@ -15074,7 +15079,7 @@ final class B3WorldPort {
         float ka = c.invMassA + c.invMassB + b3Dot(sAx, b3MulMV(c.invIA, sAx))
                 + b3Dot(sBx, b3MulMV(c.invIB, sBx));
         float axialMass = ka > 0 ? 1 / ka : 0;
-        if (j.prismaticEnableSpring && !c.fixedRotation) {
+        if (j.prismaticEnableSpring) {
             float C = translation - j.prismaticTarget;
             float bias = c.springSoftness.biasRate * C;
             PrismaticVelocity out = applyPrismaticAxial(vA, wA, vB, wB, c, rA, rB, d, axis, sAx, sBx,
@@ -15088,7 +15093,7 @@ final class B3WorldPort {
             vB = out.vB;
             wB = out.wB;
         }
-        if (j.prismaticEnableMotor && !c.fixedRotation) {
+        if (j.prismaticEnableMotor) {
             float cdot = b3Dot(prismaticRelativeVelocity(vA, wA, vB, wB, rA, rB, d), axis)
                     - j.prismaticMotorSpeed;
             float delta = -axialMass * cdot;
@@ -15102,7 +15107,7 @@ final class B3WorldPort {
             vB = out.vB;
             wB = out.wB;
         }
-        if (j.prismaticEnableLimit && !c.fixedRotation) {
+        if (j.prismaticEnableLimit) {
             float speculative = .25f * (j.prismaticUpper - j.prismaticLower);
             float C = translation - j.prismaticLower;
             if (C < speculative) {
@@ -15300,13 +15305,15 @@ final class B3WorldPort {
                 c.steeringSoftness.massScale, c.steeringSoftness.impulseScale);
         if (!world.enableWarmStarting) {
             j.wheelLinearImpulse.set(0, 0);
+            j.wheelUpperSuspensionImpulse = 0;
+            j.wheelLowerSuspensionImpulse = 0;
+            j.wheelSuspensionSpringImpulse = 0;
+        }
+        if (!world.enableWarmStarting || c.fixedRotation) {
             j.wheelAngularImpulse.set(0, 0);
             j.wheelUpperSteeringImpulse = 0;
             j.wheelLowerSteeringImpulse = 0;
             j.wheelSteeringSpringImpulse = 0;
-            j.wheelUpperSuspensionImpulse = 0;
-            j.wheelLowerSuspensionImpulse = 0;
-            j.wheelSuspensionSpringImpulse = 0;
             j.wheelSpinImpulse = 0;
         }
         return c;
@@ -15318,6 +15325,22 @@ final class B3WorldPort {
         float den = cs * cs + ss * ss;
         den = den > 0 ? 1 / den : 0;
         return b3MulSV(den, b3Cross(mb.cz, b3Sub(b3MulSV(-cs, ma.cy), b3MulSV(ss, ma.cz))));
+    }
+
+    private static b3Vec3 wheelAngularImpulse(JointSlot joint, b3Quat qA, b3Quat qB,
+            b3Matrix3 ma, b3Matrix3 mb) {
+        b3Vec3 spinAxis = mb.cz;
+        if (joint.wheelEnableSteering) {
+            float steering = joint.wheelSteeringSpringImpulse + joint.wheelLowerSteeringImpulse
+                    - joint.wheelUpperSteeringImpulse;
+            return b3Blend3(joint.wheelAngularImpulse.x, b3Cross(spinAxis, ma.cx), joint.wheelSpinImpulse,
+                    spinAxis, steering, wheelSteeringAxis(ma, mb));
+        }
+        b3Quat rel = b3InvMulQuat(qA, qB);
+        b3Vec3 px = parallelAxis(qA, rel, b3Vec3_axisX);
+        b3Vec3 py = parallelAxis(qA, rel, b3Vec3_axisY);
+        return b3Blend3(joint.wheelAngularImpulse.x, px, joint.wheelAngularImpulse.y, py,
+                joint.wheelSpinImpulse, spinAxis);
     }
 
     private static void warmStartWheelJoint(WheelConstraint c) {
@@ -15347,25 +15370,10 @@ final class B3WorldPort {
                 - j.wheelUpperSuspensionImpulse;
         float iy = j.wheelLinearImpulse.x;
         float iz = j.wheelLinearImpulse.y;
-        float ix = j.wheelAngularImpulse.x;
-        float iay = j.wheelAngularImpulse.y;
         b3Vec3 linear = b3Blend3(suspension, ma.cx, iy, ma.cy, iz, ma.cz);
         b3Vec3 angularA = b3Blend3(suspension, sAx, iy, sAy, iz, sAz);
         b3Vec3 angularB = b3Blend3(suspension, sBx, iy, sBy, iz, sBz);
-        b3Vec3 angular = b3MulSV(j.wheelSpinImpulse, ma.cz);
-        b3Vec3 spinAxis = mb.cz;
-        if (j.wheelEnableSteering) {
-            b3Vec3 steeringAxis = wheelSteeringAxis(ma, mb);
-            b3Vec3 perpAxis = b3Cross(spinAxis, ma.cx);
-            float steering = j.wheelSteeringSpringImpulse + j.wheelLowerSteeringImpulse
-                    - j.wheelUpperSteeringImpulse;
-            angular = b3Blend3(ix, perpAxis, j.wheelSpinImpulse, spinAxis, steering, steeringAxis);
-        } else {
-            b3Quat rel = b3InvMulQuat(qA, qB);
-            b3Vec3 px = parallelAxis(qA, rel, b3Vec3_axisX);
-            b3Vec3 py = parallelAxis(qA, rel, b3Vec3_axisY);
-            angular = b3Add(angular, b3Blend3(ix, px, iay, py, j.wheelSpinImpulse, spinAxis));
-        }
+        b3Vec3 angular = wheelAngularImpulse(j, qA, qB, ma, mb);
         if (c.stateA != null && c.bodyA.type == b3_dynamicBody) {
             c.stateA.linearVelocity = b3MulSub(c.stateA.linearVelocity, c.invMassA, linear);
             c.stateA.angularVelocity = b3Sub(c.stateA.angularVelocity,
@@ -17388,6 +17396,12 @@ final class B3WorldPort {
                 shape.capsule.radius);
     }
 
+    private static b3TOIInput impactInput(ShapeSlot movingShape) {
+        b3TOIInput input = new b3TOIInput();
+        input.useFullTOIRadius = WORLDS.get(movingShape.worldIndex).useFullTOIRadius;
+        return input;
+    }
+
     private static b3TOIOutput currentShapeTimeOfImpact(ShapeSlot a, ShapeSlot b, b3Sweep sweepA,
             b3Sweep sweepB, float fraction) {
         if (a.type == b3_compoundShape) {
@@ -17407,7 +17421,7 @@ final class B3WorldPort {
             }
             return impact.output;
         }
-        b3TOIInput input = new b3TOIInput();
+        b3TOIInput input = impactInput(b);
         input.proxyA = shapeProxy(a);
         input.proxyB = shapeProxy(b);
         input.sweepA = sweepA;
@@ -17417,7 +17431,7 @@ final class B3WorldPort {
     }
 
     private static final class MeshImpact implements b3MeshQueryFcn {
-        final b3TOIInput input = new b3TOIInput();
+        final b3TOIInput input;
         final b3Vec3 centroid;
         final b3Vec3 c1;
         final b3Vec3 c2;
@@ -17427,6 +17441,7 @@ final class B3WorldPort {
 
         MeshImpact(ShapeSlot b, b3Sweep sweepA, b3Sweep sweepB, b3Transform xfA,
                 float fraction, float fallback, boolean sensor) {
+            input = impactInput(b);
             input.proxyB = shapeProxy(b);
             input.sweepA = sweepA;
             input.sweepB = sweepB;
@@ -17501,7 +17516,7 @@ final class B3WorldPort {
                         null);
                 next = impact.output;
             } else {
-                b3TOIInput input = new b3TOIInput();
+                b3TOIInput input = impactInput(shapeB);
                 input.proxyA = shapeProxy(compoundChildSlot(child));
                 input.proxyB = shapeProxy(shapeB);
                 input.sweepA = sweepA;
@@ -17555,7 +17570,7 @@ final class B3WorldPort {
             return best;
         }
         if (shapeA.type != b3_meshShape && shapeA.type != b3_heightShape) {
-            b3TOIInput input = new b3TOIInput();
+            b3TOIInput input = impactInput(shapeB);
             input.proxyA = shapeProxy(shapeA);
             input.proxyB = shapeProxy(shapeB);
             input.sweepA = sweepA;
@@ -17587,7 +17602,7 @@ final class B3WorldPort {
             if (offset1 < 0 || offset1 - offset2 < fallback && offset2 > fallback) {
                 continue;
             }
-            b3TOIInput input = new b3TOIInput();
+            b3TOIInput input = impactInput(shapeB);
             input.proxyA = new b3ShapeProxy(new b3Vec3[] { a, b, c }, 3, 0);
             input.proxyB = proxyB;
             input.sweepA = sweepA;
@@ -18077,6 +18092,7 @@ final class B3WorldPort {
         result.enableSleep = source.enableSleep;
         result.enableContinuous = source.enableContinuous;
         result.enableDynamicMeshContacts = source.enableDynamicMeshContacts;
+        result.useFullTOIRadius = source.useFullTOIRadius;
         result.workerCount = source.workerCount;
         result.enqueueTask = source.enqueueTask;
         result.finishTask = source.finishTask;
@@ -18166,6 +18182,7 @@ final class B3WorldPort {
         boolean enableWarmStarting = true;
         boolean enableContinuous;
         final boolean enableDynamicMeshContacts;
+        final boolean useFullTOIRadius;
         float lastInvH;
         float lastInvDt;
         long stepIndex;
@@ -18240,6 +18257,7 @@ final class B3WorldPort {
             enableSleep = def.enableSleep;
             enableContinuous = def.enableContinuous;
             enableDynamicMeshContacts = def.enableDynamicMeshContacts;
+            useFullTOIRadius = def.useFullTOIRadius;
             userData = def.userData;
             createDebugShape = def.createDebugShape;
             destroyDebugShape = def.destroyDebugShape;

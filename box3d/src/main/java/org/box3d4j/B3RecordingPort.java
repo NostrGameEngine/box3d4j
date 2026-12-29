@@ -4931,6 +4931,7 @@ final class B3RecordingPort {
         def.enableRestitutionPropagation = (result.flags & 16) != 0;
         // Older and native snapshots retain the native limit by leaving this flag clear.
         def.enableDynamicMeshContacts = (result.flags & 32) != 0;
+        def.useFullTOIRadius = (result.flags & 64) != 0;
         return result;
     }
 

@@ -65,7 +65,8 @@ final class WorldParallelJointParityTest {
         b3World_Step(w, 1f / 60, 4);
         P(l, "dynamic", j, b);
         b3DestroyWorld(w);
-        assertNear(probe(), String.join("\n", l));
+        JointReactionParity.check("parallel", probe(), l, 8, 3,
+                WorldParallelJointParityTest::assertNear);
     }
 
     private static void assertNear(String expected, String actual) {

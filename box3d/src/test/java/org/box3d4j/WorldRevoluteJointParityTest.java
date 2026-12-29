@@ -103,21 +103,8 @@ final class WorldRevoluteJointParityTest {
         b3World_Step(w, 1f / 60, 4);
         P(l, "combined", j, b);
         b3DestroyWorld(w);
-        Path path = Path.of("tools/parity/box3d_world_revolute_joint_804557e.txt");
-        List<String> current = Files.readAllLines(path);
-        String[] pinned = probe().split("\\R");
-        assertEquals(current.size(), l.size());
-        assertEquals(current.size(), pinned.length);
-        for (int i = 0; i < l.size(); ++i) {
-            near(current.get(i), l.get(i));
-            // f36d061 double-counted the axial impulse. Check all unaffected columns
-            // against the live baseline in addition to the complete 804557e trace.
-            if (i == 0) {
-                near(pinned[i], l.get(i));
-            } else {
-                near(withoutTorque(pinned[i]), withoutTorque(l.get(i)));
-            }
-        }
+        JointReactionParity.check("revolute", probe(), l, 17, 3,
+                WorldRevoluteJointParityTest::near);
     }
 
     private static void P(List<String> l, String n, b3JointId j, b3BodyId b) {
@@ -160,13 +147,6 @@ final class WorldRevoluteJointParityTest {
 
     private static String f(String p, Object... v) {
         return String.format(Locale.ROOT, p, v);
-    }
-
-    private static String withoutTorque(String row) {
-        String[] columns = row.split("\\s+");
-        assertEquals(24, columns.length);
-        return String.join(" ", Arrays.copyOfRange(columns, 0, 17)) + " "
-                + String.join(" ", Arrays.copyOfRange(columns, 20, 24));
     }
 
     private static void near(String expected, String actual) {

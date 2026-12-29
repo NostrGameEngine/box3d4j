@@ -29,6 +29,11 @@ public class b3WorldDef {
     public boolean enableSleep;
     public boolean enableContinuous;
     /**
+     * Use the full radius target from Box3D 804557e for continuous collisions and mover sweeps.
+     * This Java-specific recording option is fixed when the world is created.
+     */
+    public boolean useFullTOIRadius;
+    /**
      * Retain all nearby mesh and height-field triangles for each contact. Set to
      * true before creating a world to extend Box3D's default 512-triangle limit.
      * This Java-specific setting is fixed for the lifetime of the world.
