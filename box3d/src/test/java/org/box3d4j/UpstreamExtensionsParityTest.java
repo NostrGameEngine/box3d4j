@@ -10,6 +10,7 @@ import static org.box3d4j.B3.b3CreateMoverJoint;
 import static org.box3d4j.B3.b3CreatePogoJoint;
 import static org.box3d4j.B3.b3CreateRevoluteJoint;
 import static org.box3d4j.B3.b3CreateSphereShape;
+import static org.box3d4j.B3.b3CreateTireJoint;
 import static org.box3d4j.B3.b3CreateWorld;
 import static org.box3d4j.B3.b3DefaultBodyDef;
 import static org.box3d4j.B3.b3DefaultMotionLockJointDef;
@@ -18,6 +19,7 @@ import static org.box3d4j.B3.b3DefaultPogoJointDef;
 import static org.box3d4j.B3.b3DefaultQueryFilter;
 import static org.box3d4j.B3.b3DefaultRevoluteJointDef;
 import static org.box3d4j.B3.b3DefaultShapeDef;
+import static org.box3d4j.B3.b3DefaultTireJointDef;
 import static org.box3d4j.B3.b3DefaultWorldDef;
 import static org.box3d4j.B3.b3DestroyWorld;
 import static org.box3d4j.B3.b3Joint_GetConstraintForce;
@@ -36,6 +38,17 @@ import static org.box3d4j.B3.b3RevoluteJoint_SetMaxSpringTorque;
 import static org.box3d4j.B3.b3Shape_ApplyBuoyancy;
 import static org.box3d4j.B3.b3Shape_ApplyWind;
 import static org.box3d4j.B3.b3SpringDamper;
+import static org.box3d4j.B3.b3TireJoint_GetLateralForce;
+import static org.box3d4j.B3.b3TireJoint_GetLateralImpulse;
+import static org.box3d4j.B3.b3TireJoint_GetNormalForce;
+import static org.box3d4j.B3.b3TireJoint_GetRollingForce;
+import static org.box3d4j.B3.b3TireJoint_GetRollingImpulse;
+import static org.box3d4j.B3.b3TireJoint_GetStopImpulse;
+import static org.box3d4j.B3.b3TireJoint_GetSuspensionImpulse;
+import static org.box3d4j.B3.b3TireJoint_GetSuspensionLength;
+import static org.box3d4j.B3.b3TireJoint_IsSaturated;
+import static org.box3d4j.B3.b3TireJoint_SetBrakeForce;
+import static org.box3d4j.B3.b3TireJoint_SetContact;
 import static org.box3d4j.B3.b3World_CastRay_Static;
 import static org.box3d4j.B3.b3World_CastShape_Static;
 import static org.box3d4j.B3.b3World_EnableWarmStarting;
@@ -163,7 +176,7 @@ final class UpstreamExtensionsParityTest {
             }
         }
         assertEquals(36, row);
-        assertEquals(row + 32, reference.size());
+        assertEquals(row + 48, reference.size());
     }
 
     @Test
@@ -186,6 +199,16 @@ final class UpstreamExtensionsParityTest {
         traceJoint(3);
     }
 
+    @Test
+    void tireFrictionAndBrakingMatchNativeImpulses() throws IOException {
+        traceJoint(4);
+    }
+
+    @Test
+    void tireSoftStopMatchesNativeImpulses() throws IOException {
+        traceJoint(5);
+    }
+
     private static void traceJoint(int kind) throws IOException {
         List<String> rows = Files.readAllLines(REFERENCE);
         b3WorldDef wd = b3DefaultWorldDef();
@@ -196,6 +219,10 @@ final class UpstreamExtensionsParityTest {
             b3BodyId ground = b3CreateBody(world, bd);
             bd.type = b3_dynamicBody;
             bd.position.y = kind == 1 ? 0.6f : 0.0f;
+            if (kind >= 4) {
+                bd.position.x = kind == 4 ? 0.53f : 0.49f;
+                bd.linearVelocity = new b3Vec3(-1, 0.5f, 2);
+            }
             if (kind == 3) {
                 bd.angularVelocity = new b3Vec3(1, -3, 5);
                 bd.linearVelocity = new b3Vec3(3, 1, 2);
@@ -217,6 +244,9 @@ final class UpstreamExtensionsParityTest {
                     } else if (kind == 3) {
                         b3MotionLockJoint_EnableLinearLock(joint, 2, true);
                         b3MotionLockJoint_EnableAngularLock(joint, false);
+                    } else if (kind >= 4) {
+                        b3TireJoint_SetContact(joint, new b3Vec3(0.01f, 0, 0), new b3Vec3(0.8f, 0.6f, 0));
+                        b3TireJoint_SetBrakeForce(joint, 2);
                     } else {
                         b3RevoluteJoint_SetMaxSpringTorque(joint, 0);
                     }
@@ -238,6 +268,17 @@ final class UpstreamExtensionsParityTest {
                     append(line, b3PogoJoint_GetImpulse(joint));
                     append(line, b3PogoJoint_GetCurrentSpeed(joint));
                     append(line, b3PogoJoint_GetCurrentLength(joint));
+                }
+                if (kind >= 4) {
+                    append(line, b3TireJoint_GetSuspensionLength(joint));
+                    append(line, b3TireJoint_GetNormalForce(joint));
+                    append(line, b3TireJoint_GetLateralForce(joint));
+                    append(line, b3TireJoint_GetRollingForce(joint));
+                    append(line, b3TireJoint_GetSuspensionImpulse(joint));
+                    append(line, b3TireJoint_GetStopImpulse(joint));
+                    append(line, b3TireJoint_GetLateralImpulse(joint));
+                    append(line, b3TireJoint_GetRollingImpulse(joint));
+                    line.append(' ').append(b3TireJoint_IsSaturated(joint) ? 1 : 0);
                 }
                 assertEquals(rows.get(36 + kind * 8 + step), line.toString());
             }
@@ -276,6 +317,17 @@ final class UpstreamExtensionsParityTest {
             def.lockLinearY = true;
             def.lockAngularXY = true;
             return b3CreateMotionLockJoint(world, def);
+        }
+        if (kind >= 4) {
+            b3TireJointDef def = b3DefaultTireJointDef();
+            def.base = base;
+            def.normal = new b3Vec3(1, 0, 0);
+            def.halfWidth = 0.1f;
+            def.bumpStopHertz = kind == 4 ? 0 : 6;
+            def.tireForceHeight = 0.05f;
+            def.brakeForce = 50;
+            def.maxSuspensionForce = 60;
+            return b3CreateTireJoint(world, def);
         }
         b3RevoluteJointDef def = b3DefaultRevoluteJointDef();
         def.base = base;

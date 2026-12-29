@@ -148,6 +148,11 @@ static void jointTrace(int kind)
     b3BodyId ground = b3CreateBody(world, &bd);
     bd.type = b3_dynamicBody;
     bd.position.y = kind == 1 ? 0.6f : 0.0f;
+    if (kind >= 4)
+    {
+        bd.position.x = kind == 4 ? 0.53f : 0.49f;
+        bd.linearVelocity = (b3Vec3){-1.0f, 0.5f, 2.0f};
+    }
     if (kind == 3)
     {
         bd.angularVelocity = (b3Vec3){1, -3, 5};
@@ -194,6 +199,18 @@ static void jointTrace(int kind)
         def.lockAngularXY = true;
         joint = b3CreateMotionLockJoint(world, &def);
     }
+    else if (kind >= 4)
+    {
+        b3TireJointDef def = b3DefaultTireJointDef();
+        def.base = base;
+        def.normal = (b3Vec3){1, 0, 0};
+        def.halfWidth = 0.1f;
+        def.bumpStopHertz = kind == 4 ? 0 : 6;
+        def.tireForceHeight = 0.05f;
+        def.brakeForce = 50;
+        def.maxSuspensionForce = 60;
+        joint = b3CreateTireJoint(world, &def);
+    }
     else
     {
         b3RevoluteJointDef def = b3DefaultRevoluteJointDef();
@@ -224,6 +241,11 @@ static void jointTrace(int kind)
                 b3MotionLockJoint_EnableLinearLock(joint, 2, true);
                 b3MotionLockJoint_EnableAngularLock(joint, false);
             }
+            else if (kind >= 4)
+            {
+                b3TireJoint_SetContact(joint, (b3Vec3){0.01f, 0, 0}, (b3Vec3){0.8f, 0.6f, 0});
+                b3TireJoint_SetBrakeForce(joint, 2);
+            }
             else
             {
                 b3RevoluteJoint_SetMaxSpringTorque(joint, 0);
@@ -250,6 +272,18 @@ static void jointTrace(int kind)
             value(b3PogoJoint_GetCurrentSpeed(joint));
             value(b3PogoJoint_GetCurrentLength(joint));
         }
+        if (kind >= 4)
+        {
+            value(b3TireJoint_GetSuspensionLength(joint));
+            value(b3TireJoint_GetNormalForce(joint));
+            value(b3TireJoint_GetLateralForce(joint));
+            value(b3TireJoint_GetRollingForce(joint));
+            value(b3TireJoint_GetSuspensionImpulse(joint));
+            value(b3TireJoint_GetStopImpulse(joint));
+            value(b3TireJoint_GetLateralImpulse(joint));
+            value(b3TireJoint_GetRollingImpulse(joint));
+            printf(" %d", b3TireJoint_IsSaturated(joint));
+        }
         puts("");
     }
     b3DestroyWorld(world);
@@ -272,7 +306,7 @@ int main(void)
             fluid(kind,sample);
         }
     }
-    for (int kind = 0; kind < 4; ++kind)
+    for (int kind = 0; kind < 6; ++kind)
     {
         jointTrace(kind);
     }
