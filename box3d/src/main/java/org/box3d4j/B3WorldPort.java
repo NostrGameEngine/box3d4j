@@ -9349,6 +9349,11 @@ final class B3WorldPort {
         c.taskCount = w.taskCount;
         c.enqueueCount = w.enqueueCount;
         c.recycledContactCount = w.recycledContactCount;
+        if (w.revised) {
+            c.manifoldCounts = w.manifoldCounts.clone();
+            c.satCallCount = w.satCalls;
+            c.satCacheHitCount = w.satHits;
+        }
         c.distanceIterations = w.distanceIterations;
         c.pushBackIterations = w.pushBackIterations;
         c.rootIterations = w.rootIterations;
@@ -9364,6 +9369,9 @@ final class B3WorldPort {
         }
         for (ContactSlot contact : w.contacts) {
             if (contact == null || !contact.alive) {
+                continue;
+            }
+            if (w.revised && contact.setIndex != B3_AWAKE_SET) {
                 continue;
             }
             if (contact.touching) {
@@ -12061,6 +12069,11 @@ final class B3WorldPort {
 
     private static void endContacts(WorldSlot world) {
         java.util.ArrayList<ContactUpdateResult> results = world.contactUpdateResults;
+        if (world.revised && !results.isEmpty()) {
+            java.util.Arrays.fill(world.manifoldCounts, 0);
+            world.satCalls = 0;
+            world.satHits = 0;
+        }
 
         for (ContactUpdateResult result : results) {
             ContactSlot contact = result.contact;
@@ -12068,6 +12081,16 @@ final class B3WorldPort {
                 contact.graphTransitionPending = false;
                 destroyContact(world, contact.index);
                 continue;
+            }
+            if (world.revised) {
+                int count = contact.manifolds == null ? 0 : contact.manifolds.length;
+                if (count > 0) {
+                    ++world.manifoldCounts[Math.min(count, B3.B3_MAX_MANIFOLDS) - 1];
+                }
+                if (world.stagedStep != null && world.stagedStep.dt > 0) {
+                    world.satCalls += result.satCalls;
+                    world.satHits += result.satHits;
+                }
             }
             if (result.recycled) {
                 world.recycledContactCount++;
@@ -12233,6 +12256,7 @@ final class B3WorldPort {
         } else if (world.currentCrossSeeds != null) {
             B3ConvexManifold.collideCurrentHulls(local, 32, shapeA.hull, shapeB.hull, relative,
                     contact.satCache);
+            contact.updateResult.countAxisTest(contact.satCache);
         } else {
             b3CollideHulls(local, 32, shapeA.hull, shapeB.hull, relative, contact.satCache);
         }
@@ -12391,6 +12415,7 @@ final class B3WorldPort {
             } else if (world.currentCrossSeeds != null) {
                 B3ConvexManifold.collideCurrentHulls(local, 32, hull, childPrimary ? shapeB.hull : child.hull,
                         relative, contact.satCache);
+                contact.updateResult.countAxisTest(contact.satCache);
             } else {
                 b3CollideHulls(local, 32, hull, childPrimary ? shapeB.hull : child.hull, relative,
                         contact.satCache);
@@ -12551,7 +12576,8 @@ final class B3WorldPort {
             clusters = B3MeshContacts.collect(shapeA.mesh, shapeA.heightField, shapeB.hull, shapeB.sphere,
                     shapeB.capsule, aToB, contact.meshCaches,
                     shapeA.enableSpeculativeContact && shapeB.enableSpeculativeContact,
-                    true, (bodyB.simTransientFlags & B3_IS_FAST) != 0, B3.B3_MAX_MANIFOLDS);
+                    true, (bodyB.simTransientFlags & B3_IS_FAST) != 0, B3.B3_MAX_MANIFOLDS,
+                    contact.updateResult);
         } else {
             clusters = legacyMeshClusters(world, contact, shapeA, shapeB, bodyB, aToB);
         }
@@ -18981,6 +19007,9 @@ final class B3WorldPort {
         int enqueueCount;
         StagedStep stagedStep;
         int recycledContactCount;
+        final int[] manifoldCounts = new int[B3.B3_MAX_MANIFOLDS];
+        int satCalls;
+        int satHits;
         int distanceIterations;
         int pushBackIterations;
         int rootIterations;
@@ -20053,7 +20082,7 @@ final class B3WorldPort {
         }
     }
 
-    private static final class ContactUpdateResult {
+    static final class ContactUpdateResult {
         final ContactSlot contact;
         ShapeSlot shapeA;
         ShapeSlot shapeB;
@@ -20062,6 +20091,13 @@ final class B3WorldPort {
         boolean disjoint;
         boolean recycled;
         boolean wasTouching;
+        int satCalls;
+        int satHits;
+
+        void countAxisTest(b3SATCache cache) {
+            ++satCalls;
+            satHits += cache.hit;
+        }
 
         ContactUpdateResult(ContactSlot contact) {
             this.contact = contact;
@@ -20075,6 +20111,8 @@ final class B3WorldPort {
             disjoint = false;
             recycled = false;
             wasTouching = touching;
+            satCalls = 0;
+            satHits = 0;
         }
     }
 

@@ -42,7 +42,7 @@ final class B3MeshContacts {
             return true;
         }, null);
         ArrayList<MeshCluster> clusters = collect(mesh, null, hull, sphere, null,
-                B3.b3InvertTransform(transform), triangles, speculative, ghosts, false, limit);
+                B3.b3InvertTransform(transform), triangles, speculative, ghosts, false, limit, null);
         b3Matrix3 rotation = B3.b3MakeMatrixFromQuat(transform.q);
         for (int i = 0; i < clusters.size(); i++) {
             MeshCluster cluster = clusters.get(i);
@@ -67,7 +67,8 @@ final class B3MeshContacts {
 
     static ArrayList<MeshCluster> collect(b3Mesh mesh, b3HeightFieldData field, b3HullData hull,
             b3Sphere sphere, b3Capsule capsule, b3Transform transform, Map<Integer, TriangleContactCache> caches,
-            boolean speculative, boolean ghosts, boolean fast, int capacity) {
+            boolean speculative, boolean ghosts, boolean fast, int capacity,
+            B3WorldPort.ContactUpdateResult stats) {
         b3Matrix3 rotation = B3.b3MakeMatrixFromQuat(transform.q);
         float margin = (speculative ? 4 : 1) * B3_LINEAR_SLOP();
         ArrayList<b3LocalManifold> accepted = new ArrayList<>();
@@ -92,6 +93,9 @@ final class B3MeshContacts {
                 }
                 B3.b3CollideTriangleAndHull(manifold, manifold.points.length, v[0], v[1], v[2],
                         hull, cache.sat, speculative);
+                if (stats != null) {
+                    stats.countAxisTest(cache.sat);
+                }
             } else if (capsule != null) {
                 B3.b3CollideTriangleAndCapsule(manifold, 2, v, capsule, cache.simplex);
             } else {
