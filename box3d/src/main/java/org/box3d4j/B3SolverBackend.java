@@ -7,6 +7,7 @@ package org.box3d4j;
 public interface B3SolverBackend {
     /**
      * Stable backend identifier used by {@code -Psolver} and {@code box3d4j.solver}.
+     *
      * @return {@code scalar}, {@code simd}, or another registered provider identifier
      */
     String id();

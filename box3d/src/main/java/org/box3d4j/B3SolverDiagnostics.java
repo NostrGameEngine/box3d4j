@@ -13,6 +13,7 @@ public final class B3SolverDiagnostics {
 
     /**
      * Returns the concrete kernel selected by the backend on this JVM and architecture.
+     *
      * @return the whitespace-free backend mode
      */
     public static String backendMode() {
@@ -21,6 +22,7 @@ public final class B3SolverDiagnostics {
 
     /**
      * Returns whether the most recent world step used persistent primitive-array body state.
+     *
      * @param worldId world to inspect
      * @return true when the persistent SoA path owned the most recent solver step
      */
@@ -30,6 +32,7 @@ public final class B3SolverDiagnostics {
 
     /**
      * Returns the number of capacity-growth events in the world's persistent body store.
+     *
      * @param worldId world to inspect
      * @return monotonically increasing growth generation
      */

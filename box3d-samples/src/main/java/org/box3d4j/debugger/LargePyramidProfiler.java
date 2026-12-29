@@ -54,7 +54,8 @@ public final class LargePyramidProfiler {
             double wallMilliseconds = (System.nanoTime() - wallStart) * 1.0e-6;
             b3Counters counters = b3World_GetCounters(scene.worldId());
             System.out.printf(Locale.ROOT,
-                    "%s-pyramid%s backend=%s mode=%s workers=%d warmup=%d measured=%d bodies=%d shapes=%d contacts=%d "
+                    "%s-pyramid%s backend=%s mode=%s workers=%d warmup=%d measured=%d bodies=%d"
+                            + " shapes=%d contacts=%d "
                             + "wall=%.3fms avgWall=%.3fms avgStep=%.3fms pairs=%.3fms "
                             + "collide=%.3fms solve=%.3fms sensors=%.3fms%n",
                     benchmark, benchmark.equals("many") ? "s" : "", B3SolverDiagnostics.backendId(),

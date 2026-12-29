@@ -104,7 +104,7 @@ public final class Door {
                     constraintDamping[0] = value;
                     tune(joints, constraintHertz[0], value);
                 }, 0.0f, 10.0f, 0.1f, 1));
-        SampleOverlay overlay = sink -> sink.point(
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> sink.point(
                 b3Body_GetWorldPoint(door, new b3Vec3(0.75f, 0.0f, 0.0f)),
                 10.0f, b3_colorDarkKhaki);
         return new SampleScene("door", world, door, null, null, controls,

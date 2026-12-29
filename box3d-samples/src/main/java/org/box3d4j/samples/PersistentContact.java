@@ -92,7 +92,7 @@ public final class PersistentContact {
                 contactData[0] = null;
             }
         };
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             b3ContactData data = contactData[0];
             if (data == null || !b3Shape_IsValid(data.shapeIdA)) {
                 return;

@@ -166,7 +166,7 @@ public final class SensorHits {
                 }
             }
         };
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             for (int i = 0; i < state.transformCount; ++i) {
                 b3WorldTransform transform = state.transforms[i];
                 b3Pos origin = transform.p;

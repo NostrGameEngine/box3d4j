@@ -140,7 +140,7 @@ public final class HitEvent {
                 retainedEvents[eventCount[0]++] = retained;
             }
         };
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             b3Pos axes = new b3Pos(0.0f, 0.1f, 0.0f);
             sink.line(axes, b3OffsetPos(axes, new b3Vec3(4.0f, 0.0f, 0.0f)), b3_colorRed);
             sink.line(axes, b3OffsetPos(axes, new b3Vec3(0.0f, 4.0f, 0.0f)), b3_colorGreen);

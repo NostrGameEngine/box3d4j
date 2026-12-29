@@ -94,7 +94,7 @@ public final class HullTransformSample {
                             state.offset.z = value;
                             state.updateHull();
                         }, -1.0f, 1.0f, 0.1f, 1));
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             sink.hull(new b3WorldTransform(new b3Pos(-2.0f, 0.0f, 0.0f),
                     b3Quat_identity), state.original, b3_colorGreen);
             if (state.hull != null) {

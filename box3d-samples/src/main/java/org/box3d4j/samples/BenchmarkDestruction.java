@@ -59,7 +59,7 @@ public final class BenchmarkDestruction {
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State(world);
         state.create();
-        SampleOverlay overlay = sink -> state.draw(sink);
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> state.draw(sink);
         return new SampleScene("benchmark-destruction", world, state.focus,
                 null, (float timeStep) -> state.afterStep(), List.of(), true, state::close, overlay);
     }

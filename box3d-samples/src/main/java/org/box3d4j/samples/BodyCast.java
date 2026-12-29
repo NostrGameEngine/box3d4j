@@ -85,7 +85,8 @@ public final class BodyCast {
                         (Float value) -> queryTransform.p.y = value, -5.0f, 20.0f, 0.5f, 1),
                 SampleControl.decimal("query-z", "Query Z", () -> queryTransform.p.z,
                         (Float value) -> queryTransform.p.z = value, -20.0f, 20.0f, 0.5f, 1));
-        SampleOverlay overlay = sink -> drawOverlay(sink, cylinder, queryTransform, result[0]);
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> drawOverlay(sink, cylinder, queryTransform,
+                result[0]);
         SampleScene.BoundsHook viewBounds = () -> new b3AABB(
                 new b3Pos(-16.0f, -1.0f, -5.0f), new b3Pos(8.0f, 8.0f, 5.0f));
         return new SampleScene("body-cast", world, body, queryStep, null, controls, false,

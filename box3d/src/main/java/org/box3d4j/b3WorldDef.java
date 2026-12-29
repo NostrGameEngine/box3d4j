@@ -47,6 +47,7 @@ public class b3WorldDef {
 
     /**
      * Installs an owner-neutral Java scheduler through the native-shaped callbacks.
+     *
      * @param scheduler scheduler that owns task execution and joining
      */
     public void setTaskScheduler(B3TaskScheduler scheduler) {
@@ -55,7 +56,8 @@ public class b3WorldDef {
         }
         int count = scheduler.workerCount();
         if (count < 1 || count > B3.B3_MAX_WORKERS) {
-            throw new IllegalArgumentException("scheduler workerCount must be in [1, 64]");
+            throw new IllegalArgumentException(
+                    "scheduler workerCount must be in [1, " + B3.B3_MAX_WORKERS + "]");
         }
         workerCount = count;
         enqueueTask = (b3TaskCallback task, Object taskContext, Object userContext,

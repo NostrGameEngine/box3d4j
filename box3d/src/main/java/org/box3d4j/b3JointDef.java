@@ -1,7 +1,8 @@
 package org.box3d4j;
 
 /**
- * Base joint creation parameters. Initialize a concrete definition with a {@code b3Default...JointDef} function.
+ * Base joint creation parameters. Initialize a concrete definition with a {@code b3Default...JointDef}
+ * function.
  */
 public class b3JointDef {
     public Object userData;

@@ -85,7 +85,9 @@ final class DebugDrawTest {
             draw.DrawShapeFcn = (Object handle, b3WorldTransform transform, int color, Object context) -> {
                 assertEquals(rendererHandle, handle);
                 draws.incrementAndGet();
-                return false; // The current native callback returns void; drawing does not depend on this value.
+                // The current native callback returns void; drawing does not depend on
+                // this value.
+                return false;
             };
             draw.DrawBoundsFcn = (b3AABB aabb, int color, Object context) -> bounds.incrementAndGet();
 

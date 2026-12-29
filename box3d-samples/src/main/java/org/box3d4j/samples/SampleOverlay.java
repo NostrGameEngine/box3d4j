@@ -13,7 +13,7 @@ import org.box3d4j.b3WorldTransform;
  */
 @FunctionalInterface
 public interface SampleOverlay {
-    SampleOverlay EMPTY = sink -> {
+    SampleOverlay EMPTY = (SampleOverlay.Sink sink) -> {
     };
 
     void draw(Sink sink);

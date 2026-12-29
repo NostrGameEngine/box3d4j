@@ -151,7 +151,7 @@ public final class BasicMover {
                 SampleControl.toggle("clip-velocity", "Clip velocity",
                         () -> state.clipVelocity, (Boolean value) -> state.clipVelocity = value),
                 SampleControl.action("jump", "Jump", () -> state.mover.jump(5.0f)));
-        SampleOverlay overlay = sink -> sink.capsule(state.mover.transform(),
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> sink.capsule(state.mover.transform(),
                 state.mover.capsule(), b3_colorGreen);
         return new SampleScene("basic-mover", world, focus, beforeStep, null,
                 controls, true, null, overlay);

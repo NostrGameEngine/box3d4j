@@ -40,7 +40,7 @@ public final class HullReduction {
                 SampleControl.decimal("count", "Vertex limit", () -> (float) state.count,
                         (Float value) -> state.setCount(Math.round(value)), 4.0f, State.CAPACITY,
                         1.0f, 0));
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             if (state.hull != null) {
                 sink.hull(b3WorldTransform_identity,
                         state.hull, b3_colorYellow);

@@ -107,7 +107,7 @@ public final class ContactEvent {
                         0.25f, 2));
         return new SampleScene("contact-event", world, state.player, (float dt) -> state.before(),
                 state::after,
-                controls, true, null, sink -> {
+                controls, true, null, (SampleOverlay.Sink sink) -> {
                     sink.text(new b3Pos(0, 12, 0), "Drive the player into debris to attach its shape",
                             b3_colorWhite);
                     sink.text(new b3Pos(0, 10, 0),
