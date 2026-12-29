@@ -51,7 +51,7 @@ import static org.box3d4j.B3.b3_manualFaceAxisA;
 import static org.box3d4j.B3.b3_manualFaceAxisB;
 
 /**
- * Sphere/capsule versus triangle manifold paths from triangle_manifold.c.
+ * Sphere, capsule and hull versus triangle manifolds from triangle_manifold.c.
  */
 final class B3TriangleManifold {
     private static final int[] TRIANGLE_FEATURES = {
@@ -404,7 +404,7 @@ final class B3TriangleManifold {
         b3Vec3 e2;
         b3Vec3 e3;
         b3Plane plane;
-        int flags;
+        float restOffset;
 
         b3Vec3[] points() {
             return new b3Vec3[] { v1, v2, v3 };
@@ -609,7 +609,7 @@ final class B3TriangleManifold {
         for (int i = 0; i < pointCount; ++i) {
             ClipVertex clipPoint = input[i];
             minSeparation = b3MinFloat(minSeparation, clipPoint.separation);
-            if (!enableSpeculative && clipPoint.separation > 0.0f) {
+            if (!enableSpeculative && clipPoint.separation > triangle.restOffset) {
                 continue;
             }
             manifold.points[finalPointCount].point = b3MulSub(clipPoint.position, clipPoint.separation,
@@ -618,7 +618,7 @@ final class B3TriangleManifold {
             manifold.points[finalPointCount].pair = b3FlipPair(clipPoint.pair);
             finalPointCount += 1;
         }
-        float speculativeDistance = enableSpeculative ? 4.0f * B3_LINEAR_SLOP() : 0.0f;
+        float speculativeDistance = enableSpeculative ? 4.0f * B3_LINEAR_SLOP() : triangle.restOffset;
         if (minSeparation > speculativeDistance) {
             manifold.pointCount = 0;
             cache.clear();
@@ -678,7 +678,7 @@ final class B3TriangleManifold {
         for (int i = 0; i < pointCount; ++i) {
             ClipVertex clipPoint = input[i];
             minSeparation = b3MinFloat(minSeparation, clipPoint.separation);
-            if (!enableSpeculative && clipPoint.separation > 0.0f) {
+            if (!enableSpeculative && clipPoint.separation > triangle.restOffset) {
                 continue;
             }
             manifold.points[finalPointCount].point = clipPoint.position.copy();
@@ -686,7 +686,7 @@ final class B3TriangleManifold {
             manifold.points[finalPointCount].pair = new b3FeaturePair(clipPoint.pair);
             finalPointCount += 1;
         }
-        float speculativeDistance = enableSpeculative ? 4.0f * B3_LINEAR_SLOP() : 0.0f;
+        float speculativeDistance = enableSpeculative ? 4.0f * B3_LINEAR_SLOP() : triangle.restOffset;
         if (minSeparation >= speculativeDistance) {
             cache.clear();
             return minSeparation;
@@ -737,22 +737,20 @@ final class B3TriangleManifold {
     }
 
     static void collideHullAndTriangle(b3LocalManifold manifold, int capacity, b3HullData hull,
-            b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, int triangleFlags, b3SATCache cache,
-            boolean enableSpeculative) {
-        collideHullAndTriangleImpl(manifold, capacity, hull, v1, v2, v3, triangleFlags, cache,
-                enableSpeculative, hull.version == B3HullFormat.VERSION);
+            b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, b3SATCache cache, boolean enableSpeculative) {
+        collideHullAndTriangleImpl(manifold, capacity, hull, v1, v2, v3, cache,
+                enableSpeculative, hull.version == B3HullFormat.VERSION, false);
     }
 
     static void collideTriangleAndHull(b3LocalManifold manifold, int capacity, b3Vec3 v1, b3Vec3 v2,
-            b3Vec3 v3,
-            int triangleFlags, b3HullData hull, b3SATCache cache, boolean enableSpeculative) {
-        collideHullAndTriangleImpl(manifold, capacity, hull, v1, v2, v3, triangleFlags, cache,
-                enableSpeculative, true);
+            b3Vec3 v3, b3HullData hull, b3SATCache cache, boolean enableSpeculative, boolean revised) {
+        collideHullAndTriangleImpl(manifold, capacity, hull, v1, v2, v3, cache,
+                enableSpeculative, true, revised);
     }
 
     private static void collideHullAndTriangleImpl(b3LocalManifold manifold, int capacity, b3HullData hull,
-            b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, int triangleFlags,
-            b3SATCache cache, boolean enableSpeculative, boolean current) {
+            b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, b3SATCache cache,
+            boolean enableSpeculative, boolean current, boolean revised) {
         manifold.pointCount = 0;
         manifold.feature = b3_featureNone;
         if (capacity < 4) {
@@ -780,10 +778,10 @@ final class B3TriangleManifold {
         triangle.e2 = b3Sub(v3, v2);
         triangle.e3 = b3Sub(v1, v3);
         triangle.plane = trianglePlane;
-        triangle.flags = triangleFlags;
+        triangle.restOffset = revised ? linearSlop : 0.0f;
         b3Vec3[] trianglePoints = triangle.points();
         b3Vec3[] triangleEdges = triangle.edges();
-        float speculativeDistance = enableSpeculative ? 4.0f * linearSlop : 0.0f;
+        float speculativeDistance = enableSpeculative ? 4.0f * linearSlop : triangle.restOffset;
         cache.hit = 1;
 
         switch (cache.type) {
@@ -942,13 +940,19 @@ final class B3TriangleManifold {
         }
         if (edgeQuery.indexA != -1) {
             float maxFaceSeparation = b3MaxFloat(faceQueryA.separation, faceQueryB.separation);
-            if ((manifold.pointCount == 0 && edgeQuery.separation > maxFaceSeparation)
+            boolean crossesEdge = revised && manifold.pointCount > 0
+                    && manifold.feature == b3_featureHullFace && edgeQuery.separation > clippedFaceSeparation
+                    && b3AbsFloat(b3Dot(hullNormal, b3Normalize(triangleEdges[edgeQuery.indexA]))) > 0.1f;
+            if (crossesEdge || (manifold.pointCount == 0 && edgeQuery.separation > maxFaceSeparation)
                     || (manifold.pointCount == 1
                             && edgeQuery.separation > clippedFaceSeparation + linearSlop)) {
                 manifold.pointCount = 0;
                 collideEdges(manifold, capacity, trianglePoints[edgeQuery.indexA],
                         triangleEdges[edgeQuery.indexA],
                         hull, edgeQuery, cache);
+                if (crossesEdge && manifold.pointCount == 0) {
+                    collideHullFace(manifold, capacity, triangle, hull, faceQueryB, cache, enableSpeculative);
+                }
             }
         }
         if (manifold.pointCount == 0) {
@@ -962,7 +966,7 @@ final class B3TriangleManifold {
             input.useRadii = false;
             b3SimplexCache simplexCache = new b3SimplexCache();
             b3DistanceOutput output = b3ShapeDistance(input, simplexCache, null, 0);
-            if (output.distance > 0.0f) {
+            if (output.distance > 0.0f && (!revised || output.distance <= speculativeDistance)) {
                 manifold.pointCount = 1;
                 manifold.feature = getTriangleFeature(simplexCache);
                 manifold.normal = output.normal.copy();

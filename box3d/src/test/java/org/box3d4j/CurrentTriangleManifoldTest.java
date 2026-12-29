@@ -3,6 +3,7 @@ package org.box3d4j;
 import static org.box3d4j.B3.b3CollideTriangleAndCapsule;
 import static org.box3d4j.B3.b3CollideTriangleAndHull;
 import static org.box3d4j.B3.b3CollideTriangleAndSphere;
+import static org.box3d4j.B3.b3MakeCubeHull;
 import static org.box3d4j.B3.b3MakeFeatureId;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,6 +23,20 @@ import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.Test;
 
 final class CurrentTriangleManifoldTest {
+    @Test
+    void meshRestOffsetAppliesOnlyToTheNewTriangleOverload() {
+        b3Vec3 a = new b3Vec3(-3, -1.002f, -3);
+        b3Vec3 b = new b3Vec3(0, -1.002f, 3);
+        b3Vec3 c = new b3Vec3(3, -1.002f, -3);
+        b3HullData hull = b3MakeCubeHull(1.0f).base;
+        b3LocalManifold manifold = new b3LocalManifold(8);
+        b3CollideTriangleAndHull(manifold, 8, a, b, c, 0, hull, new b3SATCache(), false);
+        assertEquals(0, manifold.pointCount);
+        b3CollideTriangleAndHull(manifold, 8, a, b, c, hull, new b3SATCache(), false);
+        assertEquals(6, manifold.pointCount);
+        assertEquals(1.002f - 1.0f, manifold.points[0].separation);
+    }
+
     @Test
     void nativeTriangleApisMatchClippingFeaturesAndWarmCaches() throws Exception {
         verify(fixture());

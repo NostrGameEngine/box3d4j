@@ -145,6 +145,9 @@ public final class B3 {
     public static final int b3_flatEdge2 = 0x22;
     public static final int b3_flatEdge3 = 0x44;
     public static final int b3_allFlatEdges = 0x77;
+    public static final int b3_hull2DKeepCollinear = 0x01;
+    public static final int b3_hull2DExactMerge = 0x02;
+    public static final int b3_hull2DIndexOrder = 0x04;
     public static final int b3_debugMaterialDefault = 0;
     public static final int b3_debugMaterialMatte = 1;
     public static final int b3_debugMaterialSoft = 2;
@@ -6348,7 +6351,22 @@ public final class B3 {
      * @return number of hull vertices
      */
     public static int b3Hull2D(b3Point2D[] points, int count, b3Point2D[] hull) {
-        return B3Hull2D.hull(points, count, hull);
+        return b3Hull2D(points, count, hull, 0);
+    }
+
+    /**
+     * Builds a projected contact hull with optional collinear points, exact merging and index order.
+     * The default order is counterclockwise. Index order uses the original indices of the points.
+     *
+     * @param points input points, sorted and merged in place
+     * @param count number of input points
+     * @param hull separate output buffer with room for twice the input count
+     * @param flags combination of {@link #b3_hull2DKeepCollinear}, {@link #b3_hull2DExactMerge}
+     *         and {@link #b3_hull2DIndexOrder}
+     * @return number of hull vertices
+     */
+    public static int b3Hull2D(b3Point2D[] points, int count, b3Point2D[] hull, int flags) {
+        return B3Hull2D.hull(points, count, hull, flags);
     }
 
     /**
@@ -7021,7 +7039,7 @@ public final class B3 {
      * @param v1 first vertex
      * @param v2 second vertex
      * @param v3 third vertex
-     * @param triangleFlags edge flags for this triangle
+     * @param triangleFlags retained for compatibility with the earlier native signature
      * @param hullB convex hull
      * @param cache separating axis cache
      * @param enableSpeculative whether to include speculative contacts
@@ -7029,8 +7047,27 @@ public final class B3 {
     public static void b3CollideTriangleAndHull(b3LocalManifold manifold, int capacity,
             b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, int triangleFlags,
             b3HullData hullB, b3SATCache cache, boolean enableSpeculative) {
-        B3TriangleManifold.collideTriangleAndHull(manifold, capacity, v1, v2, v3, triangleFlags, hullB, cache,
-                enableSpeculative);
+        B3TriangleManifold.collideTriangleAndHull(manifold, capacity, v1, v2, v3, hullB, cache,
+                enableSpeculative, false);
+    }
+
+    /**
+     * Collides a triangle with a convex hull using the Box3D 804557e mesh rest offset and edge test.
+     * Supply all three vertices in the local frame of the hull.
+     *
+     * @param manifold destination for contact points
+     * @param capacity available point slots, at least four
+     * @param v1 first vertex
+     * @param v2 second vertex
+     * @param v3 third vertex
+     * @param hullB convex hull
+     * @param cache separating axis cache
+     * @param enableSpeculative whether to include contacts beyond the mesh rest offset
+     */
+    public static void b3CollideTriangleAndHull(b3LocalManifold manifold, int capacity,
+            b3Vec3 v1, b3Vec3 v2, b3Vec3 v3, b3HullData hullB, b3SATCache cache, boolean enableSpeculative) {
+        B3TriangleManifold.collideTriangleAndHull(manifold, capacity, v1, v2, v3, hullB, cache,
+                enableSpeculative, true);
     }
 
     public static void b3CollideSphereAndTriangle(b3LocalManifold manifold, int capacity,
@@ -7053,8 +7090,8 @@ public final class B3 {
             b3Vec3 v1, b3Vec3 v2, b3Vec3 v3,
             int triangleFlags, b3SATCache cache,
             boolean enableSpeculative) {
-        B3TriangleManifold.collideHullAndTriangle(manifold, capacity, hullA, v1, v2, v3,
-                triangleFlags, cache, enableSpeculative);
+        B3TriangleManifold.collideHullAndTriangle(manifold, capacity, hullA, v1, v2, v3, cache,
+                enableSpeculative);
     }
 
     static void b3UpdateHullBounds(b3HullData hull) {
