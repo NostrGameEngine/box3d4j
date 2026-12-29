@@ -119,6 +119,11 @@ Wide bodies can lose support on denser surfaces. Set
 all nearby triangles at the cost of more memory and collision work. This
 option sets a Java-specific recording flag.
 
+**Continuous collision.** Set `b3WorldDef.useFullTOIRadius = true` to stop
+at the full combined radius, as in Box3D `804557e`. Use the same field on
+`b3TOIInput` for direct time-of-impact queries. This world option sets a
+Java-specific recording flag. The default retains the earlier contact target.
+
 **Spherical motors.** Motor velocity uses world coordinates by default.
 Set `b3SphericalJointDef.motorInFrameA = true` to follow the rotation of
 joint frame A on each substep, as in Box3D `804557e`.

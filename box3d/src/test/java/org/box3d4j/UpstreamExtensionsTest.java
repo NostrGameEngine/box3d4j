@@ -4,6 +4,7 @@ import static org.box3d4j.B3.b3Body_GetAngularVelocity;
 import static org.box3d4j.B3.b3Body_GetJointCount;
 import static org.box3d4j.B3.b3Body_GetLinearVelocity;
 import static org.box3d4j.B3.b3Body_GetMotionLocks;
+import static org.box3d4j.B3.b3Body_GetPosition;
 import static org.box3d4j.B3.b3Body_GetWorldInverseRotationalInertia;
 import static org.box3d4j.B3.b3Body_IsAwake;
 import static org.box3d4j.B3.b3Body_IsFixedRotation;
@@ -17,25 +18,30 @@ import static org.box3d4j.B3.b3CreateMotionLockJoint;
 import static org.box3d4j.B3.b3CreateMotorJoint;
 import static org.box3d4j.B3.b3CreateMoverJoint;
 import static org.box3d4j.B3.b3CreatePogoJoint;
+import static org.box3d4j.B3.b3CreatePrismaticJoint;
 import static org.box3d4j.B3.b3CreateRecording;
 import static org.box3d4j.B3.b3CreateSphereShape;
 import static org.box3d4j.B3.b3CreateSphericalJoint;
 import static org.box3d4j.B3.b3CreateTireJoint;
+import static org.box3d4j.B3.b3CreateWheelJoint;
 import static org.box3d4j.B3.b3CreateWorld;
 import static org.box3d4j.B3.b3DefaultBodyDef;
 import static org.box3d4j.B3.b3DefaultMotionLockJointDef;
 import static org.box3d4j.B3.b3DefaultMotorJointDef;
 import static org.box3d4j.B3.b3DefaultMoverJointDef;
 import static org.box3d4j.B3.b3DefaultPogoJointDef;
+import static org.box3d4j.B3.b3DefaultPrismaticJointDef;
 import static org.box3d4j.B3.b3DefaultQueryFilter;
 import static org.box3d4j.B3.b3DefaultShapeDef;
 import static org.box3d4j.B3.b3DefaultSphericalJointDef;
 import static org.box3d4j.B3.b3DefaultTireJointDef;
+import static org.box3d4j.B3.b3DefaultWheelJointDef;
 import static org.box3d4j.B3.b3DefaultWorldDef;
 import static org.box3d4j.B3.b3DestroyJoint;
 import static org.box3d4j.B3.b3DestroyRecording;
 import static org.box3d4j.B3.b3DestroyWorld;
 import static org.box3d4j.B3.b3GetTaskTypeName;
+import static org.box3d4j.B3.b3Joint_GetConstraintForce;
 import static org.box3d4j.B3.b3Joint_GetConstraintTorque;
 import static org.box3d4j.B3.b3Joint_GetLocalFrameA;
 import static org.box3d4j.B3.b3Joint_SetLocalFrameA;
@@ -245,6 +251,91 @@ final class UpstreamExtensionsTest {
             b3Body_SetFixedRotation(body, true);
             b3World_Step(world, STEP, 4);
             assertEquals(0.0f, b3LengthSquared(b3Joint_GetConstraintTorque(joint)));
+        } finally {
+            b3DestroyWorld(world);
+        }
+    }
+
+    @Test
+    void replayPreservesTheContinuousCollisionTarget() {
+        for (boolean fullRadius : new boolean[] { false, true }) {
+            b3WorldDef wd = b3DefaultWorldDef();
+            wd.gravity = new b3Vec3();
+            wd.useFullTOIRadius = fullRadius;
+            b3WorldId world = b3CreateWorld(wd);
+            b3Recording recording = b3CreateRecording(64);
+            try {
+                b3World_StartRecording(world, recording);
+                b3BodyId wall = b3CreateBody(world, b3DefaultBodyDef());
+                b3CreateSphereShape(wall, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.5f));
+                b3BodyDef bd = b3DefaultBodyDef();
+                bd.type = b3_dynamicBody;
+                bd.position.x = -2;
+                bd.linearVelocity.x = 240;
+                b3BodyId body = b3CreateBody(world, bd);
+                b3CreateSphereShape(body, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.2f));
+                b3World_Step(world, STEP, 4);
+                b3World_StopRecording(world);
+                assertEquals(fullRadius ? -0.7f : -0.695f, b3Body_GetPosition(body).x, 1e-6f);
+                byte[] data = b3Recording_GetData(recording);
+                assertTrue(b3ValidateReplay(data, data.length, 1));
+                assertTrue(b3ValidateReplay(data, data.length, 4));
+            } finally {
+                b3DestroyWorld(world);
+                b3DestroyRecording(recording);
+            }
+        }
+    }
+
+    @Test
+    void prismaticMotorAcceleratesAFixedRotationBodyAlongTheSlider() {
+        b3WorldDef wd = b3DefaultWorldDef();
+        wd.gravity = new b3Vec3();
+        b3WorldId world = b3CreateWorld(wd);
+        try {
+            b3PrismaticJointDef def = b3DefaultPrismaticJointDef();
+            def.base.bodyIdA = b3CreateBody(world, b3DefaultBodyDef());
+            b3BodyDef bd = b3DefaultBodyDef();
+            bd.type = b3_dynamicBody;
+            bd.fixedRotation = true;
+            b3BodyId body = b3CreateBody(world, bd);
+            b3CreateSphereShape(body, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.5f));
+            def.base.bodyIdB = body;
+            def.enableMotor = true;
+            def.motorSpeed = 2;
+            def.maxMotorForce = 3;
+            b3JointId joint = b3CreatePrismaticJoint(world, def);
+            b3World_Step(world, STEP, 4);
+            assertTrue(b3Body_GetLinearVelocity(body).x > 0);
+            b3Vec3 force = b3Joint_GetConstraintForce(joint);
+            assertEquals(3.0f, force.x, 1e-5f);
+            assertEquals(0.0f, force.y);
+            assertEquals(0.0f, force.z);
+            assertEquals(0.0f, b3LengthSquared(b3Joint_GetConstraintTorque(joint)));
+        } finally {
+            b3DestroyWorld(world);
+        }
+    }
+
+    @Test
+    void unloadedWheelDoesNotReportItsTravelLimitAsAForce() {
+        b3WorldDef wd = b3DefaultWorldDef();
+        wd.gravity = new b3Vec3();
+        b3WorldId world = b3CreateWorld(wd);
+        try {
+            b3WheelJointDef wheel = b3DefaultWheelJointDef();
+            wheel.base.bodyIdA = b3CreateBody(world, b3DefaultBodyDef());
+            b3BodyDef bd = b3DefaultBodyDef();
+            bd.type = b3_dynamicBody;
+            b3BodyId body = b3CreateBody(world, bd);
+            b3CreateSphereShape(body, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.5f));
+            wheel.base.bodyIdB = body;
+            wheel.enableSuspensionLimit = true;
+            wheel.lowerSuspensionLimit = -0.5f;
+            wheel.upperSuspensionLimit = 0.5f;
+            b3JointId joint = b3CreateWheelJoint(world, wheel);
+            b3World_Step(world, STEP, 4);
+            assertEquals(0.0f, b3LengthSquared(b3Joint_GetConstraintForce(joint)));
         } finally {
             b3DestroyWorld(world);
         }
