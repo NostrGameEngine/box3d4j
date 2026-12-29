@@ -6,6 +6,9 @@ import static org.box3d4j.B3.b3GetLengthUnitsPerMeter;
 import static org.box3d4j.B3.b3Hull2D;
 import static org.box3d4j.B3.b3SetLengthUnitsPerMeter;
 import static org.box3d4j.B3.b3SimplifyHull2D;
+import static org.box3d4j.B3.b3_hull2DExactMerge;
+import static org.box3d4j.B3.b3_hull2DIndexOrder;
+import static org.box3d4j.B3.b3_hull2DKeepCollinear;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -81,6 +84,33 @@ final class Hull2DTest {
         assertEquals(2, b3Hull2D(points, 5, hull));
         assertEquals(0, hull[0].originalIndex);
         assertEquals(4, hull[1].originalIndex);
+    }
+
+    @Test
+    void collinearPointsAppearOnceInOriginalIndexOrder() {
+        b3Point2D[] input = points(2, 0, 0, 0, 4, 0, 1, 0, 3, 0);
+        b3Point2D[] hull = new b3Point2D[2 * input.length];
+        int count = b3Hull2D(input, input.length, hull, b3_hull2DKeepCollinear | b3_hull2DIndexOrder);
+        assertEquals(input.length, count);
+        for (int i = 0; i < count; ++i) {
+            assertEquals(i, hull[i].originalIndex);
+        }
+        hull[1].p.x = 99.0f;
+        assertEquals(0.0f, input[0].p.x);
+    }
+
+    @Test
+    void exactMergeReplacesOnlySignificantlyDeeperDuplicates() {
+        float slop = B3_LINEAR_SLOP();
+        b3Point2D[] input = points(0, 0, 0, 0, slop / 8, 0, slop / 8, 0);
+        input[0].separation = 0.0f;
+        input[1].separation = -slop;
+        input[2].separation = 0.0f;
+        input[3].separation = -2.0f * slop;
+        b3Point2D[] hull = new b3Point2D[2 * input.length];
+        assertEquals(2, b3Hull2D(input, input.length, hull, b3_hull2DExactMerge));
+        assertEquals(0, hull[0].originalIndex);
+        assertEquals(3, hull[1].originalIndex);
     }
 
     @Test

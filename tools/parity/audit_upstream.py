@@ -86,7 +86,7 @@ def main():
                 for stem in ("box3d_extensions", "box3d_world_revolute_joint",
                              "box3d_world_spherical_joint", "box3d_distance", "box3d_world_ccd",
                              "box3d_world_parallel_joint", "box3d_world_prismatic_joint",
-                             "box3d_world_wheel_joint"):
+                             "box3d_world_wheel_joint", "box3d_geometry"):
                     check_fixture(source, Path(tmp) / "probe", stem)
 
 

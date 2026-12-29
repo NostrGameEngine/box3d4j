@@ -17,14 +17,16 @@ check the recording, snapshot, mesh and scheduler contracts they exercise.
 The missing names are `b3World_BeginStep`, `b3World_ContinueStep`,
 `b3CollideMeshAndHull` and `b3CollideMeshAndSphere`. Counting names cannot
 verify argument lists, struct layouts, solver ordering or numerical behavior.
-For example, the newer hull reduction flags and the new task callback
-signature require API work even where a name exists in both trees.
+The three changed C function signatures have overloads in Java for both
+revisions. These are `b3Hull2D`, `b3CollideTriangleAndHull` and
+`b3Shape_ApplyWind`. The updated callback typedefs for staged tasks and
+the mesh storage layout still differ from the newer source.
 
 ## Source and behavior
 
 | Upstream change | Java implementation and remaining work |
 | --- | --- |
-| `3362633` Dynamic Mover | Mover joint, planar velocity and capped force. The revised character samples and hull reduction changes remain open. |
+| `3362633` Dynamic Mover | Mover joint, planar velocity and capped force. The 2D hull supports collinear vertices, exact merging and index order. The revised character samples remain open. |
 | `38f2ae1` Reduce ghosts | Mesh cooking derives signed edge angles and vertex flags when edge identification is enabled. Vertex rings, the new cooked binary layout, ghost filtering and the two public mesh collision helpers remain open. |
 | `5d6364d`, `a8ac09f` Static queries | Static-only AABB overlap, shape overlap, ray cast and shape cast. Keep the world alive and avoid static geometry mutations during a query. |
 | `be8c731` Timing-sensitive test | Native test maintenance. The Java concurrency regression checks the query result while another thread holds the world monitor. |
@@ -128,6 +130,16 @@ The [spherical joint probe](tools/parity/box3d_world_spherical_joint_probe.c)
 checks four rows against each revision, including a combined spring, motor,
 cone and twist limit case. It uses the original numerical tolerances.
 
+The [geometry probe](tools/parity/box3d_geometry_probe.c) exercises all
+eight flag combinations on a collinear set and a polygon. The other
+14 rows compare triangle contacts against a box with a fresh and a warm
+separating axis cache. They include a face crossing a triangle edge.
+[UpstreamGeometryParityTest](box3d/src/test/java/org/box3d4j/UpstreamGeometryParityTest.java)
+compares all 30 rows, including raw float bits, feature pairs and cache
+indices. The overload without triangle flags uses the revised mesh rest
+offset, edge selection and distance fallback. The existing world mesh
+pipeline continues to use the earlier overload.
+
 The [distance probe](tools/parity/box3d_distance_probe.c) checks 12 rows
 bit for bit. The [continuous collision probe](tools/parity/box3d_world_ccd_probe.c)
 checks 11 rows with its existing 64-ULP tolerance, including sensors,
@@ -153,14 +165,14 @@ The SIMD run executes it. The counts include repeated tests across backends.
 
 | Task | Passed | Skipped |
 | --- | ---: | ---: |
-| `:box3d:coreUnitTest` | 541 | 1 |
-| `unitTest` | 541 | 1 |
-| `simdUnitTest` | 542 | 0 |
+| `:box3d:coreUnitTest` | 544 | 1 |
+| `unitTest` | 544 | 1 |
+| `simdUnitTest` | 545 | 0 |
 | `debuggerTest` | 34 | 0 |
-| `parityTest` | 159 | 0 |
-| `simdParityTest` | 159 | 0 |
+| `parityTest` | 161 | 0 |
+| `simdParityTest` | 161 | 0 |
 
-All 1,976 executed cases passed. The native probes reproduced 131 reference
+All 1,989 executed cases passed. The native probes reproduced 161 reference
 rows and all 72 trajectory digests. The remaining suites include live probes
 against the pinned source. A local object cache reused unchanged native
 translation units with the same compiler flags across probe links. The
