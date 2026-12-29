@@ -2,6 +2,7 @@ package org.box3d4j;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -28,18 +29,35 @@ final class Recording911ParityTest {
                 GZIPInputStream gzip = new GZIPInputStream(input)) {
             fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
-        for (int scene = 0; scene < 64; ++scene) {
+        for (int scene = 0; scene < 68; ++scene) {
             byte[] expected = new byte[fixture.getInt()];
             fixture.get(expected);
             String label = "scene " + scene;
-            byte[] actual = capture(scene / 16, scene % 16, null);
+            byte[] actual = capture(scene / 17, scene % 17, null);
             assertTrue(B3.b3ValidateReplay(expected, expected.length, 1), "native " + label);
             assertTrue(B3.b3ValidateReplay(actual, actual.length, 1), "Java " + label);
+            verifySeek(expected, label);
             normalizeWorldIds(expected);
             normalizeWorldIds(actual);
             assertArrayEquals(expected, actual, label);
         }
         assertEquals(0, fixture.remaining());
+    }
+
+    private static void verifySeek(byte[] recording, String label) {
+        b3RecPlayer player = B3.b3CreatePlayer(recording, recording.length, 2);
+        try {
+            B3.b3RecPlayer_SetKeyframePolicy(player, 1 << 20, 1);
+            B3.b3RecPlayer_SeekFrame(player, 6);
+            assertTrue(B3.b3RecPlayer_GetKeyframeBytes(player) > 0, label);
+            B3.b3RecPlayer_SeekFrame(player, 2);
+            assertEquals(2, B3.b3RecPlayer_GetFrame(player), label);
+            B3.b3RecPlayer_SeekFrame(player, 8);
+            assertEquals(8, B3.b3RecPlayer_GetFrame(player), label);
+            assertFalse(B3.b3RecPlayer_HasDiverged(player), label);
+        } finally {
+            B3.b3DestroyPlayer(player);
+        }
     }
 
     // Each process allocates a different generation for its world slot. Check the
@@ -123,6 +141,16 @@ final class Recording911ParityTest {
             b3BodyId ground = B3.b3CreateBody(world, B3.b3DefaultBodyDef());
             b3ShapeDef shapeDef = B3.b3DefaultShapeDef();
             b3Vec3 scale = new b3Vec3(1, 1, 1);
+            if (kind == 16) {
+                b3CompoundMeshDef child = new b3CompoundMeshDef();
+                child.meshData = B3.b3CreateGridMesh(3, 3, 1, 1, true);
+                child.materials = new b3SurfaceMaterial[] { B3.b3DefaultSurfaceMaterial() };
+                child.materialCount = 1;
+                b3CompoundDef def = new b3CompoundDef();
+                def.meshes = new b3CompoundMeshDef[] { child };
+                def.meshCount = 1;
+                B3.b3CreateBakedCompoundShape(ground, shapeDef, B3.b3CreateCompound(def));
+            }
             if (kind == 7) {
                 B3.b3CreateMeshShape(ground, shapeDef, B3.b3CreateGridMesh(3, 3, 1, 1, true), scale);
             }
@@ -131,7 +159,7 @@ final class Recording911ParityTest {
             }
             b3BodyDef bd = B3.b3DefaultBodyDef();
             bd.type = B3.b3_dynamicBody;
-            bd.position.y = kind == 7 || kind == 8 ? 0.499f : 1;
+            bd.position.y = kind == 7 || kind == 8 || kind == 16 ? 0.499f : 1;
             bd.fixedRotation = kind == 6;
             b3BodyId body = B3.b3CreateBody(world, bd);
             b3ShapeId shape = B3.b3CreateSphereShape(body, shapeDef, new b3Sphere(new b3Vec3(), 0.5f));

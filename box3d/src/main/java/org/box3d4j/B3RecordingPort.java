@@ -3551,6 +3551,7 @@ final class B3RecordingPort {
 
     static b3Recording createKeyframeRegistry(ReplaySession session) {
         b3Recording recording = b3CreateRecording(0);
+        recording.revised = isRevisedRecording(session.data);
         for (int i = 0; i < session.registry.size(); ++i) {
             RegistrySeed seed = session.registry.get(i);
             int id = appendGeometry(recording, seed.kind, hash64Blob(seed.bytes), seed.bytes);
