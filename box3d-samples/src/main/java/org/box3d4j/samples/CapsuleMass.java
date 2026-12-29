@@ -45,7 +45,7 @@ public final class CapsuleMass {
                 SampleControl.decimal("sides", "Sides", () -> (float) state.sides,
                         (Float value) -> state.createCapsuleHull(Math.round(value)), 3.0f,
                         State.MAX_SIDES, 1.0f, 0));
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             sink.capsule(b3WorldTransform_identity, state.capsule, b3_colorAqua);
             sink.hull(b3WorldTransform_identity, state.box.base,
                     b3_colorBlueViolet);

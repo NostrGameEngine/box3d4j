@@ -94,7 +94,7 @@ public final class MoverOverlap {
                 SampleControl.action("reset", "Reset mover",
                         () -> state.position.set(0.0f, 3.5f, 0.0f)));
         state.query(world);
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             sink.capsule(new b3WorldTransform(state.position, b3Quat_identity),
                     state.capsule, b3_colorYellow);
             sink.capsule(new b3WorldTransform(state.solvedPosition, b3Quat_identity),

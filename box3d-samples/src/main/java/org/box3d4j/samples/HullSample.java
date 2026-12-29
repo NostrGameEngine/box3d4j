@@ -32,7 +32,7 @@ public final class HullSample {
         }
         b3WorldId world = b3CreateWorld(worldDef);
         State state = new State();
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             if (state.hull != null) {
                 sink.hull(b3WorldTransform_identity,
                         state.hull, b3_colorYellow);

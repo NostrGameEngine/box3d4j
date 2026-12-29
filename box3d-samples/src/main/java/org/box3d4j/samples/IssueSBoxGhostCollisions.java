@@ -65,7 +65,7 @@ public final class IssueSBoxGhostCollisions {
                         () -> state.walkSpeedZ / SRC, (Float value) -> state.walkSpeedZ = value * SRC,
                         10, 100, 5, 0),
                 SampleControl.action("reset-counters", "Reset Counters", state::resetCounters));
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             for (int i = 0; i < state.launchMarkerCount; ++i) {
                 sink.point(state.launchMarkers[i], 8.0f, b3_colorRed);
             }

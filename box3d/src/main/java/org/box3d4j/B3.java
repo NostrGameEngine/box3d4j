@@ -324,6 +324,7 @@ public final class B3 {
 
     /**
      * Overrides Box3D's allocation and release callbacks.
+     *
      * @param allocFcn allocation callback, or {@code null} for the default
      * @param releaseFcn release callback, or {@code null} for a no-op
      */
@@ -353,6 +354,7 @@ public final class B3 {
 
     /**
      * Internal-style allocation exposed for allocator parity tests and engine integration.
+     *
      * @param size requested byte count
      * @return allocated memory, or {@code null} when {@code size} is zero
      * @throws IllegalArgumentException if the rounded size cannot fit in a Java ByteBuffer
@@ -406,6 +408,7 @@ public final class B3 {
 
     /**
      * Overrides the warning logger used by Box3D.
+     *
      * @param value non-null logging callback
      */
     public static void b3SetLogFcn(b3LogFcn value) {
@@ -438,6 +441,7 @@ public final class B3 {
 
     /**
      * Returns monotonic platform ticks. Java ticks are nanoseconds.
+     *
      * @return current monotonic tick value
      */
     public static long b3GetTicks() {
@@ -446,6 +450,7 @@ public final class B3 {
 
     /**
      * Returns elapsed milliseconds since {@code ticks}.
+     *
      * @param ticks initial value returned by {@link #b3GetTicks()}
      * @return elapsed milliseconds
      */
@@ -455,6 +460,7 @@ public final class B3 {
 
     /**
      * Returns elapsed milliseconds and replaces {@code ticks[0]} with the current tick value.
+     *
      * @param ticks one-element mutable tick holder
      * @return elapsed milliseconds
      */
@@ -478,6 +484,7 @@ public final class B3 {
 
     /**
      * Sleeps the current thread, retaining its interrupted status if interrupted.
+     *
      * @param milliseconds sleep duration in milliseconds
      */
     public static void b3Sleep(int milliseconds) {
@@ -490,6 +497,7 @@ public final class B3 {
 
     /**
      * Writes the first {@code size} bytes, mirroring Box3D's dump-file helper.
+     *
      * @param data source bytes
      * @param size number of bytes to write
      * @param fileName output file name
@@ -510,6 +518,7 @@ public final class B3 {
 
     /**
      * Reads {@code prefix + fileName}; returns null and stores zero on failure or an empty file.
+     *
      * @param prefix path prefix concatenated directly with the file name
      * @param fileName input file name
      * @param memSize one-element output holder for the byte count
@@ -5672,6 +5681,7 @@ public final class B3 {
 
     /**
      * Solves a mover translation against collision planes and updates each accumulated push.
+     *
      * @param targetDelta desired mover translation
      * @param planes mutable collision-plane array
      * @param count number of planes to consume
@@ -5717,6 +5727,7 @@ public final class B3 {
 
     /**
      * Clips a vector against planes that pushed the mover and opt into velocity clipping.
+     *
      * @param vector input vector
      * @param planes collision planes previously passed to {@link #b3SolvePlanes}
      * @param count number of planes to consume

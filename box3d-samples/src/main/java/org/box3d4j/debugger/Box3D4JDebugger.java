@@ -894,7 +894,8 @@ public final class Box3D4JDebugger extends SimpleApplication {
         stateText.setText(mode);
         stateText.setColor(displayedCapturing ? AMBER : paused ? AMBER : GREEN);
         statsText.setText(String.format(Locale.ROOT,
-                "Step %,d   Bodies %d   Shapes %d   Contacts %d   Joints %d   Physics %.1f ms   Solve %.1f ms   Draw %.1f ms   FPS %d   Substeps %d   Workers %d%s%s",
+                "Step %,d   Bodies %d   Shapes %d   Contacts %d   Joints %d   Physics %.1f ms   Solve"
+                        + " %.1f ms   Draw %.1f ms   FPS %d   Substeps %d   Workers %d%s%s",
                 stepCount, displayedCounters.bodyCount, displayedCounters.shapeCount,
                 displayedCounters.contactCount, displayedCounters.jointCount,
                 displayedProfile.step, displayedProfile.solve, drawMilliseconds,

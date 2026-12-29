@@ -126,7 +126,8 @@ public final class MotorJointSample {
                 }, 0.0f, 1000000.0f, 50000.0f),
                 SampleControl.action("impulse", "Apply Impulse", () -> b3Body_ApplyLinearImpulseToCenter(body,
                         new b3Vec3(100000.0f, 0.0f, 0.0f), true)));
-        SampleOverlay overlay = sink -> SampleOverlaySupport.drawAxes(sink, transform[0], 1.0f);
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> SampleOverlaySupport.drawAxes(sink, transform[0],
+                1.0f);
         return new SampleScene("motor-joint", world, body, hook, null, controls,
                 true, null, overlay);
     }

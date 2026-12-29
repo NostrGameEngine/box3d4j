@@ -72,7 +72,7 @@ public final class IssueSBoxMover {
         b3CreateHullShape(mover, b3DefaultShapeDef(),
                 b3MakeBoxHull(0.25f, 1.0f, 0.25f).base);
 
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             b3Pos origin = new b3Pos(0.0f, 1.1f, 0.0f);
             sink.line(origin, new b3Pos(3.0f, 1.1f, 0.0f), b3_colorRed);
             sink.line(origin, new b3Pos(0.0f, 4.1f, 0.0f), b3_colorGreen);

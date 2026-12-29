@@ -141,7 +141,8 @@ final class WorldWheelJointParityTest {
         b3Vec3 w = b3Body_GetAngularVelocity(b);
         b3Vec3 force = b3Joint_GetConstraintForce(j);
         b3Vec3 torque = b3Joint_GetConstraintTorque(j);
-        l.add(f("%s %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
+        l.add(f("%s %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x"
+                + " %08x %08x %08x %08x %08x %08x %08x %08x",
                 n, B(p.x), B(p.y), B(p.z), B(q.v.x), B(q.v.y), B(q.v.z), B(q.s), B(v.x), B(v.y), B(v.z),
                 B(w.x), B(w.y), B(w.z), B(force.x), B(force.y), B(force.z), B(torque.x), B(torque.y),
                 B(torque.z), B(b3WheelJoint_GetSpinSpeed(j)), B(b3WheelJoint_GetSpinTorque(j)),

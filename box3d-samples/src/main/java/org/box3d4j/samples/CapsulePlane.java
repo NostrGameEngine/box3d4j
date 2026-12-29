@@ -68,7 +68,7 @@ public final class CapsulePlane {
                         (Float value) -> state.position.z = value, -3.0f, 3.0f, 0.1f, 2),
                 SampleControl.action("solve", "Solve", state::solve));
         state.query(world);
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             sink.capsule(new b3WorldTransform(state.position, b3Quat_identity),
                     state.capsule, b3_colorGreen);
             for (int i = 0; i < state.planeCount; ++i) {

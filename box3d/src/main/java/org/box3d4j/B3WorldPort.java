@@ -322,7 +322,8 @@ final class B3WorldPort {
     private static final ThreadLocal<PairQueryContext> PAIR_QUERY_CONTEXT = ThreadLocal
             .withInitial(PairQueryContext::new);
     private static final b3TreeQueryCallbackFcn PAIR_QUERY_CALLBACK = B3WorldPort::queryPairCallback;
-    private static final b3TreeQueryCallbackFcn COMPOUND_PAIR_QUERY_CALLBACK = B3WorldPort::queryCompoundPairCallback;
+    private static final b3TreeQueryCallbackFcn COMPOUND_PAIR_QUERY_CALLBACK =
+            B3WorldPort::queryCompoundPairCallback;
     private static final B3WorldRegistry<WorldSlot> WORLDS = new B3WorldRegistry<>(B3_MAX_WORLDS,
             B3_MAX_WORLD_IDS);
     private static int worldCount;
@@ -1847,7 +1848,8 @@ final class B3WorldPort {
                 islandUnion(parents, ranks, a, b);
             }
         }
-        java.util.LinkedHashMap<Integer, java.util.ArrayList<Integer>> components = new java.util.LinkedHashMap<>();
+        java.util.LinkedHashMap<Integer, java.util.ArrayList<Integer>> components =
+                new java.util.LinkedHashMap<>();
         for (int i = 0; i < n; ++i) {
             components.computeIfAbsent(islandFind(parents, i), (Integer k) -> new java.util.ArrayList<>())
                     .add(base.bodies.get(i));
@@ -6033,7 +6035,8 @@ final class B3WorldPort {
             if (type < 0 || type >= b3_bodyTypeCount || proxy < 0
                     || proxy >= world.broadPhase.trees[type].proxyCapacity
                     || world.broadPhase.trees[type].proxies[proxy].node < 0
-                    || world.broadPhase.trees[type].proxies[proxy].node >= world.broadPhase.trees[type].nodeEnd
+                    || world.broadPhase.trees[type].proxies[proxy].node
+                            >= world.broadPhase.trees[type].nodeEnd
                     || world.broadPhase.trees[type].proxies[proxy].userData != shape.index) {
                 throw new IllegalArgumentException("invalid snapshot shape proxy key");
             }
@@ -7162,7 +7165,8 @@ final class B3WorldPort {
                     b3Cross(b3Sub(vertices[1], vertices[0]), b3Sub(vertices[2], vertices[0])));
             b3Vec3 worldNormal = b3MulMV(matrixB, manifold.normal);
             StringBuilder line = new StringBuilder(String.format(java.util.Locale.ROOT,
-                    "triangle-manifold %d %d %d %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %d %d %d %d",
+                    "triangle-manifold %d %d %d %d %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x"
+                            + " %d %d %d %d",
                     contactIndex, triangleIndex, manifold.feature, manifold.pointCount,
                     Float.floatToRawIntBits(manifold.normal.x), Float.floatToRawIntBits(manifold.normal.y),
                     Float.floatToRawIntBits(manifold.normal.z), Float.floatToRawIntBits(triangleNormal.x),
@@ -9091,7 +9095,8 @@ final class B3WorldPort {
         out.append(String.format(java.util.Locale.ROOT, "b3Vec3 gravity = {%.9g, %.9g, %.9g};%n", w.gravity.x,
                 w.gravity.y, w.gravity.z));
         out.append(
-                "b3World_SetGravity(m_worldId, gravity);\nstd::vector<b3BodyId> bodies;\nstd::vector<b3JointId> joints;\n\n");
+                "b3World_SetGravity(m_worldId, gravity);\nstd::vector<b3BodyId>"
+                        + " bodies;\nstd::vector<b3JointId> joints;\n\n");
         for (int index : include) {
             appendBodyDump(out, w, w.bodies.get(index));
         }
@@ -9105,7 +9110,12 @@ final class B3WorldPort {
                     .append("\";\n");
         }
         out.append(String.format(java.util.Locale.ROOT,
-                "  bd.type = b3BodyType(%d);%n  bd.position = {%.9g, %.9g, %.9g};%n  bd.rotation = {{%.9g, %.9g, %.9g}, %.9g};%n  bd.linearVelocity = {%.9g, %.9g, %.9g};%n  bd.angularVelocity = {%.9g, %.9g, %.9g};%n  bd.linearDamping = %.9g;%n  bd.angularDamping = %.9g;%n  bd.enableSleep = bool(%d);%n  bd.isAwake = bool(%d);%n  bd.gravityScale = %.9g;%n  b3BodyId bodyId = b3CreateBody(m_worldId, &bd);%n  bodies.push_back(bodyId);%n%n",
+                "  bd.type = b3BodyType(%d);%n  bd.position = {%.9g, %.9g, %.9g};%n  bd.rotation ="
+                        + " {{%.9g, %.9g, %.9g}, %.9g};%n  bd.linearVelocity = {%.9g, %.9g, %.9g};%n "
+                        + " bd.angularVelocity = {%.9g, %.9g, %.9g};%n  bd.linearDamping = %.9g;%n "
+                        + " bd.angularDamping = %.9g;%n  bd.enableSleep = bool(%d);%n  bd.isAwake ="
+                        + " bool(%d);%n  bd.gravityScale = %.9g;%n  b3BodyId bodyId ="
+                        + " b3CreateBody(m_worldId, &bd);%n  bodies.push_back(bodyId);%n%n",
                 b.type, b.position.x, b.position.y, b.position.z, b.rotation.v.x, b.rotation.v.y,
                 b.rotation.v.z, b.rotation.s, b.awake ? b.linearVelocity.x : 0,
                 b.awake ? b.linearVelocity.y : 0, b.awake ? b.linearVelocity.z : 0,
@@ -9119,7 +9129,11 @@ final class B3WorldPort {
             }
             out.append("  {\n    b3ShapeDef sd = b3DefaultShapeDef();\n");
             out.append(String.format(java.util.Locale.ROOT,
-                    "    sd.density = %.9g;%n    sd.isSensor = bool(%d);%n    sd.filter.categoryBits = 0x%s;%n    sd.filter.maskBits = 0x%s;%n    sd.filter.groupIndex = %d;%n    sd.baseMaterial.friction = %.9g;%n    sd.baseMaterial.restitution = %.9g;%n    sd.baseMaterial.rollingResistance = %.9g;%n",
+                    "    sd.density = %.9g;%n    sd.isSensor = bool(%d);%n    sd.filter.categoryBits ="
+                            + " 0x%s;%n    sd.filter.maskBits = 0x%s;%n    sd.filter.groupIndex ="
+                            + " %d;%n    sd.baseMaterial.friction = %.9g;%n   "
+                            + " sd.baseMaterial.restitution = %.9g;%n   "
+                            + " sd.baseMaterial.rollingResistance = %.9g;%n",
                     s.density, s.sensor ? 1 : 0, Long.toHexString(s.filter.categoryBits),
                     Long.toHexString(s.filter.maskBits), s.filter.groupIndex, s.material.friction,
                     s.material.restitution, s.material.rollingResistance));
@@ -9132,11 +9146,14 @@ final class B3WorldPort {
     private static void appendShapeGeometry(StringBuilder out, ShapeSlot s) {
         if (s.type == b3_sphereShape) {
             out.append(String.format(java.util.Locale.ROOT,
-                    "    b3SphereShape shape;%n    shape.center = {%.9g, %.9g, %.9g};%n    shape.radius = %.9g;%n    b3CreateSphereShape(bodyId, &sd, &shape);%n",
+                    "    b3SphereShape shape;%n    shape.center = {%.9g, %.9g, %.9g};%n   "
+                            + " shape.radius = %.9g;%n    b3CreateSphereShape(bodyId, &sd, &shape);%n",
                     s.sphere.center.x, s.sphere.center.y, s.sphere.center.z, s.sphere.radius));
         } else if (s.type == b3_capsuleShape) {
             out.append(String.format(java.util.Locale.ROOT,
-                    "    b3CapsuleShape shape;%n    shape.center1 = {%.9g, %.9g, %.9g};%n    shape.center2 = {%.9g, %.9g, %.9g};%n    shape.radius = %.9g;%n    b3CreateCapsuleShape(bodyId, &sd, &shape);%n",
+                    "    b3CapsuleShape shape;%n    shape.center1 = {%.9g, %.9g, %.9g};%n   "
+                            + " shape.center2 = {%.9g, %.9g, %.9g};%n    shape.radius = %.9g;%n   "
+                            + " b3CreateCapsuleShape(bodyId, &sd, &shape);%n",
                     s.capsule.center1.x, s.capsule.center1.y, s.capsule.center1.z, s.capsule.center2.x,
                     s.capsule.center2.y, s.capsule.center2.z, s.capsule.radius));
         } else if (s.type == b3_hullShape) {
@@ -9148,7 +9165,8 @@ final class B3WorldPort {
             }
             out.append("    b3HullData* hullData = b3CreateHull(vs, ").append(s.hull.vertexCount).append(", ")
                     .append(s.hull.vertexCount)
-                    .append(");\n    b3CreateHullShape(bodyId, &sd, hullData);\n    b3DestroyHull(hullData);\n");
+                    .append(");\n    b3CreateHullShape(bodyId, &sd, hullData);\n   "
+                            + " b3DestroyHull(hullData);\n");
         } else {
             out.append("    // shape type not emitted by upstream dump\n");
         }
@@ -14222,7 +14240,10 @@ final class B3WorldPort {
         if (!world.enableWarmStarting) {
             j.revoluteLinearImpulse.set(0, 0, 0);
             j.revolutePerpImpulse.set(0, 0);
-            j.revoluteMotorImpulse = j.revoluteSpringImpulse = j.revoluteLowerImpulse = j.revoluteUpperImpulse = 0;
+            j.revoluteUpperImpulse = 0;
+            j.revoluteLowerImpulse = 0;
+            j.revoluteSpringImpulse = 0;
+            j.revoluteMotorImpulse = 0;
         }
         return c;
     }
@@ -14650,7 +14671,10 @@ final class B3WorldPort {
         if (!world.enableWarmStarting) {
             j.prismaticPerpImpulse.set(0, 0);
             j.prismaticAngularImpulse.set(0, 0, 0);
-            j.prismaticMotorImpulse = j.prismaticSpringImpulse = j.prismaticLowerImpulse = j.prismaticUpperImpulse = 0;
+            j.prismaticUpperImpulse = 0;
+            j.prismaticLowerImpulse = 0;
+            j.prismaticSpringImpulse = 0;
+            j.prismaticMotorImpulse = 0;
         }
         return c;
     }
@@ -14938,7 +14962,13 @@ final class B3WorldPort {
         if (!world.enableWarmStarting) {
             j.wheelLinearImpulse.set(0, 0);
             j.wheelAngularImpulse.set(0, 0);
-            j.wheelSpinImpulse = j.wheelSuspensionSpringImpulse = j.wheelLowerSuspensionImpulse = j.wheelUpperSuspensionImpulse = j.wheelSteeringSpringImpulse = j.wheelLowerSteeringImpulse = j.wheelUpperSteeringImpulse = 0;
+            j.wheelUpperSteeringImpulse = 0;
+            j.wheelLowerSteeringImpulse = 0;
+            j.wheelSteeringSpringImpulse = 0;
+            j.wheelUpperSuspensionImpulse = 0;
+            j.wheelLowerSuspensionImpulse = 0;
+            j.wheelSuspensionSpringImpulse = 0;
+            j.wheelSpinImpulse = 0;
         }
         return c;
     }
@@ -17821,8 +17851,10 @@ final class B3WorldPort {
         final b3IdPool shapeIdPool = b3CreateIdPool();
         final java.util.ArrayList<ShapeSlot> shapes = new java.util.ArrayList<>();
         final java.util.ArrayList<ShapeSlot> sensors = new java.util.ArrayList<>();
-        final java.util.HashMap<Long, java.util.ArrayList<HullEntry>> hullDatabase = new java.util.HashMap<>();
-        final java.util.IdentityHashMap<b3HullData, HullEntry> hullDatabaseByIdentity = new java.util.IdentityHashMap<>();
+        final java.util.HashMap<Long, java.util.ArrayList<HullEntry>> hullDatabase =
+                new java.util.HashMap<>();
+        final java.util.IdentityHashMap<b3HullData, HullEntry> hullDatabaseByIdentity =
+                new java.util.IdentityHashMap<>();
         final b3IdPool contactIdPool = b3CreateIdPool();
         final java.util.ArrayList<ContactSlot> contacts = new java.util.ArrayList<>();
         final java.util.ArrayList<ContactUpdateResult> contactUpdateResults = new java.util.ArrayList<>();
@@ -17941,7 +17973,8 @@ final class B3WorldPort {
     }
 
     private static final class ParallelForShared {
-        final java.util.concurrent.atomic.AtomicInteger nextBlock = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger nextBlock =
+                new java.util.concurrent.atomic.AtomicInteger();
         final int itemCount;
         final int blockCount;
         final int blockSize;
@@ -18683,7 +18716,13 @@ final class B3WorldPort {
             b3LocalManifold value = manifolds.get(slot);
             value.normal.set(0, 0, 0);
             value.triangleNormal.set(0, 0, 0);
-            value.pointCount = value.triangleIndex = value.i1 = value.i2 = value.i3 = value.feature = value.triangleFlags = 0;
+            value.triangleFlags = 0;
+            value.feature = 0;
+            value.i3 = 0;
+            value.i2 = 0;
+            value.i1 = 0;
+            value.triangleIndex = 0;
+            value.pointCount = 0;
             value.squaredDistance = 0;
             for (b3LocalManifoldPoint point : value.points) {
                 point.point.set(0, 0, 0);
@@ -18860,8 +18899,10 @@ final class B3WorldPort {
     private static final class SolverTaskShared {
         final WorldSlot world;
         final SolverTaskBody body;
-        final java.util.concurrent.atomic.AtomicBoolean mainClaimed = new java.util.concurrent.atomic.AtomicBoolean();
-        final java.util.concurrent.atomic.AtomicReference<Throwable> failure = new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicBoolean mainClaimed =
+                new java.util.concurrent.atomic.AtomicBoolean();
+        final java.util.concurrent.atomic.AtomicReference<Throwable> failure =
+                new java.util.concurrent.atomic.AtomicReference<>();
         volatile SolverStageWork stage;
         volatile int stageVersion;
         volatile boolean done;
@@ -18887,8 +18928,10 @@ final class B3WorldPort {
         int blockCount;
         int blockSize;
         SolverStageCallback callback;
-        final java.util.concurrent.atomic.AtomicInteger nextBlock = new java.util.concurrent.atomic.AtomicInteger();
-        final java.util.concurrent.atomic.AtomicInteger remaining = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger nextBlock =
+                new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger remaining =
+                new java.util.concurrent.atomic.AtomicInteger();
 
         void reset(int itemCount, int blockCount, int blockSize, SolverStageCallback callback) {
             this.itemCount = itemCount;

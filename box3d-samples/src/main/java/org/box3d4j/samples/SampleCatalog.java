@@ -329,47 +329,60 @@ public final class SampleCatalog {
             new Entry("Determinism", "Wave Pile",
                     (int steps) -> DeterminismScenes.run(DeterminismScenes.Scenario.WAVE_PILE, steps)
                             .toLine(),
-                    hooks -> DeterminismScenes.createScene(DeterminismScenes.Scenario.WAVE_PILE, hooks)),
+                    (WorldDebugHooks hooks) -> DeterminismScenes
+                            .createScene(DeterminismScenes.Scenario.WAVE_PILE, hooks)),
             new Entry("Determinism", "Query Spawn",
                     (int steps) -> DeterminismScenes.run(DeterminismScenes.Scenario.QUERY_SPAWN, steps)
                             .toLine(),
-                    hooks -> DeterminismScenes.createScene(DeterminismScenes.Scenario.QUERY_SPAWN, hooks)),
+                    (WorldDebugHooks hooks) -> DeterminismScenes
+                            .createScene(DeterminismScenes.Scenario.QUERY_SPAWN, hooks)),
             new Entry("Determinism", "Mesh Drop",
                     (int steps) -> DeterminismScenes.run(DeterminismScenes.Scenario.MESH_DROP, steps)
                             .toLine(),
-                    hooks -> DeterminismScenes.createScene(DeterminismScenes.Scenario.MESH_DROP, hooks)),
+                    (WorldDebugHooks hooks) -> DeterminismScenes
+                            .createScene(DeterminismScenes.Scenario.MESH_DROP, hooks)),
             new Entry("Restitution", "Varying",
                     (int steps) -> RestitutionScenes.run(RestitutionScenes.Kind.VARYING, steps).toLine(),
-                    hooks -> RestitutionScenes.createScene(RestitutionScenes.Kind.VARYING, hooks)),
+                    (WorldDebugHooks hooks) -> RestitutionScenes.createScene(RestitutionScenes.Kind.VARYING,
+                            hooks)),
             new Entry("Restitution", "Single Box Restitution",
                     (int steps) -> RestitutionScenes.run(RestitutionScenes.Kind.SINGLE_BOX, steps).toLine(),
-                    hooks -> RestitutionScenes.createScene(RestitutionScenes.Kind.SINGLE_BOX, hooks)),
+                    (WorldDebugHooks hooks) -> RestitutionScenes
+                            .createScene(RestitutionScenes.Kind.SINGLE_BOX, hooks)),
             new Entry("Restitution", "Single Sphere Restitution",
                     (int steps) -> RestitutionScenes.run(RestitutionScenes.Kind.SINGLE_SPHERE, steps)
                             .toLine(),
-                    hooks -> RestitutionScenes.createScene(RestitutionScenes.Kind.SINGLE_SPHERE, hooks)),
+                    (WorldDebugHooks hooks) -> RestitutionScenes
+                            .createScene(RestitutionScenes.Kind.SINGLE_SPHERE, hooks)),
             new Entry("Restitution", "Sphere Stack Restitution",
                     (int steps) -> RestitutionScenes.run(RestitutionScenes.Kind.SPHERE_STACK, steps).toLine(),
-                    hooks -> RestitutionScenes.createScene(RestitutionScenes.Kind.SPHERE_STACK, hooks)),
+                    (WorldDebugHooks hooks) -> RestitutionScenes
+                            .createScene(RestitutionScenes.Kind.SPHERE_STACK, hooks)),
             new Entry("Restitution", "Restitution Propagation",
                     (int steps) -> RestitutionScenes.run(RestitutionScenes.Kind.PROPAGATION, steps).toLine(),
-                    hooks -> RestitutionScenes.createScene(RestitutionScenes.Kind.PROPAGATION, hooks)),
+                    (WorldDebugHooks hooks) -> RestitutionScenes
+                            .createScene(RestitutionScenes.Kind.PROPAGATION, hooks)),
             new Entry("Restitution", "Box Restitution",
                     (int steps) -> RestitutionScenes.run(RestitutionScenes.Kind.BOX, steps).toLine(),
-                    hooks -> RestitutionScenes.createScene(RestitutionScenes.Kind.BOX, hooks)),
+                    (WorldDebugHooks hooks) -> RestitutionScenes.createScene(RestitutionScenes.Kind.BOX,
+                            hooks)),
             new Entry("Restitution", "Rotated Box Restitution",
                     (int steps) -> RestitutionScenes.run(RestitutionScenes.Kind.ROTATED_BOX, steps).toLine(),
-                    hooks -> RestitutionScenes.createScene(RestitutionScenes.Kind.ROTATED_BOX, hooks)),
+                    (WorldDebugHooks hooks) -> RestitutionScenes
+                            .createScene(RestitutionScenes.Kind.ROTATED_BOX, hooks)),
             new Entry("Restitution", "Two Box Restitution",
                     (int steps) -> RestitutionScenes.run(RestitutionScenes.Kind.TWO_BOX, steps).toLine(),
-                    hooks -> RestitutionScenes.createScene(RestitutionScenes.Kind.TWO_BOX, hooks)),
+                    (WorldDebugHooks hooks) -> RestitutionScenes.createScene(RestitutionScenes.Kind.TWO_BOX,
+                            hooks)),
             new Entry("Restitution", "Sphere Restitution",
                     (int steps) -> RestitutionScenes.run(RestitutionScenes.Kind.SPHERE, steps).toLine(),
-                    hooks -> RestitutionScenes.createScene(RestitutionScenes.Kind.SPHERE, hooks)),
+                    (WorldDebugHooks hooks) -> RestitutionScenes.createScene(RestitutionScenes.Kind.SPHERE,
+                            hooks)),
             new Entry("Restitution", "Bounce Impulse",
                     (int steps) -> RestitutionScenes.run(RestitutionScenes.Kind.BOUNCE_IMPULSE, steps)
                             .toLine(),
-                    hooks -> RestitutionScenes.createScene(RestitutionScenes.Kind.BOUNCE_IMPULSE, hooks)),
+                    (WorldDebugHooks hooks) -> RestitutionScenes
+                            .createScene(RestitutionScenes.Kind.BOUNCE_IMPULSE, hooks)),
             new Entry("Issues", "Restitution Overshoot",
                     (int steps) -> IssueRestitutionOvershoot.run(steps).toLine(),
                     IssueRestitutionOvershoot::createScene),

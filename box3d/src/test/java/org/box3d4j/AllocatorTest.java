@@ -65,7 +65,8 @@ final class AllocatorTest {
 
     @Test
     void nativeNamedAllocatorAndFreeCallbacksAreBothInvoked() {
-        java.util.concurrent.atomic.AtomicReference<ByteBuffer> released = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<ByteBuffer> released =
+                new java.util.concurrent.atomic.AtomicReference<>();
         b3AllocFcn allocFcn = (int size, int alignment) -> ByteBuffer.allocateDirect(size);
         b3FreeFcn free = released::set;
         b3SetAllocator(allocFcn, free);

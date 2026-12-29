@@ -56,7 +56,8 @@ final class ShapeWindParityTest {
             b3Vec3 linearVelocity = b3Body_GetLinearVelocity(body);
             b3Vec3 angularVelocity = b3Body_GetAngularVelocity(body);
             String actual = String.format(Locale.ROOT,
-                    "pose %08x %08x %08x rotation %08x %08x %08x %08x linear %08x %08x %08x angular %08x %08x %08x",
+                    "pose %08x %08x %08x rotation %08x %08x %08x %08x linear %08x %08x %08x angular"
+                            + " %08x %08x %08x",
                     bits(position.x), bits(position.y), bits(position.z), bits(rotation.v.x),
                     bits(rotation.v.y),
                     bits(rotation.v.z), bits(rotation.s), bits(linearVelocity.x), bits(linearVelocity.y),

@@ -113,7 +113,8 @@ final class WorldSphericalJointParityTest {
         b3Vec3 force = b3Joint_GetConstraintForce(j);
         b3Vec3 torque = b3Joint_GetConstraintTorque(j);
         b3Vec3 motor = b3SphericalJoint_GetMotorTorque(j);
-        l.add(f("%s %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
+        l.add(f("%s %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x"
+                + " %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x",
                 n, B(p.x), B(p.y), B(p.z), B(q.v.x), B(q.v.y), B(q.v.z), B(q.s), B(v.x), B(v.y), B(v.z),
                 B(w.x), B(w.y), B(w.z), B(force.x), B(force.y), B(force.z), B(torque.x), B(torque.y),
                 B(torque.z), B(motor.x), B(motor.y), B(motor.z), B(b3SphericalJoint_GetConeAngle(j)),

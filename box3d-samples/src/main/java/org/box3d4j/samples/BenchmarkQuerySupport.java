@@ -174,7 +174,7 @@ final class BenchmarkQuerySupport {
         b3HullData transformed = b3CloneAndTransformHull(original,
                 b3Transform_identity, scale);
         HullState state = new HullState(points, original, scale);
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             sink.hull(new b3WorldTransform(new b3Pos(-2.0f, 0.0f, 0.0f),
                     b3Quat_identity), original, b3_colorGreen);
             sink.hull(new b3WorldTransform(new b3Pos(2.0f, 0.0f, 0.0f),

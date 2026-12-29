@@ -234,7 +234,8 @@ public final class EdgeAxisWedge {
         }
 
         float maxSeparation(b3Transform t) {
-            // Reusing transformed vertices across faces preserves native arithmetic and keeps searches responsive.
+            // Reusing transformed vertices across faces preserves native arithmetic and
+            // keeps searches responsive.
             b3Vec3[] forward = new b3Vec3[hull.vertexCount];
             b3Vec3[] inverse = new b3Vec3[hull.vertexCount];
             for (int i = 0; i < hull.vertexCount; ++i) {

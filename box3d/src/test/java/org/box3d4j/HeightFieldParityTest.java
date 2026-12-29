@@ -95,7 +95,8 @@ final class HeightFieldParityTest {
 
     private static void addHeightField(List<String> lines, String label, b3HeightFieldData hf) {
         lines.add(format(
-                "hf %s %016x %d %016x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %d %d %d %d %d %d",
+                "hf %s %016x %d %016x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %d"
+                        + " %d %d %d %d %d",
                 label, hf.version, hf.byteCount, hf.hash, bits(hf.aabb.lowerBound.x),
                 bits(hf.aabb.lowerBound.y),
                 bits(hf.aabb.lowerBound.z), bits(hf.aabb.upperBound.x), bits(hf.aabb.upperBound.y),

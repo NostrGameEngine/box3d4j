@@ -18,7 +18,7 @@ final class SampleOverlaySupport {
     }
 
     static SampleOverlay axes(b3WorldTransform transform, float length) {
-        return sink -> drawAxes(sink, transform, length);
+        return (SampleOverlay.Sink sink) -> drawAxes(sink, transform, length);
     }
 
     static void drawAxes(SampleOverlay.Sink sink, b3WorldTransform transform, float length) {

@@ -155,7 +155,7 @@ public final class RigidBodyCharacter {
                 SampleControl.toggle("debug", "Debug overlays", () -> state.debug,
                         (Boolean value) -> state.debug = value),
                 SampleControl.action("jump", "Jump", state.controller::jump));
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             if (!state.debug) {
                 return;
             }

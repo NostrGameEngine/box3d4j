@@ -281,7 +281,7 @@ final class DebugSceneRendererTest {
         Node root = new Node("root");
         DebugSceneRenderer renderer = new DebugSceneRenderer(new DesktopAssetManager(true), root);
         try (SampleScene scene = HelloWorld.createScene(renderer.hooks())) {
-            renderer.render(scene.worldId(), sink -> {
+            renderer.render(scene.worldId(), (org.box3d4j.samples.SampleOverlay.Sink sink) -> {
                 sink.hull(b3WorldTransform_identity.copy(), b3MakeBoxHull(.5f, .5f, .5f).base,
                         b3_colorWhite);
                 sink.text(new b3Pos(1.0f, 2.0f, 3.0f), "contact\nseparation", b3_colorWhite, 0.1f);

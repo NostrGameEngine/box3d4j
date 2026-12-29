@@ -102,7 +102,7 @@ public final class Weeble {
         SampleControl magnitude = SampleControl.decimal("magnitude", "Magnitude",
                 () -> explosionMagnitude[0], (Float value) -> explosionMagnitude[0] = value,
                 -100000.0f, 100000.0f, 5000.0f);
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             sink.sphere(new b3WorldTransform(explosionPosition, b3Quat_identity),
                     new b3Sphere(new b3Vec3(), explosionRadius), b3_colorAzure);
             b3Vec3 localPoint = new b3Vec3(0.0f, 2.0f, 0.0f);

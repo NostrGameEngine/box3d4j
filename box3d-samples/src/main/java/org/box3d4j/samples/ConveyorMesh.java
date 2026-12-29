@@ -161,7 +161,7 @@ public final class ConveyorMesh {
             b3CreateHullShape(body, shapeDef, cylinder);
         }
 
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             for (int i = 0; i < mesh.triangleCount; ++i) {
                 b3MeshTriangle triangle = mesh.triangles[i];
                 b3Vec3 v1 = mesh.vertices[triangle.index1];

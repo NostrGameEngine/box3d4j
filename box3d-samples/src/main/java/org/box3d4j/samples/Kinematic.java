@@ -70,7 +70,7 @@ public final class Kinematic {
             }
             time[0] += timeStep;
         };
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             if (targetPoint[0] == null) {
                 return;
             }

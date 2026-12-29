@@ -159,7 +159,7 @@ final class CollisionQuerySampleSupport {
         state.query();
 
         b3Triangle triangleShape = triangle(triangle);
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             sink.triangle(IDENTITY, triangleShape, b3_colorCyan);
             sink.capsule(worldTransform(transform.p, transform.q), capsule, b3_colorGreen);
             if (state.output.hit) {
@@ -196,7 +196,7 @@ final class CollisionQuerySampleSupport {
                         (Float value) -> state.simplexIndex = clamp(Math.round(value), 0,
                                 Math.max(0, state.output.simplexCount - 1)),
                         0.0f, 31.0f, 1.0f));
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             sink.hull(transformA, boxA.base, b3_colorGreen);
             sink.hull(transformB, boxB.base, b3_colorCyan);
             b3Pos pA = b3TransformWorldPoint(transformA, state.output.pointA);
@@ -278,7 +278,7 @@ final class CollisionQuerySampleSupport {
                         (Float value) -> state.transformB.p.y = value, -4.0f, 4.0f, 0.1f, 1),
                 SampleControl.decimal("shape-b-z", "Shape B Z", () -> state.transformB.p.z,
                         (Float value) -> state.transformB.p.z = value, -4.0f, 4.0f, 0.1f, 1));
-        SampleOverlay overlay = sink -> state.draw(sink);
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> state.draw(sink);
         return new SampleScene("shape-distance", world, new b3BodyId(),
                 (float timeStep) -> state.query(), null, controls, false, null, overlay);
     }
@@ -293,7 +293,7 @@ final class CollisionQuerySampleSupport {
                         () -> state.typeA, (int value) -> state.typeA = value),
                 SampleControl.choice("shape-b", "Shape B", shapeTypes,
                         () -> state.typeB, (int value) -> state.typeB = value));
-        SampleOverlay overlay = sink -> state.draw(sink);
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> state.draw(sink);
         return new SampleScene("time-of-impact", world, new b3BodyId(),
                 (float timeStep) -> state.query(), null, controls, false, null, overlay);
     }
@@ -307,7 +307,7 @@ final class CollisionQuerySampleSupport {
         b3CreateCapsuleShape(body, b3DefaultShapeDef(), capsule);
         CapsuleRayState state = new CapsuleRayState(body);
         state.query();
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             b3Pos end = b3OffsetPos(state.origin, state.translation);
             sink.line(state.origin, end, b3_colorGray);
             sink.point(state.origin, 4.0f, b3_colorGreen);

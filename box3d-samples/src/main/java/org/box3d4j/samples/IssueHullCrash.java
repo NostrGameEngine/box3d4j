@@ -50,7 +50,7 @@ public final class IssueHullCrash {
             points[i] = b3MulSV(0.01f, source[i]);
         }
         b3HullData hull = b3CreateHull(points, points.length, points.length);
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             if (hull != null) {
                 sink.hull(new b3WorldTransform(b3Pos_zero, b3Quat_identity), hull,
                         b3_colorYellow);

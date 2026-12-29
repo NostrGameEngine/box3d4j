@@ -120,7 +120,7 @@ public final class BoxHullSample {
                             state.rebuild();
                         }, -2.0f, 2.0f, 0.1f, 1),
                 SampleControl.action("refresh", "Refresh", state::rebuild));
-        SampleOverlay overlay = sink -> {
+        SampleOverlay overlay = (SampleOverlay.Sink sink) -> {
             if (state.hull != null) {
                 sink.hull(b3WorldTransform_identity,
                         state.hull, b3_colorYellow);
