@@ -139,13 +139,26 @@ static void fluid(int kind, int sample)
     b3DestroyWorld(world);
 }
 
-static void jointTrace(int kind)
+static void jointTrace(int kind, int type, int substeps, bool sweep)
 {
     b3WorldDef wd = b3DefaultWorldDef();
-    wd.gravity = (b3Vec3){0};
+    wd.gravity = (b3Vec3){0, sweep ? -1.5f : 0, 0};
     b3WorldId world = b3CreateWorld(&wd);
     b3BodyDef bd = b3DefaultBodyDef();
+    bd.type = type;
+    if (type != b3_staticBody)
+    {
+        bd.angularVelocity = (b3Vec3){0.25f, 0.5f, -0.75f};
+        bd.linearVelocity = (b3Vec3){1, -1, 0.25f};
+    }
     b3BodyId ground = b3CreateBody(world, &bd);
+    if (sweep)
+    {
+        b3ShapeDef gd = b3DefaultShapeDef();
+        b3Sphere gs = {{0}, 0.375f};
+        b3CreateSphereShape(ground, &gd, &gs);
+    }
+    bd = b3DefaultBodyDef();
     bd.type = b3_dynamicBody;
     bd.position.y = kind == 1 ? 0.6f : 0.0f;
     if (kind >= 4)
@@ -222,7 +235,7 @@ static void jointTrace(int kind)
         def.maxSpringTorque = 0.75f;
         joint = b3CreateRevoluteJoint(world, &def);
     }
-    for (int step = 0; step < 8; ++step)
+    for (int step = 0; step < (sweep ? 32 : 8); ++step)
     {
         if (step == 3)
         {
@@ -260,8 +273,15 @@ static void jointTrace(int kind)
                 b3MotionLockJoint_EnableLinearLock(joint, 1, false);
             }
         }
-        b3World_Step(world, 1.0f / 60, 4);
-        printf("joint %d %d", kind, step);
+        b3World_Step(world, 1.0f / 60, substeps);
+        if (sweep)
+        {
+            printf("%d %d %d %d", type, substeps, kind, step);
+        }
+        else
+        {
+            printf("joint %d %d", kind, step);
+        }
         vector(b3Body_GetLinearVelocity(body));
         vector(b3Body_GetAngularVelocity(body));
         vector(b3Joint_GetConstraintForce(joint));
@@ -313,8 +333,22 @@ static void meshEdges(b3MeshData* mesh)
     b3DestroyMesh(mesh);
 }
 
-int main(void)
+int main(int argc, char** argv)
 {
+    if (argc == 2 && strcmp(argv[1], "--joint-sweep") == 0)
+    {
+        for (int type = b3_staticBody; type <= b3_dynamicBody; ++type)
+        {
+            for (int steps = 1; steps <= 8; steps *= 2)
+            {
+                for (int kind = 0; kind < 6; ++kind)
+                {
+                    jointTrace(kind, type, steps, true);
+                }
+            }
+        }
+        return 0;
+    }
     printf("spring");
     for (int i = 0; i <= 16; ++i)
     {
@@ -332,7 +366,7 @@ int main(void)
     }
     for (int kind = 0; kind < 6; ++kind)
     {
-        jointTrace(kind);
+        jointTrace(kind, b3_staticBody, 4, false);
     }
     meshEdges(b3CreateGridMesh(3, 3, 1, 1, true));
     meshEdges(b3CreateBoxMesh((b3Vec3){0}, (b3Vec3){1, 2, 3}, true));

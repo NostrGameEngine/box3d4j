@@ -2,6 +2,7 @@
 
 import argparse
 import difflib
+import hashlib
 from pathlib import Path
 import re
 import subprocess
@@ -39,12 +40,26 @@ def check_fixture(source, output, stem):
         *sorted((source / "src").glob("*.c")), "-lm", "-pthread", "-o", output,
     ], check=True)
     actual = subprocess.check_output([output], text=True)
+    compare(expected, actual)
+    if stem == "box3d_extensions":
+        rows = subprocess.check_output([output, "--joint-sweep"], text=True).splitlines(keepends=True)
+        if len(rows) != 72 * 32:
+            raise SystemExit(f"Unexpected joint sweep length: {len(rows)}")
+        traces = []
+        for start in range(0, len(rows), 32):
+            key = " ".join(rows[start].split()[:3])
+            trace = "".join(rows[start:start + 32]).encode("ascii")
+            traces.append(f"{key} {hashlib.sha256(trace).hexdigest()}\n")
+        compare(PARITY / "box3d_joint_sweep_804557e.txt", "".join(traces))
+
+
+def compare(expected, actual):
     reference = expected.read_text()
     if reference != actual:
         diff = difflib.unified_diff(reference.splitlines(True), actual.splitlines(True),
                                     fromfile=expected.name, tofile=REVIEW)
         raise SystemExit("".join(diff))
-    print(f"{stem} matches all {len(actual.splitlines())} rows.")
+    print(f"{expected.name} matches all {len(actual.splitlines())} rows.")
 
 
 def main():
@@ -68,7 +83,8 @@ def main():
             if revision == PIN and missing:
                 raise SystemExit("Missing functions from the pinned baseline")
             if revision == REVIEW and args.check_fixture:
-                for stem in ("box3d_extensions", "box3d_world_revolute_joint"):
+                for stem in ("box3d_extensions", "box3d_world_revolute_joint",
+                             "box3d_world_spherical_joint"):
                     check_fixture(source, Path(tmp) / "probe", stem)
 
 

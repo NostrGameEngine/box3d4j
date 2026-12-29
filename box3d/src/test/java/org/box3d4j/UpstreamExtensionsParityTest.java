@@ -67,8 +67,13 @@ import static org.box3d4j.B3.b3_staticBody;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
@@ -242,14 +247,53 @@ final class UpstreamExtensionsParityTest {
         traceJoint(5);
     }
 
+    @Test
+    void jointTracesMatchNativeAcrossBodyTypesAndSubsteps() throws IOException, NoSuchAlgorithmException {
+        Path reference = Path.of("tools/parity/box3d_joint_sweep_804557e.txt");
+        List<String> expected = Files.readAllLines(reference);
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        for (int workers : new int[]{1, 4}) {
+            int index = 0;
+            for (int type : new int[]{b3_staticBody, b3_kinematicBody, b3_dynamicBody}) {
+                for (int steps = 1; steps <= 8; steps *= 2) {
+                    for (int kind = 0; kind < 6; ++kind) {
+                        String key = type + " " + steps + " " + kind;
+                        List<String> rows = traceJoint(kind, type, steps, workers, true);
+                        String trace = String.join("\n", rows) + "\n";
+                        byte[] hash = digest.digest(trace.getBytes(StandardCharsets.US_ASCII));
+                        String hex = String.format(Locale.ROOT, "%064x", new BigInteger(1, hash));
+                        assertEquals(expected.get(index++), key + " " + hex, "workers=" + workers);
+                    }
+                }
+            }
+            assertEquals(expected.size(), index);
+        }
+    }
+
     private static void traceJoint(int kind) throws IOException {
+        int start = 36 + kind * 8;
         List<String> rows = Files.readAllLines(REFERENCE);
+        assertEquals(rows.subList(start, start + 8), traceJoint(kind, b3_staticBody, 4, 1, false));
+    }
+
+    private static List<String> traceJoint(int kind, int type, int substeps, int workers, boolean sweep) {
+        List<String> rows = new ArrayList<>();
         b3WorldDef wd = b3DefaultWorldDef();
-        wd.gravity = new b3Vec3();
+        wd.gravity = new b3Vec3(0, sweep ? -1.5f : 0, 0);
+        wd.workerCount = workers;
         b3WorldId world = b3CreateWorld(wd);
         try {
             b3BodyDef bd = b3DefaultBodyDef();
+            bd.type = type;
+            if (type != b3_staticBody) {
+                bd.angularVelocity = new b3Vec3(0.25f, 0.5f, -0.75f);
+                bd.linearVelocity = new b3Vec3(1, -1, 0.25f);
+            }
             b3BodyId ground = b3CreateBody(world, bd);
+            if (sweep) {
+                b3CreateSphereShape(ground, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.375f));
+            }
+            bd = b3DefaultBodyDef();
             bd.type = b3_dynamicBody;
             bd.position.y = kind == 1 ? 0.6f : 0.0f;
             if (kind >= 4) {
@@ -266,7 +310,7 @@ final class UpstreamExtensionsParityTest {
             base.bodyIdA = ground;
             base.bodyIdB = body;
             b3JointId joint = createJoint(world, base, kind);
-            for (int step = 0; step < 8; ++step) {
+            for (int step = 0; step < (sweep ? 32 : 8); ++step) {
                 if (step == 3) {
                     if (kind == 0) {
                         b3MoverJoint_SetLinearVelocity(joint, new b3Vec3(-1, 0, 1));
@@ -291,8 +335,9 @@ final class UpstreamExtensionsParityTest {
                         b3MotionLockJoint_EnableLinearLock(joint, 1, false);
                     }
                 }
-                b3World_Step(world, 1.0f / 60, 4);
-                StringBuilder line = new StringBuilder("joint ").append(kind).append(' ').append(step);
+                b3World_Step(world, 1.0f / 60, substeps);
+                String prefix = sweep ? type + " " + substeps + " " : "joint ";
+                StringBuilder line = new StringBuilder(prefix).append(kind).append(' ').append(step);
                 append(line, b3Body_GetLinearVelocity(body));
                 append(line, b3Body_GetAngularVelocity(body));
                 append(line, b3Joint_GetConstraintForce(joint));
@@ -313,8 +358,9 @@ final class UpstreamExtensionsParityTest {
                     append(line, b3TireJoint_GetRollingImpulse(joint));
                     line.append(' ').append(b3TireJoint_IsSaturated(joint) ? 1 : 0);
                 }
-                assertEquals(rows.get(36 + kind * 8 + step), line.toString());
+                rows.add(line.toString());
             }
+            return rows;
         } finally {
             b3DestroyWorld(world);
         }

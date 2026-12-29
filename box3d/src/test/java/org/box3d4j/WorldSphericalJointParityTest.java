@@ -46,6 +46,16 @@ import org.junit.jupiter.api.Test;
 final class WorldSphericalJointParityTest {
     @Test
     void allConstraintBranchesMatchUpstream() throws Exception {
+        assertNear(probe(), exerciseConstraints(false));
+    }
+
+    @Test
+    void motorInJointFrameMatchesRevisedSphericalSolver() throws Exception {
+        Path reference = Path.of("tools/parity/box3d_world_spherical_joint_804557e.txt");
+        assertNear(Files.readString(reference).trim(), exerciseConstraints(true));
+    }
+
+    private static String exerciseConstraints(boolean motorInFrameA) {
         List<String> l = new ArrayList<>();
         b3SphericalJointDef d = b3DefaultSphericalJointDef();
         l.add(f("defaults %d %08x %08x %08x %d %d %d", d.enableSpring ? 1 : 0, B(d.hertz), B(d.dampingRatio),
@@ -91,6 +101,7 @@ final class WorldSphericalJointParityTest {
         d.dampingRatio = .7f;
         d.targetRotation = b3MakeQuatFromAxisAngle(b3Vec3_axisZ, .1f);
         d.enableMotor = true;
+        d.motorInFrameA = motorInFrameA;
         d.maxMotorTorque = 8;
         d.motorVelocity = new b3Vec3(.2f, -.3f, .4f);
         d.enableConeLimit = true;
@@ -102,7 +113,7 @@ final class WorldSphericalJointParityTest {
         b3World_Step(w, 1f / 60, 4);
         P(l, "combined", j, b);
         b3DestroyWorld(w);
-        assertNear(probe(), String.join("\n", l));
+        return String.join("\n", l);
     }
 
     private static void P(List<String> l, String n, b3JointId j, b3BodyId b) {
