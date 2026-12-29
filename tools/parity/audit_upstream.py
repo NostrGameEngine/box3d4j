@@ -44,6 +44,8 @@ def check_fixture(source, output, stem):
         resource = ROOT / "box3d/src/test/resources/org/box3d4j/recordings911-804557e.bin.gz"
         if subprocess.check_output([output]) != gzip.decompress(resource.read_bytes()):
             raise SystemExit(f"Recording stream differs from {resource}")
+        compare(PARITY / "box3d_joint_draw_804557e.txt",
+                subprocess.check_output([output, "--draw"], text=True))
         print(f"Matched {resource.name}")
         return
     actual = subprocess.check_output([output], text=True)

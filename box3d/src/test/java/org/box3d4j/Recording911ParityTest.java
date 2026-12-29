@@ -8,6 +8,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +32,7 @@ final class Recording911ParityTest {
             byte[] expected = new byte[fixture.getInt()];
             fixture.get(expected);
             String label = "scene " + scene;
-            byte[] actual = capture(scene / 16, scene % 16);
+            byte[] actual = capture(scene / 16, scene % 16, null);
             assertTrue(B3.b3ValidateReplay(expected, expected.length, 1), "native " + label);
             assertTrue(B3.b3ValidateReplay(actual, actual.length, 1), "Java " + label);
             normalizeWorldIds(expected);
@@ -76,7 +81,37 @@ final class Recording911ParityTest {
         assertEquals(end, offset);
     }
 
-    private static byte[] capture(int seed, int kind) {
+    @Test
+    void extendedJointDebugDrawMatchesNativeCallbacks() throws IOException {
+        List<String> expected = Files.readAllLines(Path.of("tools/parity/box3d_joint_draw_804557e.txt"));
+        List<String> actual = new ArrayList<>();
+        b3DebugDraw draw = B3.b3DefaultDebugDraw();
+        draw.drawJoints = true;
+        draw.drawJointExtras = true;
+        draw.jointScale = 1.25f;
+        draw.forceScale = 0.02f;
+        draw.DrawSegmentFcn = (b3Pos a, b3Pos b, int color, Object ctx) ->
+                actual.add(String.format(Locale.ROOT, "s %06x %s %s", color, position(a), position(b)));
+        draw.DrawPointFcn = (b3Pos a, float size, int color, Object ctx) ->
+                actual.add(String.format(Locale.ROOT, "p %06x %s %08x", color, position(a),
+                        Float.floatToRawIntBits(size)));
+        draw.DrawStringFcn = (b3Pos a, String text, int color, Object ctx) ->
+                actual.add(String.format(Locale.ROOT, "t %06x %s %s", color, position(a), text));
+        for (int kind = 0; kind < 4; ++kind) {
+            capture(0, kind, draw);
+        }
+        assertEquals(expected.size(), actual.size());
+        for (int i = 0; i < expected.size(); ++i) {
+            assertEquals(expected.get(i), actual.get(i), "callback " + i);
+        }
+    }
+
+    private static String position(b3Pos p) {
+        return String.format(Locale.ROOT, "%08x %08x %08x", Float.floatToRawIntBits(p.x),
+                Float.floatToRawIntBits(p.y), Float.floatToRawIntBits(p.z));
+    }
+
+    private static byte[] capture(int seed, int kind, b3DebugDraw draw) {
         b3WorldDef wd = B3.b3DefaultWorldDef();
         wd.useCurrentRevision = true;
         b3WorldId world = B3.b3CreateWorld(wd);
@@ -118,6 +153,9 @@ final class Recording911ParityTest {
                 B3.b3World_Step(world, 1.0f / 60, 4);
             }
             B3.b3World_StopRecording(world);
+            if (draw != null) {
+                B3.b3World_Draw(world, draw, -1L);
+            }
             return B3.b3Recording_GetData(rec);
         } finally {
             B3.b3DestroyRecording(rec);

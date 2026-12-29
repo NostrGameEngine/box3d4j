@@ -127,9 +127,33 @@ static void joint(b3WorldId world, int kind, b3BodyId ground, b3BodyId body)
     }
 }
 
+static unsigned bits(float x)
+{
+    unsigned result;
+    memcpy(&result, &x, sizeof(result));
+    return result;
+}
+
+static void segment(b3Pos a, b3Pos b, b3HexColor color, void* context)
+{
+    printf("s %06x %08x %08x %08x %08x %08x %08x\n", color, bits(a.x), bits(a.y), bits(a.z),
+           bits(b.x), bits(b.y), bits(b.z));
+}
+
+static void point(b3Pos a, float size, b3HexColor color, void* context)
+{
+    printf("p %06x %08x %08x %08x %08x\n", color, bits(a.x), bits(a.y), bits(a.z), bits(size));
+}
+
+static void label(b3Pos a, const char* text, b3HexColor color, void* context)
+{
+    printf("t %06x %08x %08x %08x %s\n", color, bits(a.x), bits(a.y), bits(a.z), text);
+}
+
 int main(int argc, char** argv)
 {
-    if (argc > 1)
+    bool drawing = argc == 2 && strcmp(argv[1], "--draw") == 0;
+    if (argc > 1 && !drawing)
     {
         b3Recording* rec = b3LoadRecordingFromFile(argv[1]);
         if (rec == NULL)
@@ -140,9 +164,9 @@ int main(int argc, char** argv)
         b3DestroyRecording(rec);
         return result;
     }
-    for (int seed = 0; seed <= 3; seed++)
+    for (int seed = 0; seed <= (drawing ? 0 : 3); seed++)
     {
-        for (int kind = 0; kind < 16; kind++)
+        for (int kind = 0; kind < (drawing ? 4 : 16); kind++)
         {
             b3WorldDef wd = b3DefaultWorldDef();
             b3WorldId world = b3CreateWorld(&wd);
@@ -195,6 +219,21 @@ int main(int argc, char** argv)
                 b3World_Step(world, 1.0f / 60, 4);
             }
             b3World_StopRecording(world);
+            if (drawing)
+            {
+                b3DebugDraw draw = b3DefaultDebugDraw();
+                draw.drawJoints = true;
+                draw.drawJointExtras = true;
+                draw.jointScale = 1.25f;
+                draw.forceScale = 0.02f;
+                draw.DrawSegmentFcn = segment;
+                draw.DrawPointFcn = point;
+                draw.DrawStringFcn = label;
+                b3World_Draw(world, &draw, UINT64_MAX);
+                b3DestroyRecording(rec);
+                b3DestroyWorld(world);
+                continue;
+            }
             int size = b3Recording_GetSize(rec);
             uint8_t* bytes = malloc(size);
             if (bytes == NULL)

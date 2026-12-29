@@ -58,9 +58,9 @@ final class B3TireJoint extends B3JointSolver {
     private Softness spring;
     private Softness bump;
     private Softness stop;
-    private final float radius;
+    final float radius;
     private final float halfWidth;
-    private final float maxSuspensionLength;
+    final float maxSuspensionLength;
     private final float restLength;
     private final float suspensionHertz;
     private final float suspensionDampingRatio;

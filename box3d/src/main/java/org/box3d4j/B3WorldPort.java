@@ -10197,9 +10197,17 @@ final class B3WorldPort {
                 draw.DrawSegmentFcn.invoke(pA, pB, b3_colorGold, draw.context);
                 break;
             case B3.b3_tireJoint:
+                B3JointDraw.tire(draw, (B3TireJoint) joint.extension, pA, frameB, world.lastInvH);
+                break;
             case B3.b3_motionLockJoint:
+                B3JointDraw.motionLock(draw, (B3MotionLockJoint) joint.extension, frameA, frameB, scale);
+                break;
             case B3.b3_moverJoint:
+                B3JointDraw.mover(draw, (B3MoverJoint) joint.extension, bodyA, bodyB, frameB, world.lastInvH);
+                break;
             case B3.b3_pogoJoint:
+                B3JointDraw.pogo(draw, (B3PogoJoint) joint.extension, pA, frameB, scale, world.lastInvH);
+                break;
             case b3_motorJoint:
                 draw.DrawSegmentFcn.invoke(pA, pB, b3_colorPlum, draw.context);
                 draw.DrawPointFcn.invoke(pA, 8, b3_colorYellowGreen, draw.context);
@@ -10230,15 +10238,19 @@ final class B3WorldPort {
             draw.DrawPointFcn.invoke(b3LerpPosition(pA, pB, .5f), 5,
                     debugGraphColor(debugConstraintColor(bodyA, bodyB)), draw.context);
         }
-        if (draw.drawJointExtras) {
+        if (draw.drawJointExtras && joint.type != B3.b3_moverJoint && joint.type != B3.b3_pogoJoint
+                && joint.type != B3.b3_tireJoint) {
             b3JointId id = new b3JointId(joint.index + 1, world.index, joint.generation);
             b3Vec3 force = getJointConstraintForce(id);
             b3Vec3 torque = getJointConstraintTorque(id);
             b3Pos p = b3LerpPosition(pA, pB, .5f);
-            draw.DrawSegmentFcn.invoke(p, b3OffsetPos(p, b3MulSV(.001f, force)), b3_colorAzure, draw.context);
-            draw.DrawStringFcn.invoke(p,
-                    String.format(java.util.Locale.ROOT, "f = %g, t = %g", b3Length(force), b3Length(torque)),
+            float scaleForce = world.revised ? draw.forceScale : .001f;
+            draw.DrawSegmentFcn.invoke(p, b3OffsetPos(p, b3MulSV(scaleForce, force)),
                     b3_colorAzure, draw.context);
+            String text = world.revised
+                    ? "f = " + B3JointDraw.magnitude(force) + ", t = " + B3JointDraw.magnitude(torque)
+                    : String.format(java.util.Locale.ROOT, "f = %g, t = %g", b3Length(force), b3Length(torque));
+            draw.DrawStringFcn.invoke(p, text, b3_colorAzure, draw.context);
         }
     }
 
