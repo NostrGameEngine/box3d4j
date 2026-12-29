@@ -5,12 +5,14 @@ import static org.box3d4j.B3.b3Body_GetLinearVelocity;
 import static org.box3d4j.B3.b3CreateBody;
 import static org.box3d4j.B3.b3CreateCapsuleShape;
 import static org.box3d4j.B3.b3CreateHullShape;
+import static org.box3d4j.B3.b3CreateMotionLockJoint;
 import static org.box3d4j.B3.b3CreateMoverJoint;
 import static org.box3d4j.B3.b3CreatePogoJoint;
 import static org.box3d4j.B3.b3CreateRevoluteJoint;
 import static org.box3d4j.B3.b3CreateSphereShape;
 import static org.box3d4j.B3.b3CreateWorld;
 import static org.box3d4j.B3.b3DefaultBodyDef;
+import static org.box3d4j.B3.b3DefaultMotionLockJointDef;
 import static org.box3d4j.B3.b3DefaultMoverJointDef;
 import static org.box3d4j.B3.b3DefaultPogoJointDef;
 import static org.box3d4j.B3.b3DefaultQueryFilter;
@@ -21,6 +23,8 @@ import static org.box3d4j.B3.b3DestroyWorld;
 import static org.box3d4j.B3.b3Joint_GetConstraintForce;
 import static org.box3d4j.B3.b3Joint_GetConstraintTorque;
 import static org.box3d4j.B3.b3MakeBoxHull;
+import static org.box3d4j.B3.b3MotionLockJoint_EnableAngularLock;
+import static org.box3d4j.B3.b3MotionLockJoint_EnableLinearLock;
 import static org.box3d4j.B3.b3MoverJoint_SetLinearVelocity;
 import static org.box3d4j.B3.b3MoverJoint_SetMaxVelocityForce;
 import static org.box3d4j.B3.b3PogoJoint_GetCurrentLength;
@@ -159,7 +163,7 @@ final class UpstreamExtensionsParityTest {
             }
         }
         assertEquals(36, row);
-        assertEquals(row + 24, reference.size());
+        assertEquals(row + 32, reference.size());
     }
 
     @Test
@@ -177,6 +181,11 @@ final class UpstreamExtensionsParityTest {
         traceJoint(2);
     }
 
+    @Test
+    void motionLocksMatchOneTwoAndThreeAxisBlocks() throws IOException {
+        traceJoint(3);
+    }
+
     private static void traceJoint(int kind) throws IOException {
         List<String> rows = Files.readAllLines(REFERENCE);
         b3WorldDef wd = b3DefaultWorldDef();
@@ -187,6 +196,10 @@ final class UpstreamExtensionsParityTest {
             b3BodyId ground = b3CreateBody(world, bd);
             bd.type = b3_dynamicBody;
             bd.position.y = kind == 1 ? 0.6f : 0.0f;
+            if (kind == 3) {
+                bd.angularVelocity = new b3Vec3(1, -3, 5);
+                bd.linearVelocity = new b3Vec3(3, 1, 2);
+            }
             b3BodyId body = b3CreateBody(world, bd);
             b3CreateSphereShape(body, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), 0.5f));
             b3JointDef base = b3DefaultMoverJointDef().base;
@@ -201,12 +214,19 @@ final class UpstreamExtensionsParityTest {
                     } else if (kind == 1) {
                         b3PogoJoint_SetNormal(joint, new b3Vec3(0, 1, 0));
                         b3PogoJoint_SetRestLength(joint, 0.25f);
+                    } else if (kind == 3) {
+                        b3MotionLockJoint_EnableLinearLock(joint, 2, true);
+                        b3MotionLockJoint_EnableAngularLock(joint, false);
                     } else {
                         b3RevoluteJoint_SetMaxSpringTorque(joint, 0);
                     }
                 }
                 if (step == 5) {
                     b3World_EnableWarmStarting(world, false);
+                    if (kind == 3) {
+                        b3MotionLockJoint_EnableLinearLock(joint, 0, false);
+                        b3MotionLockJoint_EnableLinearLock(joint, 1, false);
+                    }
                 }
                 b3World_Step(world, 1.0f / 60, 4);
                 StringBuilder line = new StringBuilder("joint ").append(kind).append(' ').append(step);
@@ -247,6 +267,15 @@ final class UpstreamExtensionsParityTest {
             def.impulse = 0.125f;
             def.velocity = 0.5f;
             return b3CreatePogoJoint(world, def);
+        }
+        if (kind == 3) {
+            b3MotionLockJointDef def = b3DefaultMotionLockJointDef();
+            def.base = base;
+            def.base.localFrameB.p.x = 0.05f;
+            def.lockLinearX = true;
+            def.lockLinearY = true;
+            def.lockAngularXY = true;
+            return b3CreateMotionLockJoint(world, def);
         }
         b3RevoluteJointDef def = b3DefaultRevoluteJointDef();
         def.base = base;

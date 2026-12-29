@@ -87,6 +87,7 @@ public final class B3 {
     public static final int b3_wheelJoint = 8;
     public static final int b3_moverJoint = 9;
     public static final int b3_pogoJoint = 10;
+    public static final int b3_motionLockJoint = 11;
     public static final int B3_SHAPE_POWER = 22;
     public static final int B3_CHILD_POWER = 64 - 2 * B3_SHAPE_POWER;
     public static final int B3_MAX_SHAPES = 1 << B3_SHAPE_POWER;
@@ -2338,6 +2339,12 @@ public final class B3 {
         return def;
     }
 
+    public static b3MotionLockJointDef b3DefaultMotionLockJointDef() {
+        b3MotionLockJointDef def = new b3MotionLockJointDef();
+        def.base = b3DefaultJointDef();
+        return def;
+    }
+
     public static b3MoverJointDef b3DefaultMoverJointDef() {
         b3MoverJointDef def = new b3MoverJointDef();
         def.base = b3DefaultJointDef();
@@ -3032,6 +3039,26 @@ public final class B3 {
 
     public static b3JointId b3CreateFilterJoint(b3WorldId worldId, b3FilterJointDef def) {
         return B3WorldPort.createFilterJoint(worldId, def);
+    }
+
+    public static b3JointId b3CreateMotionLockJoint(b3WorldId worldId, b3MotionLockJointDef def) {
+        return B3WorldPort.createMotionLockJoint(worldId, def);
+    }
+
+    public static void b3MotionLockJoint_EnableLinearLock(b3JointId id, int axis, boolean flag) {
+        B3WorldPort.enableLinearLock(id, axis, flag);
+    }
+
+    public static boolean b3MotionLockJoint_IsLinearLockEnabled(b3JointId id, int axis) {
+        return B3WorldPort.isLinearLockEnabled(id, axis);
+    }
+
+    public static void b3MotionLockJoint_EnableAngularLock(b3JointId id, boolean flag) {
+        B3WorldPort.enableAngularLock(id, flag);
+    }
+
+    public static boolean b3MotionLockJoint_IsAngularLockEnabled(b3JointId id) {
+        return B3WorldPort.isAngularLockEnabled(id);
     }
 
     public static b3JointId b3CreateMoverJoint(b3WorldId worldId, b3MoverJointDef def) {
