@@ -2983,7 +2983,7 @@ public final class B3SimdSolver extends B3ScalarSolver {
                 point.rB.y[index] = rBy;
                 point.rB.z[index] = rBz;
                 float separation = source.separation;
-                point.baseSeparation[index] = separation
+                point.baseSeparation[index] = constraint.solverSeparation(separation)
                         - ((rBx - rAx) * nx + (rBy - rAy) * ny + (rBz - rAz) * nz);
                 point.normalImpulse[index] = warmStartScale * source.normalImpulse;
                 point.totalNormalImpulse[index] = 0.0f;

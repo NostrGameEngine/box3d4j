@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Checks the native 9.11 command stream and snapshot 12 before creation, before stepping
- * and after the first step, when the solver has populated warm-start state.
+ * and after one and two steps to cover warm starts and recycled contacts.
  */
 final class Recording911ParityTest {
     @Test
@@ -23,7 +23,7 @@ final class Recording911ParityTest {
                 GZIPInputStream gzip = new GZIPInputStream(input)) {
             fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
         }
-        for (int scene = 0; scene < 48; ++scene) {
+        for (int scene = 0; scene < 64; ++scene) {
             byte[] expected = new byte[fixture.getInt()];
             fixture.get(expected);
             String label = "scene " + scene;
@@ -101,7 +101,7 @@ final class Recording911ParityTest {
             b3BodyId body = B3.b3CreateBody(world, bd);
             b3ShapeId shape = B3.b3CreateSphereShape(body, shapeDef, new b3Sphere(new b3Vec3(), 0.5f));
             joint(world, kind, ground, body);
-            if (seed == 2) {
+            for (int step = 1; step < seed; ++step) {
                 B3.b3World_Step(world, 1.0f / 60, 4);
             }
             if (seed != 0) {
