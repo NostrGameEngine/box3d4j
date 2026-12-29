@@ -2311,6 +2311,22 @@ final class B3WorldPort {
         return requireBody(bodyId).sleepThreshold;
     }
 
+    static synchronized boolean isFixedRotation(b3BodyId id) {
+        b3MotionLocks locks = requireBody(id).motionLocks;
+        return locks.angularX && locks.angularY && locks.angularZ;
+    }
+
+    static synchronized void setFixedRotation(b3BodyId id, boolean fixed) {
+        if (isFixedRotation(id) == fixed) {
+            return;
+        }
+        b3MotionLocks locks = getBodyMotionLocks(id);
+        locks.angularX = fixed;
+        locks.angularY = fixed;
+        locks.angularZ = fixed;
+        setBodyMotionLocks(id, locks);
+    }
+
     static synchronized void setBodyMotionLocks(b3BodyId bodyId, b3MotionLocks locks) {
         if (locks == null) {
             throw new NullPointerException("locks");
@@ -5117,15 +5133,78 @@ final class B3WorldPort {
         resetShapeAfterGeometryChange(world, shape);
     }
 
+    static synchronized void applyBuoyancy(b3ShapeId id, b3Vec3 normal, b3Pos position,
+            float density, b3Vec3 velocity, float linearDrag, float angularDrag, boolean wake) {
+        if (normal == null || !b3IsValidVec3(normal) || !B3.b3IsNormalized(normal)
+                || position == null || !b3IsValidPosition(position) || velocity == null
+                || !b3IsValidVec3(velocity) || !b3IsValidFloat(density) || density < 0.0f
+                || !b3IsValidFloat(linearDrag) || linearDrag < 0.0f
+                || !b3IsValidFloat(angularDrag) || angularDrag < 0.0f) {
+            throw new IllegalArgumentException("Invalid water plane, density, velocity or drag");
+        }
+        ShapeSlot shape = requireShape(id);
+        WorldSlot world = WORLDS.get(shape.worldIndex);
+        BodySlot body = world.bodies.get(shape.bodyIndex);
+        if (world.lastInvDt == 0.0f || body.type != b3_dynamicBody || !body.enabled
+                || (!body.awake && !wake)) {
+            return;
+        }
+        b3Vec3 localNormal = B3.b3InvRotateVector(body.rotation, normal);
+        float offset = normal.x * (position.x - body.position.x)
+                + normal.y * (position.y - body.position.y) + normal.z * (position.z - body.position.z);
+        B3Buoyancy.Volume submerged;
+        b3MassData mass = null;
+        switch (shape.type) {
+            case b3_sphereShape:
+                submerged = B3Buoyancy.sphere(shape.sphere, localNormal, offset);
+                if (angularDrag > 0.0f) {
+                    mass = B3.b3ComputeSphereMass(shape.sphere, 1.0f);
+                }
+                break;
+            case b3_capsuleShape:
+                submerged = B3Buoyancy.capsule(shape.capsule, localNormal, offset);
+                if (angularDrag > 0.0f) {
+                    mass = B3.b3ComputeCapsuleMass(shape.capsule, 1.0f);
+                }
+                break;
+            case b3_hullShape:
+                submerged = B3Buoyancy.hull(shape.hull, localNormal, offset);
+                if (angularDrag > 0.0f) {
+                    mass = B3.b3ComputeHullMass(shape.hull, 1.0f);
+                }
+                break;
+            default:
+                return;
+        }
+        B3Buoyancy.apply(body, submerged, world.gravity, world.lastInvDt, density, velocity,
+                linearDrag, angularDrag, mass, wake);
+    }
+
+    // Recording 6.9 already supports force and torque. Store the resolved values to preserve
+    // exact playback without assigning new opcodes in the old wire format.
+    static void applyFluidForces(BodySlot body, b3Vec3 force, b3Vec3 torque, boolean wake) {
+        b3BodyId id = new b3BodyId(body.index + 1, body.worldIndex, body.generation);
+        applyBodyForceToCenter(id, force, wake && !body.awake);
+        applyBodyTorque(id, torque, false);
+    }
+
     static synchronized void applyShapeWind(b3ShapeId id, b3Vec3 wind, float drag, float lift, float maxSpeed,
             boolean wake) {
+        applyShapeWind(id, wind, drag, lift, maxSpeed, wake, false);
+    }
+
+    static synchronized void applyShapeWind(b3ShapeId id, b3Vec3 wind, float drag, float lift,
+            float maxSpeed, boolean wake, boolean limitEnergy) {
         if (wind == null || !b3IsValidVec3(wind) || !b3IsValidFloat(drag) || !b3IsValidFloat(lift)
                 || !b3IsValidFloat(maxSpeed)) {
             throw new IllegalArgumentException("invalid wind");
         }
         ShapeSlot shape = requireShape(id);
         WorldSlot world = WORLDS.get(shape.worldIndex);
-        if (world.recording != null) {
+        if (limitEnergy && world.lastInvDt == 0.0f) {
+            return;
+        }
+        if (!limitEnergy && world.recording != null) {
             B3RecordingPort.recordShapeApplyWind(world.recording, id, wind, drag, lift, maxSpeed, wake);
         }
         if (shape.type != b3_sphereShape && shape.type != b3_capsuleShape && shape.type != b3_hullShape) {
@@ -5135,7 +5214,7 @@ final class B3WorldPort {
         if (body.type != b3_dynamicBody || !body.enabled || !body.awake && !wake) {
             return;
         }
-        if (!body.awake) {
+        if (!limitEnergy && !body.awake) {
             wakeConnected(world, body);
         }
         float lengthUnits = b3GetLengthUnitsPerMeter();
@@ -5208,6 +5287,22 @@ final class B3WorldPort {
                     localPoint2 = localPoint3;
                 } while (edge1Index != edge3Index);
             }
+        }
+        if (limitEnergy) {
+            if (drag > 0.0f) {
+                b3Vec3 relative = b3MulSub(wind, drag, body.linearVelocity);
+                float work = b3Dot(force, relative) - drag * b3Dot(torque, body.angularVelocity);
+                float rate = drag * (body.inverseMass * b3LengthSquared(force)
+                        + b3Dot(torque, b3MulMV(body.worldInverseInertia, torque)));
+                float limit = work * world.lastInvDt;
+                if (work > 0.0f && rate > limit) {
+                    float scale = limit / rate;
+                    force = b3MulSV(scale, force);
+                    torque = b3MulSV(scale, torque);
+                }
+            }
+            applyFluidForces(body, force, torque, wake);
+            return;
         }
         body.force = b3Add(body.force, force);
         body.torque = b3Add(body.torque, torque);
@@ -8832,6 +8927,8 @@ final class B3WorldPort {
             ticks = b3GetTicks();
             if (timeStep > 0) {
                 solveWorld(w, timeStep, b3MaxInt(1, subStepCount));
+            } else {
+                w.lastInvDt = 0.0f;
             }
             profile.solve = b3GetMilliseconds(ticks);
             profile.splitIslands = w.splitIslandMilliseconds;
@@ -9564,14 +9661,25 @@ final class B3WorldPort {
 
     static synchronized b3TreeStats overlapWorldAabb(b3WorldId id, b3AABB aabb, b3QueryFilter filter,
             b3OverlapResultFcn callback, Object context) {
+        return overlapWorldAabb(id, aabb, filter, callback, context, false);
+    }
+
+    static b3TreeStats overlapWorldAabbStatic(b3WorldId id, b3AABB aabb, b3QueryFilter filter,
+            b3OverlapResultFcn callback, Object context) {
+        return overlapWorldAabb(id, aabb, filter, callback, context, true);
+    }
+
+    private static b3TreeStats overlapWorldAabb(b3WorldId id, b3AABB aabb, b3QueryFilter filter,
+            b3OverlapResultFcn callback, Object context, boolean staticOnly) {
         WorldSlot w = requireWorld(id);
         if (!b3IsValidAABB(aabb) || filter == null || callback == null) {
             throw new IllegalArgumentException("invalid overlap query");
         }
-        B3RecordingPort.QueryCapture q = w.recording == null ? null
+        B3RecordingPort.QueryCapture q = staticOnly || w.recording == null ? null
                 : B3RecordingPort.beginQueryOverlapAabb(w.recording, id, aabb, filter);
         b3TreeStats total = new b3TreeStats();
-        for (int type = 0; type < b3_bodyTypeCount; ++type) {
+        int treeCount = staticOnly ? b3_staticBody + 1 : b3_bodyTypeCount;
+        for (int type = b3_staticBody; type < treeCount; ++type) {
             b3TreeStats s = b3DynamicTree_Query(w.broadPhase.trees[type], aabb, filter.maskBits, false,
                     (int proxy, long userData, Object ignored) -> {
                         ShapeSlot shape = w.shapes.get((int) userData);
@@ -9596,15 +9704,26 @@ final class B3WorldPort {
 
     static synchronized b3TreeStats overlapWorldShape(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
             b3QueryFilter filter, b3OverlapResultFcn callback, Object context) {
+        return overlapWorldShape(id, origin, proxy, filter, callback, context, false);
+    }
+
+    static b3TreeStats overlapWorldShapeStatic(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
+            b3QueryFilter filter, b3OverlapResultFcn callback, Object context) {
+        return overlapWorldShape(id, origin, proxy, filter, callback, context, true);
+    }
+
+    private static b3TreeStats overlapWorldShape(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
+            b3QueryFilter filter, b3OverlapResultFcn callback, Object context, boolean staticOnly) {
         WorldSlot w = requireWorld(id);
         if (!b3IsValidPosition(origin) || proxy == null || filter == null || callback == null) {
             throw new IllegalArgumentException("invalid overlap query");
         }
-        B3RecordingPort.QueryCapture q = w.recording == null ? null
+        B3RecordingPort.QueryCapture q = staticOnly || w.recording == null ? null
                 : B3RecordingPort.beginQueryOverlapShape(w.recording, id, origin, proxy, filter);
         b3AABB bounds = b3OffsetAABB(b3MakeAABB(proxy.points, proxy.count, proxy.radius), origin);
         b3TreeStats total = new b3TreeStats();
-        for (int type = 0; type < b3_bodyTypeCount; ++type) {
+        int treeCount = staticOnly ? b3_staticBody + 1 : b3_bodyTypeCount;
+        for (int type = b3_staticBody; type < treeCount; ++type) {
             b3TreeStats s = b3DynamicTree_Query(w.broadPhase.trees[type], bounds, filter.maskBits, false,
                     (int treeProxy, long userData, Object ignored) -> {
                         ShapeSlot shape = w.shapes.get((int) userData);
@@ -9635,16 +9754,27 @@ final class B3WorldPort {
 
     static synchronized b3TreeStats castWorldRay(b3WorldId id, b3Pos origin, b3Vec3 translation,
             b3QueryFilter filter, b3CastResultFcn callback, Object context) {
+        return castWorldRay(id, origin, translation, filter, callback, context, false);
+    }
+
+    static b3TreeStats castWorldRayStatic(b3WorldId id, b3Pos origin, b3Vec3 translation,
+            b3QueryFilter filter, b3CastResultFcn callback, Object context) {
+        return castWorldRay(id, origin, translation, filter, callback, context, true);
+    }
+
+    private static b3TreeStats castWorldRay(b3WorldId id, b3Pos origin, b3Vec3 translation,
+            b3QueryFilter filter, b3CastResultFcn callback, Object context, boolean staticOnly) {
         WorldSlot w = requireWorld(id);
         if (!b3IsValidPosition(origin) || !b3IsValidVec3(translation) || filter == null || callback == null) {
             throw new IllegalArgumentException("invalid ray query");
         }
-        B3RecordingPort.QueryCapture q = w.recording == null ? null
+        B3RecordingPort.QueryCapture q = staticOnly || w.recording == null ? null
                 : B3RecordingPort.beginQueryCastRay(w.recording, id, origin, translation, filter);
         b3TreeStats total = new b3TreeStats();
         float[] fraction = { 1 };
         b3RayCastInput input = new b3RayCastInput(new b3Vec3(origin), translation, 1);
-        for (int type = 0; type < b3_bodyTypeCount; ++type) {
+        int treeCount = staticOnly ? b3_staticBody + 1 : b3_bodyTypeCount;
+        for (int type = b3_staticBody; type < treeCount; ++type) {
             b3TreeStats s = b3DynamicTree_RayCast(w.broadPhase.trees[type], input, filter.maskBits, false,
                     (b3RayCastInput ray, int proxy, long userData, Object ignored) -> {
                         ShapeSlot shape = w.shapes.get((int) userData);
@@ -9731,18 +9861,30 @@ final class B3WorldPort {
 
     static synchronized b3TreeStats castWorldShape(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
             b3Vec3 translation, b3QueryFilter filter, b3CastResultFcn callback, Object context) {
+        return castWorldShape(id, origin, proxy, translation, filter, callback, context, false);
+    }
+
+    static b3TreeStats castWorldShapeStatic(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
+            b3Vec3 translation, b3QueryFilter filter, b3CastResultFcn callback, Object context) {
+        return castWorldShape(id, origin, proxy, translation, filter, callback, context, true);
+    }
+
+    private static b3TreeStats castWorldShape(b3WorldId id, b3Pos origin, b3ShapeProxy proxy,
+            b3Vec3 translation, b3QueryFilter filter, b3CastResultFcn callback, Object context,
+            boolean staticOnly) {
         WorldSlot w = requireWorld(id);
         if (!b3IsValidPosition(origin) || proxy == null || !b3IsValidVec3(translation) || filter == null
                 || callback == null) {
             throw new IllegalArgumentException("invalid shape cast");
         }
-        B3RecordingPort.QueryCapture q = w.recording == null ? null
+        B3RecordingPort.QueryCapture q = staticOnly || w.recording == null ? null
                 : B3RecordingPort.beginQueryCastShape(w.recording, id, origin, proxy, translation, filter);
         b3TreeStats total = new b3TreeStats();
         float[] fraction = { 1 };
         b3BoxCastInput treeInput = new b3BoxCastInput(
                 b3OffsetAABB(b3MakeAABB(proxy.points, proxy.count, proxy.radius), origin), translation, 1);
-        for (int type = 0; type < b3_bodyTypeCount; ++type) {
+        int treeCount = staticOnly ? b3_staticBody + 1 : b3_bodyTypeCount;
+        for (int type = b3_staticBody; type < treeCount; ++type) {
             b3TreeStats s = b3DynamicTree_BoxCast(w.broadPhase.trees[type], treeInput, filter.maskBits, false,
                     (b3BoxCastInput box, int treeProxy, long userData, Object ignored) -> {
                         ShapeSlot shape = w.shapes.get((int) userData);
@@ -12304,6 +12446,9 @@ final class B3WorldPort {
                 world.solverStatePool[body.index] = state;
             }
             state.reset(body);
+            // Capture before the first velocity integration, including gravity and damping.
+            state.initialLinear.set(body.linearVelocity);
+            state.initialAngular.set(body.angularVelocity);
             states[body.index] = state;
         }
 
@@ -16291,6 +16436,16 @@ final class B3WorldPort {
             event.approachSpeed = best;
             event.userMaterialIdA = contactMaterialId(shapeA, contact, bestPoint.triangleIndex);
             event.userMaterialIdB = contactMaterialId(shapeB, contact, bestPoint.triangleIndex);
+            SolverState stateA = world.activeSolverStates[bodyA.index];
+            SolverState stateB = world.activeSolverStates[bodyB.index];
+            if (stateA != null && bodyA.awake) {
+                event.linearVelocityA.set(stateA.initialLinear);
+                event.angularVelocityA.set(stateA.initialAngular);
+            }
+            if (stateB != null && bodyB.awake) {
+                event.linearVelocityB.set(stateB.initialLinear);
+                event.angularVelocityB.set(stateB.initialAngular);
+            }
             world.contactHitEvents.add(event);
         }
     }
@@ -19058,6 +19213,8 @@ final class B3WorldPort {
     }
 
     static final class SolverState {
+        private final b3Vec3 initialLinear = new b3Vec3();
+        private final b3Vec3 initialAngular = new b3Vec3();
         BodySlot body;
         final b3Pos previousCenter = new b3Pos();
         final b3Pos previousPosition = new b3Pos();

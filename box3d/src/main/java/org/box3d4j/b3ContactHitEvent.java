@@ -1,6 +1,14 @@
 package org.box3d4j;
 
+/**
+ * Impact data with independent copies of both bodies' velocities at the start of the step.
+ * Static bodies have zero velocity.
+ */
 public class b3ContactHitEvent {
+    public b3Vec3 linearVelocityA = new b3Vec3();
+    public b3Vec3 angularVelocityA = new b3Vec3();
+    public b3Vec3 linearVelocityB = new b3Vec3();
+    public b3Vec3 angularVelocityB = new b3Vec3();
     public b3ShapeId shapeIdA;
     public b3ShapeId shapeIdB;
     public b3ContactId contactId;
