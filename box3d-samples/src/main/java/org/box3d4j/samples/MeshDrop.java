@@ -65,12 +65,21 @@ public final class MeshDrop {
     }
 
     static SampleScene createScene(WorldDebugHooks debugHooks, int seed, boolean fixedSeed) {
+        return createScene(debugHooks, seed, fixedSeed, false);
+    }
+
+    static SampleScene rough(WorldDebugHooks hooks) {
+        return createScene(hooks, (int) b3GetTicks(), false, true);
+    }
+
+    private static SampleScene createScene(WorldDebugHooks debugHooks, int seed, boolean fixedSeed,
+            boolean rough) {
         b3WorldDef worldDef = b3DefaultWorldDef();
         if (debugHooks != null) {
             debugHooks.applyTo(worldDef);
         }
         b3WorldId world = b3CreateWorld(worldDef);
-        State state = new State(seed, fixedSeed);
+        State state = new State(seed, fixedSeed, rough);
         state.cylinder = b3CreateCylinder(0.4f, 0.05f, 0.0f, 6);
         createGround(world, state);
         generate(world, state);
@@ -87,7 +96,7 @@ public final class MeshDrop {
                     state.groundAmplitude = value;
                     createGround(world, state);
                     generate(world, state);
-                }, 0.0f, 1.0f, 0.1f, 1);
+                }, 0.0f, rough ? 0.05f : 1.0f, rough ? 0.005f : 0.1f, rough ? 3 : 1);
         SampleControl regenerate = SampleControl.action("generate", "Generate",
                 () -> generate(world, state));
         SampleControl auto = SampleControl.toggle("auto-generate", "Auto Generate",
@@ -97,7 +106,7 @@ public final class MeshDrop {
                 });
 
         SampleScene.StepHook afterStep = (float timeStep) -> afterStep(world, state, timeStep);
-        return new SampleScene("mesh-drop", world, state.focus, null, afterStep,
+        return new SampleScene(rough ? "rough-mesh-drop" : "mesh-drop", world, state.focus, null, afterStep,
                 List.of(type, amplitude, regenerate, auto));
     }
 
@@ -108,13 +117,15 @@ public final class MeshDrop {
         b3BodyDef bodyDef = b3DefaultBodyDef();
         state.ground = b3CreateBody(world, bodyDef);
 
-        b3MeshData mesh = b3CreateWaveMesh(40, 40, 1.0f, state.groundAmplitude, 0.1f, 0.2f);
+        b3MeshData mesh = state.rough
+                ? b3CreateWaveMesh(640, 640, 0.03125f, state.groundAmplitude, 4.7f, 5.9f)
+                : b3CreateWaveMesh(40, 40, 1.0f, state.groundAmplitude, 0.1f, 0.2f);
         b3ShapeDef shapeDef = b3DefaultShapeDef();
         shapeDef.filter.categoryBits = 1;
         b3CreateMeshShape(state.ground, shapeDef, mesh, b3Vec3_one);
         b3DestroyMesh(mesh);
 
-        float extent = 20.0f;
+        float extent = state.rough ? 10.0f : 20.0f;
         addWall(state.ground, shapeDef, new b3Vec3(0.0f, 1.0f, -extent),
                 extent, 1.0f, 0.1f);
         addWall(state.ground, shapeDef, new b3Vec3(0.0f, 1.0f, extent),
@@ -232,14 +243,18 @@ public final class MeshDrop {
         final boolean fixedSeed;
         b3BodyId ground = new b3BodyId();
         b3HullData cylinder;
-        float groundAmplitude = 0.5f;
+        float groundAmplitude;
         int shapeType;
         int runCount;
         int stepCount;
         boolean failure;
         boolean autoGenerate;
 
-        State(int seed, boolean fixedSeed) {
+        private final boolean rough;
+
+        State(int seed, boolean fixedSeed, boolean rough) {
+            this.rough = rough;
+            groundAmplitude = rough ? 0.015f : 0.5f;
             this.seed = seed;
             this.fixedSeed = fixedSeed;
         }

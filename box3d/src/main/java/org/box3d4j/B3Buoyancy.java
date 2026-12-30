@@ -33,6 +33,14 @@ final class B3Buoyancy {
     static final class Volume {
         private float volume;
         private b3Vec3 center = new b3Vec3();
+
+        float volume() {
+            return volume;
+        }
+
+        b3Vec3 center() {
+            return center.copy();
+        }
     }
 
     static Volume sphere(b3Sphere sphere, b3Vec3 normal, float offset) {

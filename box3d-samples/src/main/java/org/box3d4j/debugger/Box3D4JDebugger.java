@@ -64,7 +64,6 @@ public final class Box3D4JDebugger extends SimpleApplication {
     private static final float TOOLBAR_HEIGHT = 58.0f;
     private static final float STATUS_HEIGHT = 32.0f;
     private static final float LIST_ROW_HEIGHT = 27.0f;
-    private static final float FIXED_STEP = 1.0f / 60.0f;
     private static final int MAX_VIEWER_WORKERS = 8;
 
     private static final ColorRGBA BACKGROUND = color(0x111719);
@@ -102,7 +101,6 @@ public final class Box3D4JDebugger extends SimpleApplication {
     private int liveStepCount;
     private int viewportWidth;
     private int viewportHeight;
-    private int subSteps = 4;
     private int workerCount;
     private float accumulator;
     private float targetHz = 60.0f;
@@ -316,11 +314,11 @@ public final class Box3D4JDebugger extends SimpleApplication {
     }
 
     private float interpolationAlpha() {
-        if (snapshotNanos == 0L) {
+        if (snapshotNanos == 0L || scene == null) {
             return 1.0f;
         }
         double elapsed = (System.nanoTime() - snapshotNanos) * 1.0e-9;
-        return (float) Math.min(1.0, elapsed / FIXED_STEP);
+        return (float) Math.min(1.0, elapsed / scene.timeStep());
     }
 
     private void schedulePhysicsBatch() {
@@ -332,15 +330,16 @@ public final class Box3D4JDebugger extends SimpleApplication {
             pendingDragUpdate = null;
         }
 
+        float timeStep = scene.timeStep();
         int requestedSteps = 0;
         if (singleStep) {
             requestedSteps = 1;
             singleStep = false;
-            accumulator = Math.max(0.0f, accumulator - FIXED_STEP);
-        } else if (!paused && accumulator >= FIXED_STEP) {
+            accumulator = Math.max(0.0f, accumulator - timeStep);
+        } else if (!paused && accumulator >= timeStep) {
             int maxBatchSteps = Math.max(2, 2 * maxPhysicsStepsPerFrame(targetHz));
-            requestedSteps = Math.min((int) (accumulator / FIXED_STEP), maxBatchSteps);
-            accumulator -= requestedSteps * FIXED_STEP;
+            requestedSteps = Math.min((int) (accumulator / timeStep), maxBatchSteps);
+            accumulator -= requestedSteps * timeStep;
         }
 
         if (requestedSteps == 0 && physicsCommands.isEmpty()) {
@@ -350,7 +349,6 @@ public final class Box3D4JDebugger extends SimpleApplication {
         physicsCommands.clear();
         SampleScene taskScene = scene;
         int steps = requestedSteps;
-        int taskSubSteps = subSteps;
         physicsLoop.submit(() -> {
             for (Runnable command : commands) {
                 command.run();
@@ -363,7 +361,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
                         break;
                     }
                 } else {
-                    taskScene.step(FIXED_STEP, taskSubSteps);
+                    taskScene.step();
                 }
                 advanced++;
             }
@@ -497,7 +495,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
             case "Step":
                 paused = true;
                 singleStep = true;
-                accumulator = FIXED_STEP;
+                accumulator = scene == null ? 0.0f : scene.timeStep();
                 uiDirty = true;
                 break;
             case "Reset":
@@ -899,7 +897,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
                 stepCount, displayedCounters.bodyCount, displayedCounters.shapeCount,
                 displayedCounters.contactCount, displayedCounters.jointCount,
                 displayedProfile.step, displayedProfile.solve, drawMilliseconds,
-                Math.round(timer.getFrameRate()), subSteps,
+                Math.round(timer.getFrameRate()), scene.subSteps(),
                 displayedWorkerCount,
                 displayedDragging ? "   GRABBING" : "",
                 displayedDiverged ? "   DIVERGED" : ""));

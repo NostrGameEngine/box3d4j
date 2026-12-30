@@ -11,6 +11,7 @@ public final class SampleCatalog {
     private static final List<Entry> ENTRIES = List.of(
             new Entry("Tutorial", "Hello World", (int steps) -> HelloWorld.run(steps).toLine(),
                     HelloWorld::createScene),
+            new Entry("Benchmark", "Buoyancy", WaterSample::benchmark),
             new Entry("Benchmark", "Large Pyramid", (int steps) -> BenchmarkLargePyramid.run(steps).toLine(),
                     BenchmarkLargePyramid::createScene),
             new Entry("Benchmark", "Wide Pyramid", (int steps) -> BenchmarkWidePyramid.run(steps).toLine(),
@@ -75,6 +76,7 @@ public final class SampleCatalog {
                     DoubleDomino::createScene),
             new Entry("Stacking", "Pyramid2D", (int steps) -> Pyramid2D.run(steps).toLine(),
                     Pyramid2D::createScene),
+            new Entry("Shapes", "Buoyancy", WaterSample::shapes),
             new Entry("Shapes", "Inclined Plane", (int steps) -> InclinedPlane.run(steps).toLine(),
                     InclinedPlane::createScene),
             new Entry("Shapes", "Rolling Resistance", (int steps) -> RollingResistance.run(steps).toLine(),
@@ -119,6 +121,7 @@ public final class SampleCatalog {
                     LockMixing::createScene),
             new Entry("Bodies", "Fixed Rotation", (int steps) -> FixedRotation.run(steps).toLine(),
                     FixedRotation::createScene),
+            new Entry("Continuous", "Rough Mesh Drop", MeshDrop::rough),
             new Entry("Continuous", "Thin Wall", (int steps) -> ThinWall.run(steps).toLine(),
                     ThinWall::createScene),
             new Entry("Continuous", "Bounce House", (int steps) -> BounceHouse.run(steps).toLine(),
@@ -139,6 +142,8 @@ public final class SampleCatalog {
             new Entry("Continuous", "Is Fast", (int steps) -> IsFast.run(steps).toLine(),
                     IsFast::createScene),
             new Entry("Continuous", "Stall", (int steps) -> Stall.run(steps).toLine(), Stall::createScene),
+            new Entry("Robustness", "Bricard Linkage", BricardLinkage::create),
+            new Entry("Robustness", "Hinge Joint Motors", HingeJointMotors::create),
             new Entry("Robustness", "HighMassRatio1", (int steps) -> HighMassRatio1.run(steps).toLine(),
                     HighMassRatio1::createScene),
             new Entry("Robustness", "Tiny Pyramid", (int steps) -> TinyPyramid.run(steps).toLine(),
@@ -148,6 +153,9 @@ public final class SampleCatalog {
             new Entry("Robustness", "Overflow Color Pile",
                     (int steps) -> OverflowColorPile.run(steps).toLine(),
                     OverflowColorPile::createScene),
+            new Entry("Joints", "Locked Joints", LockedJoints::create),
+            new Entry("Joints", "Motion Lock Joint", MotionLockJoint::create),
+            new Entry("Joints", "Spherical Motor Frame", SphericalMotorFrame::create),
             new Entry("Joints", "Distance Joint", (int steps) -> DistanceJointSample.run(steps).toLine(),
                     DistanceJointSample::createScene),
             new Entry("Joints", "Filter", (int steps) -> FilterJointSample.run(steps).toLine(),
@@ -177,6 +185,7 @@ public final class SampleCatalog {
             new Entry("Joints", "Driving", (int steps) -> Driving.run(steps).toLine(), Driving::createScene),
             new Entry("Joints", "Gear Lift", (int steps) -> GearLift.run(steps).toLine(),
                     GearLift::createScene),
+            new Entry("Events", "Shatter", Shatter::create),
             new Entry("Events", "Sensor Visit", (int steps) -> SensorVisit.run(steps).toLine(),
                     SensorVisit::createScene),
             new Entry("Events", "Hit", (int steps) -> HitEvent.run(steps).toLine(), HitEvent::createScene),
@@ -224,6 +233,7 @@ public final class SampleCatalog {
                     MeshTile::createScene),
             new Entry("Compound", "Village", (int steps) -> Village.run(steps).toLine(),
                     Village::createScene),
+            new Entry("Mesh", "Wedged Sphere", WedgedSphere::create),
             new Entry("Mesh", "Grid", (int steps) -> GridMesh.run(steps).toLine(), GridMesh::createScene),
             new Entry("Mesh", "Height Field", (int steps) -> HeightField.run(steps).toLine(),
                     HeightField::createScene),
@@ -249,6 +259,9 @@ public final class SampleCatalog {
                     HullTransformSample::createScene),
             new Entry("Geometry", "Capsule Mass", (int steps) -> CapsuleMass.run(steps).toLine(),
                     CapsuleMass::createScene),
+            new Entry("Manifold", "Ghost Oracle", GhostOracle::create),
+            new Entry("Manifold", "Hull Ghost Manifold", GhostManifold::hull),
+            new Entry("Manifold", "Sphere Ghost Manifold", GhostManifold::sphere),
             new Entry("Manifold", "Sphere vs Sphere", (int steps) -> SphereAndSphere.run(steps).toLine(),
                     SphereAndSphere::createScene),
             new Entry("Manifold", "Capsule vs Sphere", (int steps) -> CapsuleAndSphere.run(steps).toLine(),
@@ -268,6 +281,7 @@ public final class SampleCatalog {
                     HullAndHull::createScene),
             new Entry("Manifold", "Triangle vs Hull", (int steps) -> TriangleAndHull.run(steps).toLine(),
                     TriangleAndHull::createScene),
+            new Entry("Ragdoll", "Buoyancy", WaterSample::ragdolls),
             new Entry("Ragdoll", "Box", (int steps) -> RagdollBox.run(steps).toLine(),
                     RagdollBox::createScene),
             new Entry("Ragdoll", "Mesh", (int steps) -> RagdollMesh.run(steps).toLine(),
@@ -276,6 +290,7 @@ public final class SampleCatalog {
                     RagdollPile::createScene),
             new Entry("Ragdoll", "Incline", (int steps) -> RagdollIncline.run(steps).toLine(),
                     RagdollIncline::createScene),
+            new Entry("World", "Far Motion Lock", FarMotionLock::create),
             new Entry("World", "Far Stack", (int steps) -> FarStack.run(steps).toLine(),
                     FarStack::createScene),
             new Entry("World", "Far Pyramid", (int steps) -> FarPyramid.run(steps).toLine(),
@@ -286,6 +301,22 @@ public final class SampleCatalog {
                     FarMeshDrop::createScene),
             new Entry("Determinism", "Falling Ragdolls", (int steps) -> FallingRagdolls.run(steps).toLine(),
                     FallingRagdolls::createScene),
+            new Entry("Ghost", "Scenarios", GhostScenarios::create),
+            new Entry("Ghost", "Crest Ladder", GhostCrestLadder::create),
+            new Entry("Ghost", "Diagonal Roll", GhostDiagonalRoll::create),
+            new Entry("Ghost", "Fine Mesh Load", GhostFineMeshLoad::create),
+            new Entry("Ghost", "Hub Peak", GhostHubPeak::create),
+            new Entry("Ghost", "Saddle Vertex", GhostSaddleVertex::create),
+            new Entry("Ghost", "Conveyor Circuit", GhostConveyorCircuit::create),
+            new Entry("Vehicle", "Raycast Vehicle", RaycastVehicle::create),
+            new Entry("Vehicle", "Wagon", WagonSample::create),
+            new Entry("Issues", "Bollard Twist Spring", BollardTwistSpring::create),
+            new Entry("Issues", "Bullet Thin Plate", BulletThinPlate::create),
+            new Entry("Issues", "Rolling Deck", RollingDeck::create),
+            new Entry("Issues", "Static Load", StaticLoad::create),
+            new Entry("Issues", "Thin Slab Hull", ThinSlabHull::create),
+            new Entry("Issues", "Translation Locked Platform", TranslationLockedPlatform::create),
+            new Entry("Issues", "Turning Platform", TurningPlatform::create),
             new Entry("Issues", "Dump Loader", (int steps) -> IssueDumpLoader.run(steps).toLine(),
                     IssueDumpLoader::createScene),
             new Entry("Issues", "Crash", (int steps) -> IssueCrash.run(steps).toLine(),
@@ -304,6 +335,7 @@ public final class SampleCatalog {
             new Entry("Issues", "s&box Ghost Collisions",
                     (int steps) -> IssueSBoxGhostCollisions.run(steps).toLine(),
                     IssueSBoxGhostCollisions::createScene),
+            new Entry("Character", "Dynamic Mover", DynamicMoverSample::create),
             new Entry("Character", "CapsulePlane", (int steps) -> CapsulePlane.run(steps).toLine(),
                     CapsulePlane::createScene),
             new Entry("Character", "MoverOverlap", (int steps) -> MoverOverlap.run(steps).toLine(),
@@ -428,6 +460,17 @@ public final class SampleCatalog {
         public final String name;
         private final IntFunction<String> headless;
         private final Function<WorldDebugHooks, SampleScene> sceneFactory;
+
+        Entry(String category, String name, Function<WorldDebugHooks, SampleScene> factory) {
+            this(category, name, (int steps) -> {
+                try (SampleScene scene = factory.apply(null)) {
+                    for (int i = 0; i < steps; i++) {
+                        scene.step();
+                    }
+                    return scene.result().toLine();
+                }
+            }, factory);
+        }
 
         Entry(String category, String name, IntFunction<String> headless,
                 Function<WorldDebugHooks, SampleScene> sceneFactory) {

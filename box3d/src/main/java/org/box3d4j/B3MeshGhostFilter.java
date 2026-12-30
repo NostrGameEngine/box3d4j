@@ -103,7 +103,7 @@ final class B3MeshGhostFilter {
         return flags | B3.b3_meshContactSnapped;
     }
 
-    private b3Vec3 neighbor(int edge) {
+    b3Vec3 neighbor(int edge) {
         b3Vec3 normal = mesh == null ? B3MeshNeighbors.neighbor(field, index, edge)
                 : B3MeshNeighbors.neighbor(mesh, index, edge);
         return normal == null ? null : b3MulMV(rotation, normal);

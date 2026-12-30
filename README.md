@@ -104,6 +104,16 @@ The headless samples and the jMonkeyEngine debugger launch on Java 26.
 The viewer defaults to scalar. Use the sidebar to select a scene, change
 its parameters and adjust the worker count between steps.
 
+The catalog includes all 215 active Box3D examples. In **Shapes / Buoyancy**,
+drop another group of objects and change the water density or current.
+**Ragdoll / Buoyancy** uses 36 articulated bodies. **Benchmark / Buoyancy**
+runs 4,000 bodies under a moving water plane.
+
+To inspect contacts near mesh edges, open **Manifold / Ghost Oracle**.
+Select a surface, scan 500 poses and toggle the filter to compare the
+contact normals. **Ghost / Scenarios** lets you run a body across the
+same profile as a triangle mesh or a height field.
+
 | Control | Action |
 | --- | --- |
 | Right drag | Orbit the camera |
