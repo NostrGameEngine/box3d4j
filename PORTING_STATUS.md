@@ -10,8 +10,8 @@ recording and replay. Native code is used for testing.
 | Check | Scope |
 | --- | --- |
 | Public API | 651 exported and 126 inline C functions checked by name and arity, plus 746 public fields checked by name. |
-| Upstream tests | 390 enabled subtests and measurements across 30 suites. The inventory maps 332 to Java tests or comparison probes, tracks 48 separate native scenarios and excludes 10 C allocator and container cases. |
-| Samples | The Java catalog contains 192 scenes. It matches 183 of 215 active upstream registrations by category and name. The other 32 are listed in the [catalog test](box3d/src/test/java/org/box3d4j/SampleCatalogCoverageTest.java). |
+| Upstream tests | Of 390 subtests and measurements across 30 suites, 380 have Java tests or comparison probes. The other 10 cover the private C allocator and container macros. |
+| Samples | The [catalog test](box3d/src/test/java/org/box3d4j/SampleCatalogCoverageTest.java) matches all 215 active upstream registrations by category and name. The Java catalog also contains nine additional entries, for a total of 224. |
 | Binary data | Recording 9.11 and snapshot 12 with single-precision geometry on 64-bit hosts. |
 | Solver | Core fallback, scalar and SIMD tests cover contact impulses, body states, events, queries and replay across selected worker counts. |
 
@@ -22,6 +22,12 @@ behavior. Some tests exercise related cases together. Run the
 Some comparisons use raw bits or complete byte streams and others allow
 floating-point tolerances. Inventory counts alone cannot establish
 identical behavior for all inputs.
+
+The C single-precision build runs 389 of the 390 cases. The double-precision
+build also runs `TestMotionLockJointFar` at 10,000,000 m. Java runs the
+same two anchor configurations at 4,096 m, where float positions still
+resolve the 1 mm separation limit. This test does not establish support
+for double-precision world coordinates.
 
 Java uses object handles, garbage-collected storage and Java callbacks.
 Thread timing, native stack layout, pointer identity and the native sample

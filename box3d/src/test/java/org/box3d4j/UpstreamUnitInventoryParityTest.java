@@ -66,60 +66,6 @@ final class UpstreamUnitInventoryParityTest {
             "TestStructWithArray", "TestArrayEmplace", "TestArrayRemove", "TestArrayPop");
 
     /**
-     * Native scenarios without a corresponding Java test. Keep the names explicit so changes to
-     * the upstream suite and new Java ports both require updating the inventory.
-     */
-    private static final Set<String> NATIVE_SCENARIOS = Set.of(
-            "AlternateTest",
-            "DeferredJoinTest",
-            "HeightFieldNeighborNormals",
-            "HillClimb",
-            "LedgeDrop",
-            "MeshApexContact",
-            "MeshCapsuleOverCrest",
-            "MeshEdgeAngles",
-            "MeshGhostOracle",
-            "MeshHullOnSaddleRidge",
-            "MeshManyTriangles",
-            "MeshPeelCylinder",
-            "MeshSphereOnRidge",
-            "MeshVertexRing",
-            "MeshWideHullSlide",
-            "MixedSceneTest",
-            "MultithreadedDeterminism",
-            "NeighborNormalDispatch",
-            "PhasedRecordingTest",
-            "PooledPullTest",
-            "ReverseOrderTest",
-            "SettleFlat",
-            "ShapeApplyWindWakeTest",
-            "ShapeBuoyancyContinuityTest",
-            "ShapeMaterialRecycleTest",
-            "ShapeSetGeometryCentroidTest",
-            "SleepAfterRestore",
-            "SlopeSleep",
-            "SplitBatchTest",
-            "StaleMoveIndexSleep",
-            "SubmergedCapsuleTest",
-            "SubmergedHullTest",
-            "TestConstraintForceAndTorque",
-            "TestJointReleasesLoad",
-            "TestKinematicJointFan",
-            "TestMotionLockJointCoupled",
-            "TestMotionLockJointFar",
-            "TestMotionLockJointPlatform",
-            "TestMotionLockJointRedundant",
-            "TestOverflowColorLarge",
-            "TestRevoluteSpringShortWay",
-            "TestWheelSteeringShortWay",
-            "ThreadedBuoyancy",
-            "TireJointReplay",
-            "TreeCrash",
-            "TreeGlance",
-            "TreeHeadOn",
-            "TreeSideSwipe");
-
-    /**
      * Upstream names whose direct translation or native corpus has a descriptive JUnit method name.
      * Width and worker coverage are exercised by the scalar and SIMD Gradle gates on both hosts.
      */
@@ -351,7 +297,6 @@ final class UpstreamUnitInventoryParityTest {
         });
         assertEquals(SUBTEST_COUNTS, actualCounts, "pinned enabled subtest inventory changed");
         assertEquals(390, enabled.size());
-        assertTrue(enabled.containsAll(NATIVE_SCENARIOS));
         assertTrue(enabled.containsAll(C_ONLY));
 
         Set<String> javaMethods = matches(Pattern.compile(
@@ -359,10 +304,6 @@ final class UpstreamUnitInventoryParityTest {
                 readJavaTests().toLowerCase(Locale.ROOT));
         Set<String> aliased = new LinkedHashSet<>();
         for (String name : enabled) {
-            if (NATIVE_SCENARIOS.contains(name)) {
-                assertTrue(!javaMethods.contains(name.toLowerCase(Locale.ROOT)), name);
-                continue;
-            }
             if (C_ONLY.contains(name)) {
                 continue;
             }
@@ -376,7 +317,7 @@ final class UpstreamUnitInventoryParityTest {
             aliased.add(name);
         }
         assertEquals(ALIASES.keySet(), aliased, "stale or missing upstream-to-JUnit aliases");
-        assertEquals(332, enabled.size() - C_ONLY.size() - NATIVE_SCENARIOS.size(),
+        assertEquals(380, enabled.size() - C_ONLY.size(),
                 "Java coverage inventory changed");
     }
 

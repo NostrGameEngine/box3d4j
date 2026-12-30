@@ -5144,6 +5144,7 @@ final class B3WorldPort {
             B3RecordingPort.recordShapeSetFriction(w.recording, shapeId, value);
         }
         s.material.friction = value;
+        invalidateMaterialContacts(w, s);
     }
 
     static synchronized float getShapeRestitution(b3ShapeId shapeId) {
@@ -5160,6 +5161,7 @@ final class B3WorldPort {
             B3RecordingPort.recordShapeSetRestitution(w.recording, shapeId, value);
         }
         s.material.restitution = value;
+        invalidateMaterialContacts(w, s);
     }
 
     static synchronized b3SurfaceMaterial getShapeMaterial(b3ShapeId shapeId) {
@@ -5176,6 +5178,8 @@ final class B3WorldPort {
             B3RecordingPort.recordShapeSetSurfaceMaterial(w.recording, shapeId, value);
         }
         s.material = value.copy();
+        s.materials[0] = s.material;
+        invalidateMaterialContacts(w, s);
     }
 
     static synchronized int getShapeMaterialCount(b3ShapeId shapeId) {
@@ -5197,6 +5201,17 @@ final class B3WorldPort {
         shape.materials[index] = value.copy();
         if (index == 0) {
             shape.material = shape.materials[0];
+        }
+        invalidateMaterialContacts(world, shape);
+    }
+
+    private static void invalidateMaterialContacts(WorldSlot world, ShapeSlot shape) {
+        for (int index : world.bodies.get(shape.bodyIndex).contactIndices) {
+            ContactSlot contact = world.contacts.get(index);
+            if (contact != null && contact.alive
+                    && (contact.shapeA == shape.index || contact.shapeB == shape.index)) {
+                contact.relativeTransformValid = false;
+            }
         }
     }
 
@@ -10908,6 +10923,7 @@ final class B3WorldPort {
     }
 
     private static void resetShapeAfterGeometryChange(WorldSlot world, ShapeSlot shape) {
+        shape.localCentroid = computeInitialShapeCentroid(shape);
         for (int i = world.contacts.size() - 1; i >= 0; --i) {
             ContactSlot contact = world.contacts.get(i);
             if (contact != null && contact.alive
@@ -14120,6 +14136,8 @@ final class B3WorldPort {
         j.preparedWeldAngularMass = c.angularMass.copy();
         if (!world.enableWarmStarting) {
             j.weldLinearImpulse.set(0, 0, 0);
+        }
+        if (!world.enableWarmStarting || c.fixedRotation) {
             j.weldAngularImpulse.set(0, 0, 0);
         }
         return c;
@@ -17292,6 +17310,10 @@ final class B3WorldPort {
             }
         }
         return best;
+    }
+
+    static synchronized b3Vec3 localShapeCenter(b3ShapeId id) {
+        return shapeCentroid(requireShape(id));
     }
 
     private static b3Vec3 shapeCentroid(ShapeSlot shape) {

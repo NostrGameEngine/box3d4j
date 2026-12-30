@@ -32,6 +32,8 @@ public final class SampleScene implements AutoCloseable {
     private final CloseHook closeHook;
     private final SampleOverlay overlay;
     private final BoundsHook viewBounds;
+    private final float timeStep;
+    private final int subSteps;
     private boolean closed;
 
     SampleScene(String name, b3WorldId worldId, b3BodyId focusBody) {
@@ -74,6 +76,15 @@ public final class SampleScene implements AutoCloseable {
     SampleScene(String name, b3WorldId worldId, b3BodyId focusBody, StepHook beforeStep,
             StepHook afterStep, List<SampleControl> controls, boolean advancesWorld,
             CloseHook closeHook, SampleOverlay overlay, BoundsHook viewBounds) {
+        this(name, worldId, focusBody, beforeStep, afterStep, controls, advancesWorld, closeHook, overlay,
+                viewBounds, 1.0f / 60.0f, 4);
+    }
+
+    SampleScene(String name, b3WorldId worldId, b3BodyId focusBody, StepHook beforeStep,
+            StepHook afterStep, List<SampleControl> controls, boolean advancesWorld,
+            CloseHook closeHook, SampleOverlay overlay, BoundsHook viewBounds, float timeStep, int subSteps) {
+        this.timeStep = timeStep;
+        this.subSteps = subSteps;
         this.name = name;
         this.worldId = worldId;
         this.focusBody = focusBody;
@@ -114,8 +125,22 @@ public final class SampleScene implements AutoCloseable {
         return bounds == null ? new b3AABB() : bounds.copy();
     }
 
+    /**
+     * Default physics step in seconds for the sample and debugger.
+     */
+    public float timeStep() {
+        return timeStep;
+    }
+
+    /**
+     * Solver substeps per default physics step.
+     */
+    public int subSteps() {
+        return subSteps;
+    }
+
     public void step() {
-        step(1.0f / 60.0f, 4);
+        step(timeStep, subSteps);
     }
 
     public void step(float timeStep, int subSteps) {

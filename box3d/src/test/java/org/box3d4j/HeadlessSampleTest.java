@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 final class HeadlessSampleTest {
     @Test
     void liveScenesStepAndCloseWithFiniteState() {
-        assertEquals(192, SampleCatalog.entries().size());
+        assertEquals(224, SampleCatalog.entries().size());
         for (SampleCatalog.Entry entry : SampleCatalog.entries()) {
             if ("Benchmark".equals(entry.category)) {
                 assertTrue(entry.hasLiveScene(), entry.qualifiedName());
@@ -37,6 +37,7 @@ final class HeadlessSampleTest {
                 SampleResult result = scene.result();
                 if ("Geometry".equals(entry.category) || "Manifold".equals(entry.category)
                         || "Mesh / Creation Benchmark".equals(entry.qualifiedName())
+                        || "Issues / Thin Slab Hull".equals(entry.qualifiedName())
                         || "Issues / Hull Crash".equals(entry.qualifiedName())
                         || "Collision / Encroach Cast".equals(entry.qualifiedName())
                         || "Collision / Hull 2D".equals(entry.qualifiedName())
