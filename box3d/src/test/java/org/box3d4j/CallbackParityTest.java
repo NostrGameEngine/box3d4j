@@ -71,7 +71,7 @@ final class CallbackParityTest {
         world = b3CreateWorld(worldDef);
         try {
             int[] call = new int[4];
-            b3Pos[] point = { new b3Pos() };
+            b3Vec3[] point = { new b3Vec3() };
             b3Vec3[] normal = { new b3Vec3() };
             b3World_SetPreSolveCallback(world,
                     (b3ShapeId a, b3ShapeId b, b3Pos p, b3Vec3 n, Object context) -> {
@@ -79,7 +79,7 @@ final class CallbackParityTest {
                         call[1] = a.index1;
                         call[2] = b.index1;
                         call[3] = context == preSolveContext ? 1 : 0;
-                        point[0] = p;
+                        point[0] = B3.b3ToVec3(p);
                         normal[0] = n;
                         return false;
                     }, preSolveContext);

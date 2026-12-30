@@ -54,7 +54,7 @@ final class ForceParityTest {
             b3World_Step(w, .25f, 2);
             v(l, "afterV", b3Body_GetLinearVelocity(b));
             v(l, "afterW", b3Body_GetAngularVelocity(b));
-            b3Pos p = b3Body_GetPosition(b);
+            b3Vec3 p = B3.b3ToVec3(b3Body_GetPosition(b));
             l.add(f("pos %08x %08x %08x", x(p.x), x(p.y), x(p.z)));
             assertEquals(probe(), String.join("\n", l));
         } finally {

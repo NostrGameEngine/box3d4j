@@ -110,8 +110,8 @@ final class WorldComplexShapeParityTest {
         }
     }
 
-    private static int b(float v) {
-        return Float.floatToRawIntBits(v);
+    private static int b(double v) {
+        return Float.floatToRawIntBits((float) v);
     }
 
     private static String f(String p, Object... v) {

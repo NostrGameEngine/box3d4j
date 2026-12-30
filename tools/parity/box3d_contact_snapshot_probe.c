@@ -189,12 +189,12 @@ int main(int argc, char** argv)
 	if (jointWheelDynamicStepMode || jointColorsMode || jointContactMode || jointContactInterleavedMode || jointContactStepMode)
 	{
 		staticDef.type = b3_dynamicBody;
-		staticDef.position = (b3Vec3){jointColorsMode ? -1.5f : jointContactMode || jointContactInterleavedMode || jointContactStepMode ? -1.0f : -0.8f, 0, 0};
+		staticDef.position = (b3Pos){jointColorsMode ? -1.5f : jointContactMode || jointContactInterleavedMode || jointContactStepMode ? -1.0f : -0.8f, 0, 0};
 	}
 	b3BodyId staticBody = b3CreateBody(worldId, &staticDef);
 	b3BodyDef dynamicDef = b3DefaultBodyDef();
 	dynamicDef.type = b3_dynamicBody;
-	dynamicDef.position = (b3Vec3){jointColorsMode ? -0.5f : jointContactMode || jointContactInterleavedMode || jointContactStepMode ? 0.0f : jointMotionMode || jointMultiMode || jointMotorStepMode || jointParallelStepMode || jointWeldStepMode || jointSphericalStepMode || jointRevoluteStepMode || jointPrismaticStepMode || jointWheelStepMode || jointWheelDynamicStepMode ? 1.2f : jointMode || jointStepMode ? 1.0f : jointCustomMode || jointSleepMode || jointDisabledMode ? 2.4f : touching || sensorMode || sensorPersistMode || sensorEndMode ? 1.5f : 2.1f, 0, 0};
+	dynamicDef.position = (b3Pos){jointColorsMode ? -0.5f : jointContactMode || jointContactInterleavedMode || jointContactStepMode ? 0.0f : jointMotionMode || jointMultiMode || jointMotorStepMode || jointParallelStepMode || jointWeldStepMode || jointSphericalStepMode || jointRevoluteStepMode || jointPrismaticStepMode || jointWheelStepMode || jointWheelDynamicStepMode ? 1.2f : jointMode || jointStepMode ? 1.0f : jointCustomMode || jointSleepMode || jointDisabledMode ? 2.4f : touching || sensorMode || sensorPersistMode || sensorEndMode ? 1.5f : 2.1f, 0, 0};
 	b3BodyId dynamicBody = b3CreateBody(worldId, &dynamicDef);
 	if (jointMode || jointCustomMode || jointSleepMode || jointDisabledMode || jointStepMode || jointMotionMode || jointMultiMode || jointFilterMode || jointMotorMode || jointMotorStepMode || jointParallelMode || jointParallelStepMode || jointWeldMode || jointWeldStepMode || jointSphericalMode || jointSphericalStepMode || jointRevoluteMode || jointRevoluteStepMode || jointPrismaticMode || jointPrismaticStepMode || jointWheelMode || jointWheelStepMode || jointWheelDynamicStepMode || jointColorsMode || jointContactMode || jointContactInterleavedMode || jointContactStepMode)
 	{
@@ -202,7 +202,7 @@ int main(int argc, char** argv)
 		{
 			b3BodyDef contactDef = b3DefaultBodyDef();
 			contactDef.type = b3_dynamicBody;
-			contactDef.position = (b3Vec3){0.4f, 0, 0};
+			contactDef.position = (b3Pos){0.4f, 0, 0};
 			b3BodyId contactBody = b3CreateBody(worldId, &contactDef);
 			b3ShapeDef shapeDef = b3DefaultShapeDef();
 			b3Sphere sphere = {{0, 0, 0}, 0.25f};
@@ -220,15 +220,15 @@ int main(int argc, char** argv)
 		{
 			b3BodyDef contactDef = b3DefaultBodyDef();
 			contactDef.type = b3_dynamicBody;
-			contactDef.position = (b3Vec3){0.4f, 0, 0};
+			contactDef.position = (b3Pos){0.4f, 0, 0};
 			b3BodyId contactBody = b3CreateBody(worldId, &contactDef);
 			b3BodyDef secondDef = b3DefaultBodyDef();
 			secondDef.type = b3_dynamicBody;
-			secondDef.position = (b3Vec3){2.0f, 0, 0};
+			secondDef.position = (b3Pos){2.0f, 0, 0};
 			b3BodyId secondBody = b3CreateBody(worldId, &secondDef);
 			b3BodyDef thirdDef = b3DefaultBodyDef();
 			thirdDef.type = b3_dynamicBody;
-			thirdDef.position = (b3Vec3){2.4f, 0, 0};
+			thirdDef.position = (b3Pos){2.4f, 0, 0};
 			b3BodyId thirdBody = b3CreateBody(worldId, &thirdDef);
 			b3ShapeDef shapeDef = b3DefaultShapeDef();
 			b3Sphere sphere = {{0, 0, 0}, 0.25f};
@@ -248,7 +248,7 @@ int main(int argc, char** argv)
 		{
 			b3BodyDef contactDef = b3DefaultBodyDef();
 			contactDef.type = b3_dynamicBody;
-			contactDef.position = (b3Vec3){0.4f, 0, 0};
+			contactDef.position = (b3Pos){0.4f, 0, 0};
 			b3BodyId contactBody = b3CreateBody(worldId, &contactDef);
 			b3ShapeDef shapeDef = b3DefaultShapeDef();
 			b3Sphere sphere = {{0, 0, 0}, 0.25f};
@@ -265,14 +265,14 @@ int main(int argc, char** argv)
 		{
 			b3BodyDef thirdDef = b3DefaultBodyDef();
 			thirdDef.type = b3_dynamicBody;
-			thirdDef.position = (b3Vec3){0.5f, 0, 0};
+			thirdDef.position = (b3Pos){0.5f, 0, 0};
 			b3BodyId thirdBody = b3CreateBody(worldId, &thirdDef);
 			b3BodyDef fourthDef = b3DefaultBodyDef();
 			fourthDef.type = b3_dynamicBody;
-			fourthDef.position = (b3Vec3){1.5f, 0, 0};
+			fourthDef.position = (b3Pos){1.5f, 0, 0};
 			b3BodyId fourthBody = b3CreateBody(worldId, &fourthDef);
 			b3BodyDef fixedDef = b3DefaultBodyDef();
-			fixedDef.position = (b3Vec3){3.0f, 0, 0};
+			fixedDef.position = (b3Pos){3.0f, 0, 0};
 			b3BodyId fixedBody = b3CreateBody(worldId, &fixedDef);
 			b3DistanceJointDef first = b3DefaultDistanceJointDef();
 			first.base.bodyIdA = staticBody;

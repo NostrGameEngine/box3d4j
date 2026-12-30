@@ -12,7 +12,7 @@ int main(int argc,char**argv)
 	b3WorldDef worldDef=b3DefaultWorldDef();
 	b3WorldId id=b3CreateWorld(&worldDef);
 	b3BodyDef bodyDef=b3DefaultBodyDef();
-	bodyDef.position=(b3Vec3){1.25f,-2.5f,3.75f};
+	bodyDef.position=(b3Pos){1.25f,-2.5f,3.75f};
 	bodyDef.linearDamping=0.125f;
 	bodyDef.angularDamping=0.25f;
 	bodyDef.gravityScale=1.5f;

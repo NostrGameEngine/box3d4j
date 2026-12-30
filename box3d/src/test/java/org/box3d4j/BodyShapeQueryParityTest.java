@@ -97,7 +97,7 @@ final class BodyShapeQueryParityTest {
             b3WorldCastOutput shapeRay = b3Shape_RayCast(sphereId, rayOrigin, rayTranslation);
             lines.add(String.format(Locale.ROOT, "shape-ray %d %s %d %d %d %d%s%s", shapeRay.hit ? 1 : 0,
                     hex(shapeRay.fraction), shapeRay.iterations, shapeRay.triangleIndex, shapeRay.childIndex,
-                    shapeRay.materialIndex, vec(shapeRay.point), vec(shapeRay.normal)));
+                    shapeRay.materialIndex, vec(B3.b3ToVec3(shapeRay.point)), vec(shapeRay.normal)));
             lines.add(
                     "shape-closest" + vec(b3Shape_GetClosestPoint(sphereId, new b3Vec3(6.0f, -2.0f, 1.0f))));
             b3Shape_SetHull(sphereId, box.base);
@@ -119,7 +119,8 @@ final class BodyShapeQueryParityTest {
     private static String cast(String label, b3BodyCastResult result) {
         return String.format(Locale.ROOT, "%s %d %d %d %s %d %d %d%s%s", label, result.shapeId.index1,
                 result.shapeId.generation, result.hit ? 1 : 0, hex(result.fraction), result.triangleIndex,
-                result.userMaterialId, result.iterations, vec(result.point), vec(result.normal));
+                result.userMaterialId, result.iterations, vec(B3.b3ToVec3(result.point)),
+                vec(result.normal));
     }
 
     private static String vec(b3Vec3 value) {

@@ -50,7 +50,7 @@ static b3BodyId Body(b3WorldId worldId, float x)
 {
 	b3BodyDef bodyDef = b3DefaultBodyDef();
 	bodyDef.type = b3_dynamicBody;
-	bodyDef.position = (b3Vec3){ x, 0.0f, 0.0f };
+	bodyDef.position = (b3Pos){ x, 0.0f, 0.0f };
 	b3BodyId bodyId = b3CreateBody(worldId, &bodyDef);
 	b3ShapeDef shapeDef = b3DefaultShapeDef();
 	b3Sphere sphere = { .center = { 0.0f, 0.0f, 0.0f }, .radius = 0.25f };

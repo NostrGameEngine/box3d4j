@@ -10,7 +10,7 @@ static void Point(b3Pos p,float size,b3HexColor color,void* context){(void)conte
 
 static b3BodyId Body(b3WorldId worldId,b3BodyType type,float x,float radius)
 {
-	b3BodyDef bodyDef=b3DefaultBodyDef();bodyDef.type=type;bodyDef.position=(b3Vec3){x,0,0};
+	b3BodyDef bodyDef=b3DefaultBodyDef();bodyDef.type=type;bodyDef.position=(b3Pos){x,0,0};
 	b3BodyId body=b3CreateBody(worldId,&bodyDef);b3ShapeDef shapeDef=b3DefaultShapeDef();
 	b3Sphere sphere={.center={0,0,0},.radius=radius};b3CreateSphereShape(body,&shapeDef,&sphere);return body;
 }

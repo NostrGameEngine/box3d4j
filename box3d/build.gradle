@@ -42,16 +42,17 @@ if (rootProject.mixedPrecision) {
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
 
-    // Only probes whose input and output formats support both ABIs can run in this build.
-    List<String> mixedProbes = [
-        'BodyMutatorRecording', 'BroadPhase', 'Distance', 'DynamicTree', 'EmptySnapshot', 'HeightField',
-        'Hull', 'LargeWorld', 'Manifold', 'Math', 'Mesh', 'MoverPlane', 'NarrowPhase', 'QueryRecording',
-        'Recording911', 'Shape', 'SingleBuoyancy', 'SphereCapsule', 'WorldAdvancedRecording',
-        'WorldConfigRecording', 'WorldIsland', 'WorldStateHash'
+    // These legacy probes use single-precision fixtures or compile their own single-precision engine.
+    // New parity tests run in both builds by default.
+    List<String> singlePrecisionProbes = [
+        'BenchmarkSampleSetup', 'CharacterSetup', 'CollisionSampleSetup', 'CurrentBenchmark',
+        'DeterminismSampleSetup', 'GeometrySample', 'IssueSampleSetup', 'ManifoldSampleSetup',
+        'MeshContacts', 'MeshSampleSetup', 'ObjMeshLoader', 'RagdollSampleSetup', 'RecycledContact',
+        'RigidBodyCharacterMotion', 'SampleSetup', 'StagedStep', 'TreeBenchmark', 'UpstreamExtensions',
+        'VillageSetup', 'WorldSampleSetup'
     ]
-    Set<String> supported = mixedProbes.collect { String name -> name + 'ParityTest.java' }.toSet()
-    sourceSets.test.java.exclude { FileTreeElement entry ->
-        entry.name.endsWith('ParityTest.java') && !supported.contains(entry.name)
+    singlePrecisionProbes.each { String name ->
+        sourceSets.test.java.exclude "**/${name}ParityTest.java"
     }
 }
 

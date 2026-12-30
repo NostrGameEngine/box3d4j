@@ -48,7 +48,7 @@ final class ShapeWindParityTest {
             b3Shape_ApplyWind(shape, new b3Vec3(1.5f, -3.0f, 2.5f), 0.7f, 0.3f, true);
             b3World_Step(world, 1.0f / 60.0f, 2);
 
-            b3Pos position = b3Body_GetPosition(body);
+            b3Vec3 position = B3.b3ToVec3(b3Body_GetPosition(body));
             b3Quat rotation = b3Body_GetRotation(body);
             b3Vec3 linearVelocity = b3Body_GetLinearVelocity(body);
             b3Vec3 angularVelocity = b3Body_GetAngularVelocity(body);

@@ -135,7 +135,7 @@ final class WorldMeshContactParityTest {
     }
 
     private static void v(List<String> l, String n, b3BodyId body) {
-        b3Pos p = b3Body_GetPosition(body);
+        b3Vec3 p = B3.b3ToVec3(b3Body_GetPosition(body));
         b3Vec3 v = b3Body_GetLinearVelocity(body);
         l.add(f("%s-pose %08x %08x %08x velocity %08x %08x %08x", n, b(p.x), b(p.y), b(p.z), b(v.x), b(v.y),
                 b(v.z)));

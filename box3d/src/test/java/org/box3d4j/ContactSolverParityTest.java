@@ -51,7 +51,7 @@ final class ContactSolverParityTest {
             b3CreateSphereShape(body, shapeDef, sphere);
 
             b3World_Step(world, 1.0f / 60.0f, 4);
-            b3Pos p = b3Body_GetPosition(body);
+            b3Vec3 p = B3.b3ToVec3(b3Body_GetPosition(body));
             lines.add(f("pose %08x %08x %08x", bits(p.x), bits(p.y), bits(p.z)));
             vector(lines, "linear", b3Body_GetLinearVelocity(body));
             vector(lines, "angular", b3Body_GetAngularVelocity(body));
@@ -89,7 +89,7 @@ final class ContactSolverParityTest {
             shapeDef.baseMaterial.userMaterialId = 22L;
             b3CreateSphereShape(body, shapeDef, sphere);
             b3World_Step(world, 1.0f / 60.0f, 4);
-            b3Pos p = b3Body_GetPosition(body);
+            b3Vec3 p = B3.b3ToVec3(b3Body_GetPosition(body));
             lines.add(f("friction-pose %08x %08x %08x", bits(p.x), bits(p.y), bits(p.z)));
             vector(lines, "friction-linear", b3Body_GetLinearVelocity(body));
             vector(lines, "friction-angular", b3Body_GetAngularVelocity(body));
@@ -103,10 +103,11 @@ final class ContactSolverParityTest {
             lines.add(f("twist %08x", bits(manifold.twistImpulse)));
             b3ContactEvents events = b3World_GetContactEvents(world);
             b3ContactHitEvent hit = events.hitEvents[0];
+            b3Vec3 hitPoint = B3.b3ToVec3(hit.point);
             lines.add(f("hit %d %d %d %d %08x %08x %08x %08x %08x %08x %08x %d %d", events.hitCount,
-                    hit.shapeIdA.index1, hit.shapeIdB.index1, hit.contactId.index1, bits(hit.point.x),
-                    bits(hit.point.y),
-                    bits(hit.point.z), bits(hit.normal.x), bits(hit.normal.y), bits(hit.normal.z),
+                    hit.shapeIdA.index1, hit.shapeIdB.index1, hit.contactId.index1, bits(hitPoint.x),
+                    bits(hitPoint.y),
+                    bits(hitPoint.z), bits(hit.normal.x), bits(hit.normal.y), bits(hit.normal.z),
                     bits(hit.approachSpeed),
                     hit.userMaterialIdA, hit.userMaterialIdB));
         } finally {
@@ -134,10 +135,10 @@ final class ContactSolverParityTest {
             shapeDef.density = 2.0f;
             b3CreateSphereShape(bodyB, shapeDef, sphere);
             b3World_Step(world, 1.0f / 60.0f, 4);
-            b3Pos p = b3Body_GetPosition(bodyA);
+            b3Vec3 p = B3.b3ToVec3(b3Body_GetPosition(bodyA));
             lines.add(f("pair-a-pose %08x %08x %08x", bits(p.x), bits(p.y), bits(p.z)));
             vector(lines, "pair-a-linear", b3Body_GetLinearVelocity(bodyA));
-            p = b3Body_GetPosition(bodyB);
+            p = B3.b3ToVec3(b3Body_GetPosition(bodyB));
             lines.add(f("pair-b-pose %08x %08x %08x", bits(p.x), bits(p.y), bits(p.z)));
             vector(lines, "pair-b-linear", b3Body_GetLinearVelocity(bodyB));
             b3ContactData[] data = new b3ContactData[1];
@@ -171,7 +172,7 @@ final class ContactSolverParityTest {
             shapeDef.density = 1.0f;
             b3CreateHullShape(body, shapeDef, b3MakeBoxHull(0.5f, 0.5f, 0.5f).base);
             b3World_Step(world, 1.0f / 60.0f, 4);
-            b3Pos p = b3Body_GetPosition(body);
+            b3Vec3 p = B3.b3ToVec3(b3Body_GetPosition(body));
             b3Quat q = b3Body_GetRotation(body);
             lines.add(f("box-pose %08x %08x %08x %08x %08x %08x %08x", bits(p.x), bits(p.y), bits(p.z),
                     bits(q.v.x), bits(q.v.y), bits(q.v.z), bits(q.s)));

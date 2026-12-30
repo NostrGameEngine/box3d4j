@@ -208,7 +208,7 @@ final class RecordingPlayerParityTest {
     }
 
     private static void pos(StringBuilder text, b3Pos value) {
-        text.append(String.format(" %08x %08x %08x", bits(value.x), bits(value.y), bits(value.z)));
+        vec(text, B3.b3ToVec3(value));
     }
 
     private static int bits(float value) {

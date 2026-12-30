@@ -2077,6 +2077,7 @@ final class NonTouchingContactSnapshotParityTest {
             return;
         }
         List<String> cmd = new ArrayList<>(Arrays.asList("clang", "-std=c17", "-O2", "-ffp-contract=off"));
+        NativeProbe.addPrecisionFlag(cmd);
         cmd.addAll(Arrays.asList("-I" + root.resolve("vendor/box3d/include"),
                 "-I" + root.resolve("vendor/box3d/src")));
         try (java.util.stream.Stream<Path> paths = Files.list(root.resolve("vendor/box3d/src"))) {

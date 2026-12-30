@@ -49,7 +49,7 @@ final class StepFreeParityTest {
             sd.density = 2;
             b3ShapeId s = b3CreateSphereShape(b, sd, new b3Sphere(new b3Vec3(1, 0, 0), .75f));
             b3World_Step(w, 1f / 60f, 4);
-            b3Pos p = b3Body_GetPosition(b);
+            b3Vec3 p = B3.b3ToVec3(b3Body_GetPosition(b));
             b3Quat q = b3Body_GetRotation(b);
             l.add(f("pose %08x %08x %08x %08x %08x %08x %08x", x(p.x), x(p.y), x(p.z), x(q.v.x), x(q.v.y),
                     x(q.v.z), x(q.s)));

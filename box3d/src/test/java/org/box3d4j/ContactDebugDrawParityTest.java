@@ -77,8 +77,8 @@ final class ContactDebugDrawParityTest {
         b3CreateSphereShape(body, b3DefaultShapeDef(), new b3Sphere(new b3Vec3(), radius));
     }
 
-    private static int bits(float value) {
-        return Float.floatToRawIntBits(value);
+    private static int bits(double value) {
+        return Float.floatToRawIntBits((float) value);
     }
 
     private static String runProbe() throws Exception {
