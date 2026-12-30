@@ -5502,7 +5502,10 @@ final class B3WorldPort {
             return;
         }
         b3Vec3 localNormal = B3.b3InvRotateVector(body.rotation, normal);
-        float offset = b3Dot(normal, b3SubPos(position, body.position));
+        // Project before narrowing so a distant reference point keeps the plane's local offset.
+        float offset = (float) (normal.x * (position.x - body.position.x)
+                + normal.y * (position.y - body.position.y)
+                + normal.z * (position.z - body.position.z));
         B3Buoyancy.Volume submerged;
         b3MassData mass = null;
         switch (shape.type) {

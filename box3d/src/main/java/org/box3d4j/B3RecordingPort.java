@@ -2478,6 +2478,9 @@ final class B3RecordingPort {
                     }
                     seed.triangles[j] = triangle;
                     previous = triangle;
+                    // b3ContactCache is a 16-byte union. Only 8 SAT or 14 simplex bytes hold data.
+                    int used = typeB == b3_hullShape ? 8 : 14;
+                    Arrays.fill(data, cacheOffset + 4 + used, cacheOffset + 20, (byte) 0);
                     if (typeB == b3_hullShape) {
                         seed.triangleSat[j] = readSnapshotSatCache(data, cacheOffset + 4);
                     } else {
@@ -2973,11 +2976,13 @@ final class B3RecordingPort {
         for (int i = 0; i < count; ++i) {
             int visitorId = r.i32();
             int generation = r.u16();
-            r.u16();
-            if (visitorId < 0 || visitorId >= actualShapes.length
+            int padding = take(r, 2);
+            if (padding < 0 || visitorId < 0 || visitorId >= actualShapes.length
                     || visitors.put(visitorId, generation) != null) {
                 return null;
             }
+            // Native b3Visitor has two unspecified tail bytes. Canonicalize only the private replay copy.
+            Arrays.fill(r.data, padding, padding + 2, (byte) 0);
         }
         return r.ok ? visitors : null;
     }
