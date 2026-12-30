@@ -52,9 +52,9 @@ public final class IssueRestitutionOvershoot {
         b3CreateHullShape(focus, shape, b3MakeCubeHull(0.5f).base);
         float[] peak = { 10 };
         return new SampleScene("issue-restitution-overshoot", world, focus, null,
-                (float dt) -> peak[0] = b3MaxFloat(peak[0], b3Body_GetPosition(focus).y), List.of(), true,
-                null, (SampleOverlay.Sink sink) -> sink.text(new b3Pos(0, 11, 0), "Peak height"
-                        + " " + peak[0], b3_colorWhite));
+                (float dt) -> peak[0] = b3MaxFloat(peak[0], (float) b3Body_GetPosition(focus).y),
+                List.of(), true, null, (SampleOverlay.Sink sink) ->
+                        sink.text(new b3Pos(0, 11, 0), "Peak height " + peak[0], b3_colorWhite));
     }
 
     public static SampleResult run(int steps) {

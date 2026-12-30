@@ -19,7 +19,7 @@ import static org.box3d4j.B3.b3Normalize;
 import static org.box3d4j.B3.b3OffsetPos;
 import static org.box3d4j.B3.b3Quat_identity;
 import static org.box3d4j.B3.b3Shape_GetBody;
-import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3SubPos;
 import static org.box3d4j.B3.b3World_CastRayClosest;
 import static org.box3d4j.B3.b3_dynamicBody;
 import static org.box3d4j.B3.b3_kinematicBody;
@@ -87,7 +87,7 @@ final class MouseDragController {
         if (Math.abs(denominator) < 1.0e-6f) {
             return;
         }
-        float fraction = b3Dot(planeNormal, b3Sub(planePoint, rayOrigin)) / denominator;
+        float fraction = b3Dot(planeNormal, b3SubPos(planePoint, rayOrigin)) / denominator;
         if (fraction <= 0.0f) {
             return;
         }

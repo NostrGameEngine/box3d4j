@@ -448,11 +448,11 @@ final class JointLoadTest {
         b3BodyDef groundDef = b3DefaultBodyDef();
         b3BodyId groundId = b3CreateBody(worldId, groundDef);
 
-        // Single precision keeps sub-millimeter resolution at this distance.
-        float far = 4096.0f;
+        // Only the mixed build resolves the half-unit anchor at the original 10,000 km offset.
+        float far = B3.b3IsDoublePrecision() ? 1.0e7f : 4096.0f;
         b3BodyDef bodyDef = b3DefaultBodyDef();
         bodyDef.type = b3_dynamicBody;
-        bodyDef.position = new b3Pos(far - localAnchorB.x, far - localAnchorB.y, far - localAnchorB.z);
+        bodyDef.position = B3.b3OffsetPos(new b3Pos(far, far, far), B3.b3Neg(localAnchorB));
         b3BodyId bodyId = b3CreateBody(worldId, bodyDef);
 
         b3ShapeDef shapeDef = b3DefaultShapeDef();

@@ -12,9 +12,9 @@ static uint32_t FloatBits(float value)
 	return bits;
 }
 
-int main(void)
+static void RunScenarios(float baseX)
 {
-	StackResult stack = RunStack(0.0f);
+	StackResult stack = RunStack(baseX);
 	printf("stack %d", stack.sleepStep);
 	for (int i = 0; i < STACK_COUNT; ++i)
 	{
@@ -23,10 +23,10 @@ int main(void)
 	}
 	printf("\n");
 
-	float bulletX = RunBullet(0.0f);
+	float bulletX = RunBullet(baseX);
 	printf("bullet %08x\n", FloatBits(bulletX));
 
-	QueryResult query = RunQueries(0.0f);
+	QueryResult query = RunQueries(baseX);
 	printf("query %d %08x %d %08x %d %d %08x %d %08x\n",
 		query.castHit ? 1 : 0,
 		FloatBits(query.castRelX),
@@ -37,5 +37,13 @@ int main(void)
 		FloatBits(query.rayRelX),
 		query.shapeRayHit ? 1 : 0,
 		FloatBits(query.shapeRayRelX));
+}
+
+int main(void)
+{
+	RunScenarios(0.0f);
+#if defined(BOX3D_DOUBLE_PRECISION)
+	RunScenarios(1.0e7f);
+#endif
 	return 0;
 }

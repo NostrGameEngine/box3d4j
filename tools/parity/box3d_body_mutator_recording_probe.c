@@ -8,7 +8,7 @@ static void mutate_body(b3BodyId body, b3BodyId sacrificial)
 {
 	b3Body_SetAwake(body, false);
 	b3Body_SetAwake(body, true);
-	b3Body_SetTransform(body, (b3Vec3){1.0f, 2.0f, 3.0f}, b3Quat_identity);
+	b3Body_SetTransform(body, (b3Pos){1.0f, 2.0f, 3.0f}, b3Quat_identity);
 	b3Body_SetType(body, b3_kinematicBody);
 	b3Body_SetType(body, b3_dynamicBody);
 	b3Body_SetName(body, "journal-body");
@@ -33,10 +33,10 @@ static void mutate_body(b3BodyId body, b3BodyId sacrificial)
 	b3Body_SetAngularDamping(body, 0.3f);
 	b3Body_SetGravityScale(body, -0.75f);
 
-	b3Body_ApplyForce(body, (b3Vec3){1.0f, 2.0f, -3.0f}, (b3Vec3){1.5f, 2.25f, 2.75f}, true);
+	b3Body_ApplyForce(body, (b3Vec3){1.0f, 2.0f, -3.0f}, (b3Pos){1.5f, 2.25f, 2.75f}, true);
 	b3Body_ApplyForceToCenter(body, (b3Vec3){-0.5f, 0.75f, 1.25f}, true);
 	b3Body_ApplyTorque(body, (b3Vec3){0.4f, -0.6f, 0.8f}, true);
-	b3Body_ApplyLinearImpulse(body, (b3Vec3){0.2f, 0.3f, -0.4f}, (b3Vec3){1.25f, 2.5f, 3.0f}, true);
+	b3Body_ApplyLinearImpulse(body, (b3Vec3){0.2f, 0.3f, -0.4f}, (b3Pos){1.25f, 2.5f, 3.0f}, true);
 	b3Body_ApplyLinearImpulseToCenter(body, (b3Vec3){-0.1f, 0.15f, 0.25f}, true);
 	b3Body_ApplyAngularImpulse(body, (b3Vec3){0.05f, -0.075f, 0.1f}, true);
 	b3WorldTransform target = {{2.0f, 4.0f, 6.0f}, {{0.0f, 0.0f, 0.6f}, 0.8f}};

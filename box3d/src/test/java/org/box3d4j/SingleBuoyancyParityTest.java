@@ -35,7 +35,7 @@ final class SingleBuoyancyParityTest {
                     SampleResult actual = scene.result();
                     String[] expected = rows.next().split(" ");
                     String context = "shape=" + type + " step=" + step;
-                    assertEquals(Float.parseFloat(expected[0]), actual.position.y, context);
+                    assertEquals(Double.parseDouble(expected[0]), actual.position.y, context);
                     assertEquals(Float.parseFloat(expected[1]), actual.velocity.y, context);
                 }
             }

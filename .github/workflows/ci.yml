@@ -96,9 +96,26 @@ jobs:
           ./gradlew --no-daemon solverBenchmark
           -PbenchmarkArgs=1,10,20,1,large
 
+  mixed-precision:
+    name: Mixed precision
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: >-
+          ./gradlew --no-daemon -Pbox3dDoublePrecision=true -PsimdVectorWide=true
+          assemble unitTest :box3d:coreUnitTest debuggerTest simdUnitTest parityTest simdParityTest
+
   publish:
     name: Publish to Maven Central
-    needs: [build, unit-tests, parity-tests, debugger-tests, simd-tests]
+    needs: [build, unit-tests, parity-tests, debugger-tests, simd-tests, mixed-precision]
     if: >-
       github.event_name == 'release' ||
       (github.event_name == 'push' && github.ref != 'refs/heads/master-clean' &&

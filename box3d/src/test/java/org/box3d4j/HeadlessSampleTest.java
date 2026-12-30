@@ -54,9 +54,9 @@ final class HeadlessSampleTest {
                     assertTrue(result.bodyCount > 0, entry.qualifiedName());
                     assertTrue(result.shapeCount > 0, entry.qualifiedName());
                 }
-                assertTrue(Float.isFinite(result.position.x));
-                assertTrue(Float.isFinite(result.position.y));
-                assertTrue(Float.isFinite(result.position.z));
+                assertTrue(Double.isFinite(result.position.x));
+                assertTrue(Double.isFinite(result.position.y));
+                assertTrue(Double.isFinite(result.position.z));
             }
         }
     }

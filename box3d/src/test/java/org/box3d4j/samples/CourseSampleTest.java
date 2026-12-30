@@ -71,7 +71,7 @@ final class CourseSampleTest {
             for (int i = 0; i < 9; i++) {
                 for (int j = 0; j < 2; j++) {
                     scene.step();
-                    assertTrue(Float.isFinite(scene.result().position.y), course.valueLabel());
+                    assertTrue(Double.isFinite(scene.result().position.y), course.valueLabel());
                     assertTrue(scene.result().shapeCount >= 2, course.valueLabel());
                     control(scene, "mirror").activate();
                     control(scene, "heightField").activate();
@@ -127,7 +127,7 @@ final class CourseSampleTest {
             control(scene, "drop").activate();
             assertEquals(61, scene.result().bodyCount);
             step(scene, 90);
-            assertTrue(Float.isFinite(scene.result().position.y));
+            assertTrue(Double.isFinite(scene.result().position.y));
         }
         try (SampleScene scene = open("Ragdoll / Buoyancy")) {
             int bodies = scene.result().bodyCount;
@@ -212,7 +212,7 @@ final class CourseSampleTest {
             assertNotNull(from);
             assertNotNull(to);
             lines++;
-            normalHash = 31 * normalHash + Float.floatToIntBits(to.y - from.y);
+            normalHash = 31 * normalHash + Float.floatToIntBits((float) (to.y - from.y));
         }
 
         @Override

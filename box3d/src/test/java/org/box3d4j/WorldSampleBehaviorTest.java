@@ -5,7 +5,6 @@ import static org.box3d4j.B3.b3Body_IsValid;
 import static org.box3d4j.B3.b3IsDoublePrecision;
 import static org.box3d4j.B3.b3World_GetCounters;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,9 +35,9 @@ final class WorldSampleBehaviorTest {
                     assertTrue(b3Body_IsValid(scene.focusBody()), scene.name());
                     scene.step();
                     SampleResult result = scene.result();
-                    assertTrue(Float.isFinite(result.position.x), scene.name());
-                    assertTrue(Float.isFinite(result.position.y), scene.name());
-                    assertTrue(Float.isFinite(result.position.z), scene.name());
+                    assertTrue(Double.isFinite(result.position.x), scene.name());
+                    assertTrue(Double.isFinite(result.position.y), scene.name());
+                    assertTrue(Double.isFinite(result.position.z), scene.name());
                 }
             }
         } finally {
@@ -49,7 +48,7 @@ final class WorldSampleBehaviorTest {
     @Test
     void farStackPresetsRecreateTheWorldAtEveryPinnedOffset() {
         try (SampleScene scene = FarStack.createScene()) {
-            assertFalse(b3IsDoublePrecision());
+            assertEquals(Boolean.getBoolean("box3d4j.test.mixedPrecision"), b3IsDoublePrecision());
             assertEquals(5, scene.controls().size());
             int previousGeneration = scene.worldId().generation;
             String[] ids = { "10km", "100km", "1000km", "10000km", "origin" };

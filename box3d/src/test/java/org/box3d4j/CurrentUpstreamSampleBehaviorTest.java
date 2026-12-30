@@ -26,7 +26,7 @@ final class CurrentUpstreamSampleBehaviorTest {
             b3Vec3 angular = b3Body_GetAngularVelocity(scene.focusBody());
             assertEquals(75.0f, b3Length(angular), 1.0e-4f);
             scene.step();
-            assertTrue(Float.isFinite(b3Body_GetPosition(scene.focusBody()).y));
+            assertTrue(Double.isFinite(b3Body_GetPosition(scene.focusBody()).y));
         }
     }
 

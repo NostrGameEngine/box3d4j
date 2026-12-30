@@ -42,6 +42,18 @@ final class B3SnapshotWriter {
         u32(Float.floatToRawIntBits(value));
     }
 
+    void pos(b3Pos value) {
+        if (B3.b3IsDoublePrecision()) {
+            u64(Double.doubleToRawLongBits(value.x));
+            u64(Double.doubleToRawLongBits(value.y));
+            u64(Double.doubleToRawLongBits(value.z));
+        } else {
+            f32((float) value.x);
+            f32((float) value.y);
+            f32((float) value.z);
+        }
+    }
+
     void vec3(b3Vec3 value) {
         f32(value.x);
         f32(value.y);

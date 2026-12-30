@@ -26,6 +26,7 @@ import static org.box3d4j.B3.b3Length;
 import static org.box3d4j.B3.b3MinFloat;
 import static org.box3d4j.B3.b3Normalize;
 import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3ToVec3;
 import static org.box3d4j.B3.b3Vec3_one;
 import static org.box3d4j.B3.b3Vec3_zero;
 import static org.box3d4j.B3.b3_colorWhite;
@@ -225,7 +226,7 @@ final class WedgedSphere extends LiveSample {
         float speed = b3Length(b3Body_GetLinearVelocity(bodyId))
                 + radius * b3Length(b3Body_GetAngularVelocity(bodyId));
         maxSpeed = Math.max(speed, maxSpeed);
-        maxOffset = Math.max(maxOffset, b3Length(b3Body_GetPosition(bodyId)));
+        maxOffset = Math.max(maxOffset, b3Length(b3ToVec3(b3Body_GetPosition(bodyId))));
         if (!b3Body_IsAwake(bodyId) && sleepStep < 0) {
             sleepStep = stepCount - buildStep;
         }

@@ -72,9 +72,9 @@ final class RagdollSampleBehaviorTest {
             assertEquals(14, result.bodyCount);
             assertEquals(16, result.shapeCount);
             assertEquals(14, result.jointCount);
-            assertTrue(Float.isFinite(result.position.x));
-            assertTrue(Float.isFinite(result.position.y));
-            assertTrue(Float.isFinite(result.position.z));
+            assertTrue(Double.isFinite(result.position.x));
+            assertTrue(Double.isFinite(result.position.y));
+            assertTrue(Double.isFinite(result.position.z));
         }
     }
 

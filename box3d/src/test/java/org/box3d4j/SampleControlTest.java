@@ -189,7 +189,7 @@ final class SampleControlTest {
             scene.controls().get(0).activate();
             scene.controls().get(2).adjust(1);
             scene.step();
-            assertTrue(Float.isFinite(b3Body_GetPosition(scene.focusBody()).y));
+            assertTrue(Double.isFinite(b3Body_GetPosition(scene.focusBody()).y));
         }
     }
 
@@ -262,7 +262,7 @@ final class SampleControlTest {
             assertEquals(81, b3World_GetCounters(scene.worldId()).shapeCount);
             assertTrue(b3Body_IsValid(scene.focusBody()));
             scene.step();
-            assertTrue(Float.isFinite(b3Body_GetPosition(scene.focusBody()).y));
+            assertTrue(Double.isFinite(b3Body_GetPosition(scene.focusBody()).y));
         }
     }
 
@@ -282,7 +282,7 @@ final class SampleControlTest {
             scene.controls().get(6).activate();
             assertTrue(b3Body_IsValid(scene.focusBody()));
             scene.step();
-            assertTrue(Float.isFinite(b3Body_GetPosition(scene.focusBody()).y));
+            assertTrue(Double.isFinite(b3Body_GetPosition(scene.focusBody()).y));
         }
     }
 
@@ -299,7 +299,7 @@ final class SampleControlTest {
             b3Counters counters = b3World_GetCounters(scene.worldId());
             assertTrue(counters.contactCount > 0);
             assertTrue(counters.colorCounts[B3_GRAPH_COLOR_COUNT - 1] > 0);
-            assertTrue(Float.isFinite(b3Body_GetPosition(scene.focusBody()).y));
+            assertTrue(Double.isFinite(b3Body_GetPosition(scene.focusBody()).y));
         }
     }
 
@@ -316,7 +316,7 @@ final class SampleControlTest {
             assertFalse(b3Body_IsBullet(scene.focusBody()));
             assertTrue(scene.focusBody().generation != generation);
             scene.step();
-            assertTrue(Float.isFinite(b3Body_GetPosition(scene.focusBody()).x));
+            assertTrue(Double.isFinite(b3Body_GetPosition(scene.focusBody()).x));
         }
     }
 

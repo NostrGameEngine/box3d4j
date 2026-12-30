@@ -19,7 +19,7 @@ import static org.box3d4j.B3.b3DefaultWorldDef;
 import static org.box3d4j.B3.b3DestroyMesh;
 import static org.box3d4j.B3.b3MulSV;
 import static org.box3d4j.B3.b3OffsetPos;
-import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3SubPos;
 import static org.box3d4j.B3.b3Vec3_one;
 import static org.box3d4j.B3.b3World_GetContactEvents;
 import static org.box3d4j.B3.b3_colorBlue;
@@ -105,7 +105,7 @@ public final class HitEvent {
                 b3Body_ApplyMassFromShapes(body);
                 b3Pos center = b3Body_GetWorldCenterOfMass(body);
                 b3Vec3 omega = new b3Vec3(0.0f, 0.0f, -velocityScale);
-                b3Vec3 velocity = b3Cross(omega, b3Sub(center, origin));
+                b3Vec3 velocity = b3Cross(omega, b3SubPos(center, origin));
                 b3Body_SetAngularVelocity(body, omega);
                 b3Body_SetLinearVelocity(body, velocity);
                 if (i < 21) {

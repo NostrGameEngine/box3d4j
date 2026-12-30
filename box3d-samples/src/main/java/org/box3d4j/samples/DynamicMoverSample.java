@@ -363,7 +363,7 @@ final class DynamicMoverSample extends LiveSample {
             shapeDef.baseMaterial.customColor = b3_colorSlateGray;
 
             float frameHalfWidth = 0.3f;
-            float postBottom = -doorPosition.y;
+            float postBottom = (float) -doorPosition.y;
             float postHalfHeight = 0.5f * (doorHalfHeight - postBottom);
             float postOffset = doorHalfWidth + frameHalfWidth;
 

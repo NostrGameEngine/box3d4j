@@ -231,17 +231,21 @@ final class StepSchedulingTest {
                 }
                 if (b3World_GetBodyEvents(world).moveCount == 0) {
                     assertEquals(0, b3World_GetAwakeBodyCount(world));
-                    assertEquals(248, i);
+                    assertEquals(B3.b3IsDoublePrecision() ? 277 : 248, i);
                     int hash = B3_HASH_INIT;
-                    ByteBuffer bytes = ByteBuffer.allocate(28).order(ByteOrder.LITTLE_ENDIAN);
+                    ByteBuffer bytes = ByteBuffer.allocate(40).order(ByteOrder.LITTLE_ENDIAN);
                     for (b3BodyId id : bodies) {
                         b3WorldTransform t = b3Body_GetTransform(id);
                         bytes.clear();
-                        bytes.putFloat(t.p.x).putFloat(t.p.y).putFloat(t.p.z);
+                        if (B3.b3IsDoublePrecision()) {
+                            bytes.putDouble(t.p.x).putDouble(t.p.y).putDouble(t.p.z);
+                        } else {
+                            bytes.putFloat((float) t.p.x).putFloat((float) t.p.y).putFloat((float) t.p.z);
+                        }
                         bytes.putFloat(t.q.v.x).putFloat(t.q.v.y).putFloat(t.q.v.z).putFloat(t.q.s);
                         hash = b3Hash(hash, bytes.array(), bytes.position());
                     }
-                    assertEquals(0xf4cab37c, hash);
+                    assertEquals(B3.b3IsDoublePrecision() ? 0x97a63bff : 0xf4cab37c, hash);
                     return;
                 }
             }

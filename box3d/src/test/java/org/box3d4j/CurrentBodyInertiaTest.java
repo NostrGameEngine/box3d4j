@@ -136,7 +136,7 @@ final class CurrentBodyInertiaTest {
                         }
                     }
                     for (int body = 0; body < count; body++) {
-                        b3Pos p = b3Body_GetPosition(bodies[body]);
+                        b3Vec3 p = B3.b3ToVec3(b3Body_GetPosition(bodies[body]));
                         b3Quat q = b3Body_GetRotation(bodies[body]);
                         b3Vec3 v = b3Body_GetLinearVelocity(bodies[body]);
                         b3Vec3 w = b3Body_GetAngularVelocity(bodies[body]);

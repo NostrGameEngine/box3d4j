@@ -193,8 +193,10 @@ import static org.box3d4j.B3.b3Sin;
 import static org.box3d4j.B3.b3Solve2;
 import static org.box3d4j.B3.b3Steiner;
 import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3SubPos;
 import static org.box3d4j.B3.b3TimeOfImpact;
 import static org.box3d4j.B3.b3ToRelativeTransform;
+import static org.box3d4j.B3.b3ToVec3;
 import static org.box3d4j.B3.b3TransformPoint;
 import static org.box3d4j.B3.b3TransformWorldPoint;
 import static org.box3d4j.B3.b3Transform_identity;
@@ -1007,7 +1009,7 @@ final class B3WorldPort {
         b3Pos center1 = body.worldCenter;
         b3Pos center2 = b3TransformWorldPoint(target, body.localCenter);
         float invTimeStep = 1.0f / timeStep;
-        b3Vec3 linearVelocity = b3MulSV(invTimeStep, b3Sub(center2, center1));
+        b3Vec3 linearVelocity = b3MulSV(invTimeStep, b3SubPos(center2, center1));
         b3Quat q1 = body.rotation;
         b3Quat q2 = target.q;
         if (b3DotQuat(q1, q2) < 0.0f) {
@@ -1121,13 +1123,14 @@ final class B3WorldPort {
     static synchronized b3Vec3 getBodyLocalPointVelocity(b3BodyId id, b3Vec3 localPoint) {
         BodySlot b = requireBody(id);
         b3Pos p = b3TransformWorldPoint(new b3WorldTransform(b.position, b.rotation), localPoint);
-        return b3Add(getBodyLinearVelocity(id), b3Cross(getBodyAngularVelocity(id), b3Sub(p, b.worldCenter)));
+        return b3Add(getBodyLinearVelocity(id),
+                b3Cross(getBodyAngularVelocity(id), b3SubPos(p, b.worldCenter)));
     }
 
     static synchronized b3Vec3 getBodyWorldPointVelocity(b3BodyId id, b3Pos point) {
         BodySlot b = requireBody(id);
         return b3Add(getBodyLinearVelocity(id),
-                b3Cross(getBodyAngularVelocity(id), b3Sub(point, b.worldCenter)));
+                b3Cross(getBodyAngularVelocity(id), b3SubPos(point, b.worldCenter)));
     }
 
     static synchronized void applyBodyForce(b3BodyId id, b3Vec3 force, b3Pos point, boolean wake) {
@@ -1142,7 +1145,7 @@ final class B3WorldPort {
         wakeBody(b, wake);
         if (b.awake) {
             b.force = b3Add(b.force, force);
-            b.torque = b3Add(b.torque, b3Cross(b3Sub(point, b.worldCenter), force));
+            b.torque = b3Add(b.torque, b3Cross(b3SubPos(point, b.worldCenter), force));
         }
     }
 
@@ -1194,7 +1197,7 @@ final class B3WorldPort {
             b.linearVelocity = b3MulAdd(b.linearVelocity, b.inverseMass, impulse);
             clampBodyLinearVelocity(world, b);
             b.angularVelocity = b3Add(b.angularVelocity,
-                    b3MulMV(b.worldInverseInertia, b3Cross(b3Sub(point, b.worldCenter), impulse)));
+                    b3MulMV(b.worldInverseInertia, b3Cross(b3SubPos(point, b.worldCenter), impulse)));
         }
     }
 
@@ -2086,7 +2089,7 @@ final class B3WorldPort {
                 body.localCenter);
         if (body.awake) {
             body.linearVelocity = b3Add(body.linearVelocity,
-                    b3Cross(body.angularVelocity, b3Sub(body.worldCenter, oldWorldCenter)));
+                    b3Cross(body.angularVelocity, b3SubPos(body.worldCenter, oldWorldCenter)));
         }
         updateInverseInertia(body);
         updateBodyExtents(world, body);
@@ -2821,7 +2824,7 @@ final class B3WorldPort {
         BodySlot b = world.bodies.get(joint.bodyB);
         b3Vec3 axis = b3RotateVector(b3MulQuat(b.rotation, joint.localFrameB.q), b3Vec3_axisY);
         b3Vec3 pA = b3RotateVector(a.rotation, joint.localFrameA.p);
-        b3Vec3 pB = b3Add(B3.b3SubPos(b.position, a.position),
+        b3Vec3 pB = b3Add(b3SubPos(b.position, a.position),
                 b3RotateVector(b.rotation, joint.localFrameB.p));
         return b3Dot(b3Sub(pB, pA), axis);
     }
@@ -3330,7 +3333,7 @@ final class B3WorldPort {
                 new b3WorldTransform(bodyB.position, bodyB.rotation), joint.localFrameB.p);
         float impulse = joint.impulse + joint.lowerImpulse - joint.upperImpulse
                 + joint.motorImpulse;
-        return b3MulSV(impulse * world.lastInvH, b3Normalize(b3Sub(pointB, pointA)));
+        return b3MulSV(impulse * world.lastInvH, b3Normalize(b3SubPos(pointB, pointA)));
     }
 
     static synchronized b3Vec3 getJointConstraintTorque(b3JointId id) {
@@ -3394,7 +3397,7 @@ final class B3WorldPort {
             BodySlot b = world.bodies.get(j.bodyB);
             b3Pos pA = B3.b3OffsetPos(a.position, b3RotateVector(a.rotation, j.localFrameA.p));
             b3Pos pB = B3.b3OffsetPos(b.position, b3RotateVector(b.rotation, j.localFrameB.p));
-            b3Vec3 d = B3.b3InvRotateVector(b3MulQuat(a.rotation, j.localFrameA.q), B3.b3SubPos(pB, pA));
+            b3Vec3 d = B3.b3InvRotateVector(b3MulQuat(a.rotation, j.localFrameA.q), b3SubPos(pB, pA));
             boolean[] lock = ((B3MotionLockJoint) j.extension).locked;
             return b3Length(new b3Vec3(lock[0] ? d.x : 0, lock[1] ? d.y : 0, lock[2] ? d.z : 0));
         }
@@ -3411,7 +3414,7 @@ final class B3WorldPort {
             BodySlot b = w.bodies.get(j.bodyB);
             b3Vec3 axis = b3RotateVector(a.rotation, b3Vec3_axisX);
             b3Vec3 perp = b3Perp(axis);
-            b3Vec3 dp = b3Sub(
+            b3Vec3 dp = b3SubPos(
                     b3TransformWorldPoint(new b3WorldTransform(b.position, b.rotation), j.localFrameB.p),
                     b3TransformWorldPoint(new b3WorldTransform(a.position, a.rotation), j.localFrameA.p));
             float perpendicular = b3AbsFloat(b3Dot(perp, dp));
@@ -3457,9 +3460,9 @@ final class B3WorldPort {
         WorldSlot w = WORLDS.get(j.worldIndex);
         BodySlot a = w.bodies.get(j.bodyA);
         BodySlot b = w.bodies.get(j.bodyB);
-        return b3Distance(
+        return b3Length(b3SubPos(
                 b3TransformWorldPoint(new b3WorldTransform(a.position, a.rotation), j.localFrameA.p),
-                b3TransformWorldPoint(new b3WorldTransform(b.position, b.rotation), j.localFrameB.p));
+                b3TransformWorldPoint(new b3WorldTransform(b.position, b.rotation), j.localFrameB.p)));
     }
 
     static synchronized float getJointAngularSeparation(b3JointId id) {
@@ -3683,7 +3686,7 @@ final class B3WorldPort {
         BodySlot b = w.bodies.get(j.bodyB);
         b3Pos pA = b3TransformWorldPoint(new b3WorldTransform(a.position, a.rotation), j.localFrameA.p);
         b3Pos pB = b3TransformWorldPoint(new b3WorldTransform(b.position, b.rotation), j.localFrameB.p);
-        return b3Distance(pA, pB);
+        return b3Length(b3SubPos(pA, pB));
     }
 
     static synchronized void enableDistanceJointMotor(b3JointId id, boolean enable) {
@@ -4597,7 +4600,7 @@ final class B3WorldPort {
         b3Vec3 axis = b3RotateVector(a.rotation, b3RotateVector(j.localFrameA.q, b3Vec3_axisX));
         b3Vec3 anchorA = b3RotateVector(a.rotation, j.localFrameA.p);
         b3Vec3 anchorB = b3RotateVector(b.rotation, j.localFrameB.p);
-        b3Vec3 d = b3Add(b3Sub(b.position, a.position), b3Sub(anchorB, anchorA));
+        b3Vec3 d = b3Add(b3SubPos(b.position, a.position), b3Sub(anchorB, anchorA));
         return b3Dot(d, axis);
     }
 
@@ -4609,7 +4612,7 @@ final class B3WorldPort {
         b3Vec3 axis = b3RotateVector(a.rotation, b3RotateVector(j.localFrameA.q, b3Vec3_axisX));
         b3Vec3 rA = b3RotateVector(a.rotation, b3Sub(j.localFrameA.p, a.localCenter));
         b3Vec3 rB = b3RotateVector(b.rotation, b3Sub(j.localFrameB.p, b.localCenter));
-        b3Vec3 d = b3Add(b3Sub(b.worldCenter, a.worldCenter), b3Sub(rB, rA));
+        b3Vec3 d = b3Add(b3SubPos(b.worldCenter, a.worldCenter), b3Sub(rB, rA));
         b3Vec3 vA = a.awake ? a.linearVelocity : new b3Vec3();
         b3Vec3 vB = b.awake ? b.linearVelocity : new b3Vec3();
         b3Vec3 wA = a.awake ? a.angularVelocity : new b3Vec3();
@@ -5336,8 +5339,7 @@ final class B3WorldPort {
         }
         ShapeSlot shape = requireShape(id);
         BodySlot body = WORLDS.get(shape.worldIndex).bodies.get(shape.bodyIndex);
-        b3Transform transform = new b3Transform(new b3Vec3(body.position.x - origin.x,
-                body.position.y - origin.y, body.position.z - origin.z), body.rotation);
+        b3Transform transform = new b3Transform(b3SubPos(body.position, origin), body.rotation);
         b3CastOutput local = rayCastShape(shape, transform,
                 new b3RayCastInput(new b3Vec3(), translation, 1.0f));
         b3WorldCastOutput output = new b3WorldCastOutput();
@@ -5361,7 +5363,7 @@ final class B3WorldPort {
             throw new IllegalArgumentException("closest point requires a convex shape");
         }
         BodySlot body = WORLDS.get(shape.worldIndex).bodies.get(shape.bodyIndex);
-        b3Transform transform = new b3Transform(new b3Vec3(body.position), body.rotation);
+        b3Transform transform = new b3Transform(b3ToVec3(body.position), body.rotation);
         b3DistanceInput input = new b3DistanceInput();
         input.proxyA = shapeProxy(shape);
         input.proxyB = new b3ShapeProxy(new b3Vec3[] { target }, 1, 0.0f);
@@ -5500,8 +5502,7 @@ final class B3WorldPort {
             return;
         }
         b3Vec3 localNormal = B3.b3InvRotateVector(body.rotation, normal);
-        float offset = normal.x * (position.x - body.position.x)
-                + normal.y * (position.y - body.position.y) + normal.z * (position.z - body.position.z);
+        float offset = b3Dot(normal, b3SubPos(position, body.position));
         B3Buoyancy.Volume submerged;
         b3MassData mass = null;
         switch (shape.type) {
@@ -6725,7 +6726,8 @@ final class B3WorldPort {
     static synchronized b3AABB computeBodyAabb(b3BodyId id) {
         BodySlot body = requireBody(id);
         if (body.shapeIndices.isEmpty()) {
-            return new b3AABB(body.position, body.position);
+            b3Vec3 point = b3ToVec3(body.position);
+            return new b3AABB(point, point);
         }
         b3AABB result = WORLDS.get(body.worldIndex).shapes.get(body.shapeIndices.get(0)).aabb.copy();
         for (int i = 1; i < body.shapeIndices.size(); ++i) {
@@ -6741,7 +6743,7 @@ final class B3WorldPort {
         }
         BodySlot body = requireBody(id);
         WorldSlot world = WORLDS.get(body.worldIndex);
-        b3Transform transform = new b3Transform(new b3Vec3(body.position), body.rotation);
+        b3Transform transform = new b3Transform(b3ToVec3(body.position), body.rotation);
         float closest = Float.MAX_VALUE;
         b3Vec3 point = transform.p.copy();
         b3DistanceInput input = new b3DistanceInput();
@@ -6770,7 +6772,7 @@ final class B3WorldPort {
             b3QueryFilter filter, float maxFraction, b3WorldTransform bodyTransform) {
         if (origin == null || translation == null || filter == null || bodyTransform == null
                 || !b3IsValidPosition(origin) || !b3IsValidVec3(translation)
-                || !b3IsValidTransform(new b3Transform(new b3Vec3(bodyTransform.p), bodyTransform.q))
+                || !b3IsValidWorldTransform(bodyTransform)
                 || !b3IsValidFloat(maxFraction)) {
             throw new IllegalArgumentException("invalid body ray cast");
         }
@@ -6778,8 +6780,7 @@ final class B3WorldPort {
         WorldSlot world = WORLDS.get(body.worldIndex);
         b3BodyCastResult result = new b3BodyCastResult();
         b3RayCastInput input = new b3RayCastInput(new b3Vec3(), translation, maxFraction);
-        b3Transform transform = new b3Transform(new b3Vec3(bodyTransform.p.x - origin.x,
-                bodyTransform.p.y - origin.y, bodyTransform.p.z - origin.z), bodyTransform.q);
+        b3Transform transform = b3ToRelativeTransform(bodyTransform, origin);
         for (int shapeIndex : body.shapeIndices) {
             ShapeSlot shape = world.shapes.get(shapeIndex);
             if (!shouldQueryCollide(shape.filter, filter)) {
@@ -6810,8 +6811,7 @@ final class B3WorldPort {
         input.translation = translation.copy();
         input.maxFraction = maxFraction;
         input.canEncroach = canEncroach;
-        b3Transform transform = new b3Transform(new b3Vec3(bodyTransform.p.x - origin.x,
-                bodyTransform.p.y - origin.y, bodyTransform.p.z - origin.z), bodyTransform.q);
+        b3Transform transform = b3ToRelativeTransform(bodyTransform, origin);
         for (int shapeIndex : body.shapeIndices) {
             ShapeSlot shape = world.shapes.get(shapeIndex);
             if (!shouldQueryCollide(shape.filter, filter)) {
@@ -6832,8 +6832,7 @@ final class B3WorldPort {
         validateBodyShapeQuery(origin, proxy, filter, bodyTransform);
         BodySlot body = requireBody(id);
         WorldSlot world = WORLDS.get(body.worldIndex);
-        b3Transform transform = new b3Transform(new b3Vec3(bodyTransform.p.x - origin.x,
-                bodyTransform.p.y - origin.y, bodyTransform.p.z - origin.z), bodyTransform.q);
+        b3Transform transform = b3ToRelativeTransform(bodyTransform, origin);
         for (int shapeIndex : body.shapeIndices) {
             ShapeSlot shape = world.shapes.get(shapeIndex);
             if (shouldQueryCollide(shape.filter, filter) && overlapShape(shape, transform, proxy)) {
@@ -6855,8 +6854,7 @@ final class B3WorldPort {
         }
         BodySlot body = requireBody(id);
         WorldSlot world = WORLDS.get(body.worldIndex);
-        b3Transform transform = new b3Transform(new b3Vec3(bodyTransform.p.x - origin.x,
-                bodyTransform.p.y - origin.y, bodyTransform.p.z - origin.z), bodyTransform.q);
+        b3Transform transform = b3ToRelativeTransform(bodyTransform, origin);
         int count = 0;
         for (int shapeIndex : body.shapeIndices) {
             ShapeSlot shape = world.shapes.get(shapeIndex);
@@ -7213,8 +7211,10 @@ final class B3WorldPort {
         if (body == null || !body.alive) {
             throw new IllegalArgumentException("body slot is not live");
         }
-        return new int[] { Float.floatToRawIntBits(body.position.x), Float.floatToRawIntBits(body.position.y),
-                Float.floatToRawIntBits(body.position.z), Float.floatToRawIntBits(body.rotation.v.x),
+        // The native diagnostic trace stores a float projection even in large-world mode.
+        b3Vec3 position = b3ToVec3(body.position);
+        return new int[] { Float.floatToRawIntBits(position.x), Float.floatToRawIntBits(position.y),
+                Float.floatToRawIntBits(position.z), Float.floatToRawIntBits(body.rotation.v.x),
                 Float.floatToRawIntBits(body.rotation.v.y), Float.floatToRawIntBits(body.rotation.v.z),
                 Float.floatToRawIntBits(body.rotation.s), Float.floatToRawIntBits(body.linearVelocity.x),
                 Float.floatToRawIntBits(body.linearVelocity.y),
@@ -7402,8 +7402,8 @@ final class B3WorldPort {
         ShapeSlot shapeB = world.shapes.get(contact.shapeB);
         BodySlot bodyA = world.bodies.get(shapeA.bodyIndex);
         BodySlot bodyB = world.bodies.get(shapeB.bodyIndex);
-        b3Transform aToB = b3InvMulTransforms(new b3Transform(bodyB.position, bodyB.rotation),
-                new b3Transform(bodyA.position, bodyA.rotation));
+        b3Transform aToB = b3InvMulWorldTransforms(new b3WorldTransform(bodyB.position, bodyB.rotation),
+                new b3WorldTransform(bodyA.position, bodyA.rotation));
         b3Matrix3 relative = b3MakeMatrixFromQuat(aToB.q);
         b3Matrix3 matrixB = b3MakeMatrixFromQuat(bodyB.rotation);
         java.util.ArrayList<String> lines = new java.util.ArrayList<>();
@@ -7466,9 +7466,14 @@ final class B3WorldPort {
     }
 
     private static long fnvPosition(long hash, b3Pos p) {
-        hash = fnvFloat(hash, p.x);
-        hash = fnvFloat(hash, p.y);
-        return fnvFloat(hash, p.z);
+        if (B3.b3IsDoublePrecision()) {
+            hash = (hash ^ Double.doubleToRawLongBits(p.x)) * 0x100000001b3L;
+            hash = (hash ^ Double.doubleToRawLongBits(p.y)) * 0x100000001b3L;
+            return (hash ^ Double.doubleToRawLongBits(p.z)) * 0x100000001b3L;
+        }
+        hash = fnvFloat(hash, (float) p.x);
+        hash = fnvFloat(hash, (float) p.y);
+        return fnvFloat(hash, (float) p.z);
     }
 
     private static long fnvFloat(long hash, float value) {
@@ -7535,7 +7540,7 @@ final class B3WorldPort {
         w.u32(0x33534E42);
         w.u32(12);
         w.u32(B3RecordingPort.SNAPSHOT_12_LAYOUT);
-        w.u32(0);
+        w.u32(B3RecordingPort.SNAPSHOT_FLAGS);
         w.vec3(world.gravity);
         w.f32(world.hitEventThreshold);
         w.f32(world.restitutionThreshold);
@@ -7759,14 +7764,17 @@ final class B3WorldPort {
     }
 
     private static void writeBodySim(B3SnapshotWriter w, WorldSlot world, BodySlot body) {
-        w.vec3(body.position);
+        w.pos(body.position);
         w.quat(body.rotation);
-        w.vec3(body.worldCenter);
+        w.pos(body.worldCenter);
         w.u32(bodyFlags(body) | body.simTransientFlags);
         w.f32(body.minExtent);
         w.vec3(body.type == b3_staticBody ? SOLVER_ZERO : body.maxExtent);
         w.quat(body.rotation);
-        w.vec3(body.worldCenter);
+        if (B3.b3IsDoublePrecision()) {
+            w.zeros(4);
+        }
+        w.pos(body.worldCenter);
         w.vec3(body.localCenter);
         w.vec3(body.force);
         w.vec3(body.torque);
@@ -7778,6 +7786,9 @@ final class B3WorldPort {
         w.f32(body.angularDamping);
         w.f32(body.gravityScale);
         w.i32(body.index);
+        if (B3.b3IsDoublePrecision()) {
+            w.zeros(4);
+        }
     }
 
     private static void writeBodyState(B3SnapshotWriter w, BodySlot body) {
@@ -10032,7 +10043,7 @@ final class B3WorldPort {
     }
 
     private static void drawDistanceJoint(b3DebugDraw draw, JointSlot joint, b3Pos pA, b3Pos pB) {
-        b3Vec3 axis = b3Normalize(b3Sub(pB, pA));
+        b3Vec3 axis = b3Normalize(b3SubPos(pB, pA));
         if (joint.minLength < joint.maxLength && joint.enableLimit) {
             b3Pos pMin = b3OffsetPos(pA, b3MulSV(joint.minLength, axis));
             b3Pos pMax = b3OffsetPos(pA, b3MulSV(joint.maxLength, axis));
@@ -10285,8 +10296,8 @@ final class B3WorldPort {
                             return true;
                         }
                         BodySlot body = w.bodies.get(shape.bodyIndex);
-                        b3Transform transform = new b3Transform(new b3Vec3(body.position.x - origin.x,
-                                body.position.y - origin.y, body.position.z - origin.z), body.rotation);
+                        b3Transform transform = new b3Transform(b3SubPos(body.position, origin),
+                                body.rotation);
                         if (!overlapShape(shape, transform, proxy)) {
                             return true;
                         }
@@ -10326,7 +10337,7 @@ final class B3WorldPort {
                 : B3RecordingPort.beginQueryCastRay(w.recording, id, origin, translation, filter);
         b3TreeStats total = new b3TreeStats();
         float[] fraction = { 1 };
-        b3RayCastInput input = new b3RayCastInput(new b3Vec3(origin), translation, 1);
+        b3RayCastInput input = new b3RayCastInput(b3ToVec3(origin), translation, 1);
         int treeCount = staticOnly ? b3_staticBody + 1 : b3_bodyTypeCount;
         for (int type = b3_staticBody; type < treeCount; ++type) {
             b3TreeStats s = b3DynamicTree_RayCast(w.broadPhase.trees[type], input, filter.maskBits, false,
@@ -10336,16 +10347,15 @@ final class B3WorldPort {
                             return ray.maxFraction;
                         }
                         BodySlot body = w.bodies.get(shape.bodyIndex);
-                        b3Transform transform = new b3Transform(new b3Vec3(body.position.x - origin.x,
-                                body.position.y - origin.y, body.position.z - origin.z), body.rotation);
+                        b3Transform transform = new b3Transform(b3SubPos(body.position, origin),
+                                body.rotation);
                         b3RayCastInput local = new b3RayCastInput(new b3Vec3(), ray.translation,
                                 ray.maxFraction);
                         b3CastOutput out = rayCastShape(shape, transform, local);
                         if (!out.hit) {
                             return ray.maxFraction;
                         }
-                        b3Pos point = new b3Pos(origin.x + out.point.x, origin.y + out.point.y,
-                                origin.z + out.point.z);
+                        b3Pos point = b3OffsetPos(origin, out.point);
                         long material = shapeMaterialId(shape, out.materialIndex);
                         b3ShapeId shapeId = new b3ShapeId(shape.index + 1, w.index, shape.generation);
                         float f = callback.invoke(shapeId, point, out.normal, out.fraction, material,
@@ -10446,8 +10456,8 @@ final class B3WorldPort {
                             return box.maxFraction;
                         }
                         BodySlot body = w.bodies.get(shape.bodyIndex);
-                        b3Transform transform = new b3Transform(new b3Vec3(body.position.x - origin.x,
-                                body.position.y - origin.y, body.position.z - origin.z), body.rotation);
+                        b3Transform transform = new b3Transform(b3SubPos(body.position, origin),
+                                body.rotation);
                         b3ShapeCastInput input = new b3ShapeCastInput();
                         input.proxy = proxy;
                         input.translation = translation;
@@ -10456,8 +10466,7 @@ final class B3WorldPort {
                         if (!out.hit) {
                             return box.maxFraction;
                         }
-                        b3Pos point = new b3Pos(origin.x + out.point.x, origin.y + out.point.y,
-                                origin.z + out.point.z);
+                        b3Pos point = b3OffsetPos(origin, out.point);
                         long material = shapeMaterialId(shape, out.materialIndex);
                         b3ShapeId shapeId = new b3ShapeId(shape.index + 1, w.index, shape.generation);
                         float f = callback.invoke(shapeId, point, out.normal, out.fraction, material,
@@ -10516,8 +10525,8 @@ final class B3WorldPort {
                             return fraction[0];
                         }
                         BodySlot body = w.bodies.get(shape.bodyIndex);
-                        b3Transform transform = new b3Transform(new b3Vec3(body.position.x - origin.x,
-                                body.position.y - origin.y, body.position.z - origin.z), body.rotation);
+                        b3Transform transform = new b3Transform(b3SubPos(body.position, origin),
+                                body.rotation);
                         b3ShapeCastInput input = new b3ShapeCastInput();
                         input.proxy = proxy;
                         input.translation = translation;
@@ -10562,8 +10571,8 @@ final class B3WorldPort {
                             return true;
                         }
                         BodySlot body = w.bodies.get(shape.bodyIndex);
-                        b3Transform transform = new b3Transform(new b3Vec3(body.position.x - origin.x,
-                                body.position.y - origin.y, body.position.z - origin.z), body.rotation);
+                        b3Transform transform = new b3Transform(b3SubPos(body.position, origin),
+                                body.rotation);
                         b3PlaneResult[] planes = new b3PlaneResult[64];
                         for (int i = 0; i < planes.length; ++i) {
                             planes[i] = new b3PlaneResult();
@@ -10952,26 +10961,16 @@ final class B3WorldPort {
     }
 
     private static void updateShapeAabbs(BodySlot body, ShapeSlot shape, SolverScratch scratch) {
-        b3AABB box;
-        if (shape.type == b3_hullShape) {
-            box = scratch.computedAabb;
-            computeHullAabbInto(box, shape.hull, body, scratch);
-        } else {
-            b3Transform xf = new b3Transform(body.position, body.rotation);
-            if (shape.type == b3_sphereShape) {
-                box = b3ComputeSphereAABB(shape.sphere, xf);
-            } else if (shape.type == b3_capsuleShape) {
-                box = b3ComputeCapsuleAABB(shape.capsule, xf);
-            } else if (shape.type == b3_meshShape) {
-                box = b3ComputeMeshAABB(shape.mesh.data, xf, shape.mesh.scale);
-            } else if (shape.type == b3_heightShape) {
-                box = b3ComputeHeightFieldAABB(shape.heightField, xf);
-            } else {
-                box = b3ComputeCompoundAABB(shape.compound, xf);
-            }
-        }
         float speculative = 4 * B3_LINEAR_SLOP();
-        setExpandedAabb(shape.aabb, box, speculative);
+        if (shape.type == b3_hullShape) {
+            computeHullAabbInto(scratch.computedAabb, shape.hull, body, scratch);
+            setExpandedAabb(shape.aabb, scratch.computedAabb, speculative);
+            if (B3.b3IsDoublePrecision()) {
+                B3.offsetAabbInto(shape.aabb, shape.aabb, body.position);
+            }
+        } else {
+            computeFatShapeAabbInto(shape.aabb, shape, body, speculative);
+        }
         float margin = body.type == b3_staticBody ? speculative : shape.aabbMargin;
         setExpandedAabb(shape.fatAabb, shape.aabb, margin);
     }
@@ -10987,9 +10986,12 @@ final class B3WorldPort {
         float extentZ = .5f * (local.upperBound.z - local.lowerBound.z);
         scratch.finalizeRotatedCenter.set(localCenterX, localCenterY, localCenterZ);
         rotateInto(scratch.finalizeLocalOmega, body.rotation, scratch.finalizeRotatedCenter, scratch);
-        float centerX = body.position.x + scratch.finalizeLocalOmega.x;
-        float centerY = body.position.y + scratch.finalizeLocalOmega.y;
-        float centerZ = body.position.z + scratch.finalizeLocalOmega.z;
+        float centerX = B3.b3IsDoublePrecision() ? scratch.finalizeLocalOmega.x
+                : (float) body.position.x + scratch.finalizeLocalOmega.x;
+        float centerY = B3.b3IsDoublePrecision() ? scratch.finalizeLocalOmega.y
+                : (float) body.position.y + scratch.finalizeLocalOmega.y;
+        float centerZ = B3.b3IsDoublePrecision() ? scratch.finalizeLocalOmega.z
+                : (float) body.position.z + scratch.finalizeLocalOmega.z;
         makeMatrixFromQuatInto(scratch.rotationMatrix, body.rotation);
         b3Matrix3 matrix = scratch.rotationMatrix;
         float worldExtentX = b3AbsFloat(matrix.cx.x) * extentX + b3AbsFloat(matrix.cy.x) * extentY
@@ -11081,7 +11083,7 @@ final class B3WorldPort {
         updateBodyExtents(world, body);
         if (body.awake) {
             body.linearVelocity = b3Add(body.linearVelocity,
-                    b3Cross(body.angularVelocity, b3Sub(body.worldCenter, oldWorldCenter)));
+                    b3Cross(body.angularVelocity, b3SubPos(body.worldCenter, oldWorldCenter)));
         }
     }
 
@@ -11448,7 +11450,7 @@ final class B3WorldPort {
             b3AABB otherBounds = tree.nodes[tree.proxies[proxy].node].aabb;
             BodySlot body = world.bodies.get(compound.bodyIndex);
             b3AABB localBounds = b3AABB_Transform(
-                    b3InvertTransform(new b3Transform(body.position, body.rotation)), otherBounds);
+                    b3InvertTransform(new b3Transform(b3ToVec3(body.position), body.rotation)), otherBounds);
             compoundShape = compoundIndex;
             otherShape = otherIndex;
             int start = keyCount;
@@ -11513,8 +11515,8 @@ final class B3WorldPort {
         ShapeSlot candidate = world.shapes.get(shapeIndex);
         if (candidate.type == b3_compoundShape) {
             BodySlot body = world.bodies.get(candidate.bodyIndex);
-            b3AABB local = b3AABB_Transform(b3InvertTransform(new b3Transform(body.position, body.rotation)),
-                    context.bounds);
+            b3Transform transform = new b3Transform(b3ToVec3(body.position), body.rotation);
+            b3AABB local = b3AABB_Transform(b3InvertTransform(transform), context.bounds);
             context.compoundShape = shapeIndex;
             b3DynamicTree_Query(candidate.compound.tree, local, B3_DEFAULT_MASK_BITS, false,
                     COMPOUND_PAIR_QUERY_CALLBACK, context);
@@ -11882,8 +11884,7 @@ final class B3WorldPort {
         float angleB = b3DotQuat(transformB.q, contact.cachedRotationB);
         float angularDistance = b3MinFloat(angleA * angleA, angleB * angleB);
         b3Transform relativePose = recycleScratch.relativePose;
-        recycleScratch.relativeDelta.set(transformB.p.x - transformA.p.x,
-                transformB.p.y - transformA.p.y, transformB.p.z - transformA.p.z);
+        B3.subtractPositionsInto(recycleScratch.relativeDelta, transformB.p, transformA.p);
         invRotateInto(relativePose.p, transformA.q, recycleScratch.relativeDelta, recycleScratch);
         invMulQuatInto(relativePose.q, transformA.q, transformB.q, recycleScratch);
         float relativeDx = contact.cachedRelativePose.p.x - relativePose.p.x;
@@ -11932,8 +11933,7 @@ final class B3WorldPort {
         makeMatrixFromQuatInto(matrixA, deltaA);
         makeMatrixFromQuatInto(matrixB, deltaB);
         b3Vec3 deltaCenter = recycleScratch.deltaCenter;
-        deltaCenter.set(bodyB.worldCenter.x - bodyA.worldCenter.x,
-                bodyB.worldCenter.y - bodyA.worldCenter.y, bodyB.worldCenter.z - bodyA.worldCenter.z);
+        B3.subtractPositionsInto(deltaCenter, bodyB.worldCenter, bodyA.worldCenter);
         for (b3Manifold manifold : contact.manifolds) {
             for (int pointIndex = 0; pointIndex < manifold.pointCount; ++pointIndex) {
                 b3ManifoldPoint point = manifold.points[pointIndex];
@@ -12006,9 +12006,9 @@ final class B3WorldPort {
         b3Manifold manifold = old == null ? new b3Manifold() : old;
         manifold.pointCount = local.pointCount;
         mulMatrixVectorInto(manifold.normal, matrixA, local.normal);
-        float offsetX = transformA.p.x - transformB.p.x;
-        float offsetY = transformA.p.y - transformB.p.y;
-        float offsetZ = transformA.p.z - transformB.p.z;
+        float offsetX = (float) (transformA.p.x - transformB.p.x);
+        float offsetY = (float) (transformA.p.y - transformB.p.y);
+        float offsetZ = (float) (transformA.p.z - transformB.p.z);
         for (int i = 0; i < local.pointCount; ++i) {
             b3LocalManifoldPoint source = local.points[i];
             b3ManifoldPoint target = manifold.points[i];
@@ -12084,7 +12084,7 @@ final class B3WorldPort {
             meshChild.enableHitEvents = compoundShape.enableHitEvents;
             meshChild.enableSpeculativeContact = compoundShape.enableSpeculativeContact;
             computeMeshContactManifolds(world, contact, meshChild, shapeB,
-                    new b3Transform(childWorld.p, childWorld.q), child.materialIndices);
+                    childWorld, child.materialIndices);
             if (contact.touching) {
                 b3Vec3 offset = b3RotateVector(worldA.q, child.transform.p);
                 for (b3Manifold manifold : contact.manifolds) {
@@ -12158,7 +12158,7 @@ final class B3WorldPort {
             b3ManifoldPoint target = manifold.points[i];
             target.anchorA = b3MulMV(rotation, source.point);
             target.anchorB = b3Add(target.anchorA,
-                    new b3Vec3(xfA.p.x - xfB.p.x, xfA.p.y - xfB.p.y, xfA.p.z - xfB.p.z));
+                    b3SubPos(xfA.p, xfB.p));
             target.separation = source.separation;
             target.featureId = b3MakeFeatureId(source.pair);
             target.triangleIndex = B3_NULL_INDEX;
@@ -12231,17 +12231,18 @@ final class B3WorldPort {
             ShapeSlot shapeB) {
         BodySlot bodyA = world.bodies.get(shapeA.bodyIndex);
         computeMeshContactManifolds(world, contact, shapeA, shapeB,
-                new b3Transform(bodyA.position, bodyA.rotation), null);
+                new b3WorldTransform(bodyA.position, bodyA.rotation), null);
     }
 
     private static void computeMeshContactManifolds(WorldSlot world, ContactSlot contact, ShapeSlot shapeA,
-            ShapeSlot shapeB, b3Transform xfA, int[] materialMap) {
+            ShapeSlot shapeB, b3WorldTransform xfA, int[] materialMap) {
         BodySlot bodyB = world.bodies.get(shapeB.bodyIndex);
-        b3Transform xfB = new b3Transform(bodyB.position, bodyB.rotation);
+        b3WorldTransform xfB = new b3WorldTransform(bodyB.position, bodyB.rotation);
         if (!b3AABB_Contains(contact.meshQueryBounds, shapeB.aabb)) {
             contact.meshQueryBounds = expand(shapeB.aabb,
                     .05f * b3GetLengthUnitsPerMeter() + 4.0f * B3_LINEAR_SLOP());
-            b3AABB localBounds = b3AABB_Transform(b3InvertTransform(xfA), contact.meshQueryBounds);
+            b3Transform mesh = new b3Transform(b3ToVec3(xfA.p), xfA.q);
+            b3AABB localBounds = b3AABB_Transform(b3InvertTransform(mesh), contact.meshQueryBounds);
             if (contact.meshTriangles == null) {
                 contact.meshTriangles = new MeshTriangleCollector();
             }
@@ -12265,7 +12266,7 @@ final class B3WorldPort {
             }
         }
 
-        b3Transform aToB = b3InvMulTransforms(xfB, xfA);
+        b3Transform aToB = b3InvMulWorldTransforms(xfB, xfA);
         java.util.ArrayList<MeshCluster> clusters = B3MeshContacts.collect(shapeA.mesh,
                 shapeA.heightField, shapeB.hull, shapeB.sphere, shapeB.capsule, aToB, contact.meshCaches,
                 shapeA.enableSpeculativeContact && shapeB.enableSpeculativeContact, true,
@@ -12281,7 +12282,7 @@ final class B3WorldPort {
         b3Manifold[] newManifolds = new b3Manifold[clusters.size()];
         boolean[] consumed = old == null ? new boolean[0] : new boolean[old.length];
         b3Matrix3 matrixB = b3MakeMatrixFromQuat(xfB.q);
-        b3Vec3 offsetA = new b3Vec3(xfB.p.x - xfA.p.x, xfB.p.y - xfA.p.y, xfB.p.z - xfA.p.z);
+        b3Vec3 offsetA = b3SubPos(xfB.p, xfA.p);
         for (int i = 0; i < clusters.size(); ++i) {
             MeshCluster cluster = clusters.get(i);
             b3Manifold manifold = new b3Manifold();
@@ -12764,8 +12765,8 @@ final class B3WorldPort {
         BodySlot sb = w.bodies.get(sensor.bodyIndex);
         BodySlot vb = w.bodies.get(visitor.bodyIndex);
         if (isConvex(visitor)) {
-            b3Transform rel = b3InvMulTransforms(new b3Transform(sb.position, sb.rotation),
-                    new b3Transform(vb.position, vb.rotation));
+            b3Transform rel = b3InvMulWorldTransforms(new b3WorldTransform(sb.position, sb.rotation),
+                    new b3WorldTransform(vb.position, vb.rotation));
             b3ShapeProxy p = shapeProxy(visitor);
             b3Vec3[] points = new b3Vec3[p.count];
             for (int i = 0; i < p.count; ++i) {
@@ -12774,8 +12775,8 @@ final class B3WorldPort {
             return overlapShape(sensor, b3Transform_identity, new b3ShapeProxy(points, p.count, p.radius));
         }
         if (isConvex(sensor)) {
-            b3Transform rel = b3InvMulTransforms(new b3Transform(vb.position, vb.rotation),
-                    new b3Transform(sb.position, sb.rotation));
+            b3Transform rel = b3InvMulWorldTransforms(new b3WorldTransform(vb.position, vb.rotation),
+                    new b3WorldTransform(sb.position, sb.rotation));
             b3ShapeProxy p = shapeProxy(sensor);
             b3Vec3[] points = new b3Vec3[p.count];
             for (int i = 0; i < p.count; ++i) {
@@ -13130,7 +13131,7 @@ final class B3WorldPort {
         c.invIB = bodyB.type == b3_dynamicBody ? bodyB.worldInverseInertia.copy() : new b3Matrix3();
         c.anchorA = b3RotateVector(bodyA.rotation, b3Sub(joint.localFrameA.p, bodyA.localCenter));
         c.anchorB = b3RotateVector(bodyB.rotation, b3Sub(joint.localFrameB.p, bodyB.localCenter));
-        c.deltaCenter = b3Sub(bodyB.worldCenter, bodyA.worldCenter);
+        c.deltaCenter = b3SubPos(bodyB.worldCenter, bodyA.worldCenter);
         b3Vec3 separation = b3Add(c.deltaCenter, b3Sub(c.anchorB, c.anchorA));
         b3Vec3 axis = b3Normalize(separation);
         b3Vec3 crA = b3Cross(c.anchorA, axis);
@@ -13828,7 +13829,7 @@ final class B3WorldPort {
         c.frameB = new b3Transform(
                 b3RotateVector(bodyB.rotation, b3Sub(joint.localFrameB.p, bodyB.localCenter)),
                 b3MulQuat(bodyB.rotation, joint.localFrameB.q));
-        c.deltaCenter = b3Sub(bodyB.worldCenter, bodyA.worldCenter);
+        c.deltaCenter = b3SubPos(bodyB.worldCenter, bodyA.worldCenter);
         c.linearSpring = makeSoft(joint.linearHertz, joint.linearDampingRatio, h);
         c.angularSpring = makeSoft(joint.angularHertz, joint.angularDampingRatio, h);
         b3Matrix3 invInertiaSum = b3AddMM(c.invIA, c.invIB);
@@ -14108,7 +14109,7 @@ final class B3WorldPort {
                 b3MulQuat(a.rotation, j.localFrameA.q));
         c.frameB = new b3Transform(b3RotateVector(b.rotation, b3Sub(j.localFrameB.p, b.localCenter)),
                 b3MulQuat(b.rotation, j.localFrameB.q));
-        c.deltaCenter = b3Sub(b.worldCenter, a.worldCenter);
+        c.deltaCenter = b3SubPos(b.worldCenter, a.worldCenter);
         b3Matrix3 sum = b3AddMM(c.invIA, c.invIB);
         c.fixedRotation = b3Det(sum) < 1000f * Float.MIN_NORMAL;
         c.angularMass = b3InvertMatrix(sum);
@@ -14279,7 +14280,7 @@ final class B3WorldPort {
                 b3MulQuat(a.rotation, j.localFrameA.q));
         c.frameB = new b3Transform(b3RotateVector(b.rotation, b3Sub(j.localFrameB.p, b.localCenter)),
                 b3MulQuat(b.rotation, j.localFrameB.q));
-        c.deltaCenter = b3Sub(b.worldCenter, a.worldCenter);
+        c.deltaCenter = b3SubPos(b.worldCenter, a.worldCenter);
         b3Matrix3 sum = b3AddMM(c.invIA, c.invIB);
         c.fixedRotation = b3Det(sum) < 1000f * Float.MIN_NORMAL;
         b3Vec3 cone = b3RotateVector(c.frameA.q, b3Vec3_axisZ);
@@ -14589,7 +14590,7 @@ final class B3WorldPort {
                 b3MulQuat(a.rotation, j.localFrameA.q));
         c.frameB = new b3Transform(b3RotateVector(b.rotation, b3Sub(j.localFrameB.p, b.localCenter)),
                 b3MulQuat(b.rotation, j.localFrameB.q));
-        c.deltaCenter = b3Sub(b.worldCenter, a.worldCenter);
+        c.deltaCenter = b3SubPos(b.worldCenter, a.worldCenter);
         b3Matrix3 sum = b3AddMM(c.invIA, c.invIB);
         c.fixedRotation = b3Det(sum) < 1000f * Float.MIN_NORMAL;
         c.axis = b3RotateVector(c.frameA.q, b3Vec3_axisZ);
@@ -14884,7 +14885,7 @@ final class B3WorldPort {
                 b3MulQuat(a.rotation, j.localFrameA.q));
         c.frameB = new b3Transform(b3RotateVector(b.rotation, b3Sub(j.localFrameB.p, b.localCenter)),
                 b3MulQuat(b.rotation, j.localFrameB.q));
-        c.deltaCenter = b3Sub(b.worldCenter, a.worldCenter);
+        c.deltaCenter = b3SubPos(b.worldCenter, a.worldCenter);
         b3Matrix3 sum = b3AddMM(c.invIA, c.invIB);
         c.fixedRotation = b3Det(sum) < 1000f * Float.MIN_NORMAL;
         c.rotationMass = b3InvertMatrix(sum);
@@ -15168,7 +15169,7 @@ final class B3WorldPort {
                 b3MulQuat(a.rotation, j.localFrameA.q));
         c.frameB = new b3Transform(b3RotateVector(b.rotation, b3Sub(j.localFrameB.p, b.localCenter)),
                 b3MulQuat(b.rotation, j.localFrameB.q));
-        c.deltaCenter = b3Sub(b.worldCenter, a.worldCenter);
+        c.deltaCenter = b3SubPos(b.worldCenter, a.worldCenter);
         b3Matrix3 ma = b3MakeMatrixFromQuat(c.frameA.q);
         b3Matrix3 mb = b3MakeMatrixFromQuat(c.frameB.q);
         b3Vec3 rA = c.frameA.p;
@@ -16059,7 +16060,7 @@ final class B3WorldPort {
 
     private static void invMulWorldTransformsInto(b3Transform out, b3WorldTransform a,
             b3WorldTransform b, SolverScratch scratch) {
-        scratch.relativeDelta.set(b.p.x - a.p.x, b.p.y - a.p.y, b.p.z - a.p.z);
+        B3.subtractPositionsInto(scratch.relativeDelta, b.p, a.p);
         invRotateInto(out.p, a.q, scratch.relativeDelta, scratch);
         invMulQuatInto(out.q, a.q, b.q, scratch);
     }
@@ -16934,7 +16935,7 @@ final class B3WorldPort {
             ShapeSlot shape = world.shapes.get(index);
             query.fastShape = shape;
             b3AABB before = shape.aabb;
-            shape.aabb = b3OffsetAABB(shapeAabbAt(shape, new b3Pos(xf2.p), xf2.q), base);
+            shape.aabb = b3OffsetAABB(shapeAabbAt(shape, xf2), base);
             if (shape.sensor || shape.type == b3_meshShape || shape.type == b3_heightShape) {
                 continue;
             }
@@ -16968,7 +16969,7 @@ final class B3WorldPort {
         for (int index : body.shapeIndices) {
             ShapeSlot shape = world.shapes.get(index);
             if (state.hadTimeOfImpact) {
-                shape.aabb = expand(shapeAabbAt(shape, body.position, body.rotation), 4 * B3_LINEAR_SLOP());
+                computeFatShapeAabbInto(shape.aabb, shape, body, 4 * B3_LINEAR_SLOP());
             }
             updateCurrentFatBounds(world, shape, body.bullet);
         }
@@ -17351,15 +17352,23 @@ final class B3WorldPort {
         b3Sweep sweep = new b3Sweep();
         sweep.localCenter = body.localCenter.copy();
         b3Pos center1 = state == null ? body.worldCenter : state.previousCenter;
-        sweep.c1 = b3Sub(center1, base);
-        sweep.c2 = b3Sub(body.worldCenter, base);
+        sweep.c1 = b3SubPos(center1, base);
+        sweep.c2 = b3SubPos(body.worldCenter, base);
         sweep.q1 = state == null ? body.rotation.copy() : state.previousRotation.copy();
         sweep.q2 = body.rotation.copy();
         return sweep;
     }
 
-    private static b3AABB shapeAabbAt(ShapeSlot shape, b3Pos position, b3Quat rotation) {
-        b3Transform xf = new b3Transform(position, rotation);
+    private static void computeFatShapeAabbInto(b3AABB out, ShapeSlot shape, BodySlot body, float extra) {
+        // Inflate locally so a small margin cannot disappear at a large world coordinate.
+        b3Vec3 origin = B3.b3IsDoublePrecision() ? SOLVER_ZERO : b3ToVec3(body.position);
+        setExpandedAabb(out, shapeAabbAt(shape, new b3Transform(origin, body.rotation)), extra);
+        if (B3.b3IsDoublePrecision()) {
+            B3.offsetAabbInto(out, out, body.position);
+        }
+    }
+
+    private static b3AABB shapeAabbAt(ShapeSlot shape, b3Transform xf) {
         if (shape.type == b3_sphereShape) {
             return b3ComputeSphereAABB(shape.sphere, xf);
         }

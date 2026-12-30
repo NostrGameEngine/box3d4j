@@ -110,7 +110,7 @@ final class GhostCrestLadder extends GhostRun {
     void after(float dt) {
         int hits = countGhosts(probeId, center);
         b3Pos p = b3Body_GetWorldCenter(probeId);
-        float vy = verticalSpeed(p.y, dt);
+        float vy = verticalSpeed((float) p.y, dt);
         int next = -1;
         for (int i = 0; i < starts.length; i++) {
             if (p.x >= starts[i] && p.x < starts[i] + 5.5f) {

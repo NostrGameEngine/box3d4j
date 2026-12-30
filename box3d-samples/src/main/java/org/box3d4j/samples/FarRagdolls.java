@@ -20,7 +20,7 @@ import org.box3d4j.b3WorldDef;
 import org.box3d4j.b3WorldId;
 
 /**
- * Direct float-build port of World / Far Ragdolls.
+ * Direct port of World / Far Ragdolls.
  */
 public final class FarRagdolls {
     static final int COUNT = 20;

@@ -47,8 +47,11 @@ import org.junit.jupiter.api.Test;
  * Native BodySimLocatorTest scenarios, with final native hashes and one/four-worker schedules.
  */
 final class CurrentBodyLifecycleTest {
-    private static final long[] HASHES = { 0xafe9e7baa78c53bcL, 0x9b6c18a71cccc834L,
-            0x18450bd89e82cd75L, 0x3ffb0c167e6c06bfL, 0x6e1700946895660aL };
+    private static final long[] HASHES = B3.b3IsDoublePrecision()
+            ? new long[] { 0xb2b35ce22624a188L, 0x3ad31ebf618e5d73L, 0xc32c508447da54d1L,
+                    0xbf6fe0b733a58e0cL, 0xb07f2ed30dc56a2dL }
+            : new long[] { 0xafe9e7baa78c53bcL, 0x9b6c18a71cccc834L, 0x18450bd89e82cd75L,
+                    0x3ffb0c167e6c06bfL, 0x6e1700946895660aL };
 
     @Test
     void BodySimLocatorTest() {

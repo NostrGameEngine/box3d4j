@@ -247,7 +247,7 @@ public final class RestitutionScenes {
             focus.index1 = last.index1;
             focus.world0 = last.world0;
             focus.generation = last.generation;
-            maxY = b3Body_GetPosition(focus).y;
+            maxY = (float) b3Body_GetPosition(focus).y;
             startEnergy = energy();
             peakEnergy = startEnergy;
         }
@@ -337,7 +337,7 @@ public final class RestitutionScenes {
         }
 
         void measure() {
-            float y = b3Body_GetPosition(focus).y;
+            float y = (float) b3Body_GetPosition(focus).y;
             maxY = b3World_GetContactEvents(world).hitCount == 1 ? y : b3MaxFloat(maxY, y);
             peakEnergy = b3MaxFloat(peakEnergy, energy());
         }

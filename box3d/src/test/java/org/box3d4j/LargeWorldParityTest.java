@@ -32,13 +32,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 /**
- * Direct, native-backed translation of the enabled single-precision paths in upstream test_large_world.c.
+ * Direct, native-backed translation of both precision modes in upstream test_large_world.c.
  */
 final class LargeWorldParityTest {
     private static final int STACK_COUNT = 6;
@@ -48,16 +47,33 @@ final class LargeWorldParityTest {
     void upstreamLargeWorldScenariosMatchNative() throws Exception {
         List<String> output = new ArrayList<>();
 
-        StackResult stack = runStack(0.0f);
+        StackResult origin = checkScenarios(output, 0.0f);
+        if (B3.b3IsDoublePrecision()) {
+            StackResult far = checkScenarios(output, 1.0e7f);
+            assertEquals(origin.sleepStep, far.sleepStep);
+            for (int i = 0; i < STACK_COUNT; ++i) {
+                b3Vec3 a = origin.relativePositions[i];
+                b3Vec3 b = far.relativePositions[i];
+                assertEquals(a.x, b.x, 1.0e-3f);
+                assertEquals(a.y, b.y, 1.0e-3f);
+                assertEquals(a.z, b.z, 1.0e-3f);
+            }
+        }
+        assertEquals(runNativeProbe(), String.join("\n", output));
+    }
+
+    private static StackResult checkScenarios(List<String> output, float baseX) {
+        StackResult stack = runStack(baseX);
         StringBuilder stackLine = new StringBuilder("stack ").append(stack.sleepStep);
         for (b3Vec3 p : stack.relativePositions) {
             stackLine.append(format(" %08x %08x %08x", bits(p.x), bits(p.y), bits(p.z)));
         }
         output.add(stackLine.toString());
 
-        output.add(format("bullet %08x", bits(runBullet(0.0f))));
+        float bullet = runBullet(baseX);
+        output.add(format("bullet %08x", bits(bullet)));
 
-        QueryResult query = runQueries(0.0f);
+        QueryResult query = runQueries(baseX);
         output.add(format("query %d %08x %d %08x %d %d %08x %d %08x",
                 query.castHit ? 1 : 0,
                 bits(query.castRelX),
@@ -69,15 +85,18 @@ final class LargeWorldParityTest {
                 query.shapeRayHit ? 1 : 0,
                 bits(query.shapeRayRelX)));
 
-        assertEquals(runNativeProbe(), String.join("\n", output));
         assertTrue(stack.sleepStep >= 0);
-        assertTrue(Float.intBitsToFloat(bits(runBullet(0.0f))) < 5.0f);
+        assertTrue(bullet < 5.0f);
         assertTrue(query.castHit);
         assertTrue(query.overlapHit);
         assertTrue(query.moverFraction < 1.0f);
         assertTrue(query.planeCount > 0);
         assertTrue(query.rayHit);
         assertTrue(query.shapeRayHit);
+        assertEquals(-1.0f, query.castRelX, 0.05f);
+        assertEquals(-1.0f, query.rayRelX, 0.05f);
+        assertEquals(-1.0f, query.shapeRayRelX, 0.05f);
+        return stack;
     }
 
     private static StackResult runStack(float baseX) {
@@ -210,23 +229,10 @@ final class LargeWorldParityTest {
         Path output = root.resolve("build/parity");
         Path executable = output.resolve("box3d_large_world_probe");
         Files.createDirectories(output);
-        List<String> command = new ArrayList<>(Arrays.asList(
-                "clang", "-std=c17", "-O2", "-ffp-contract=off", "-DBOX3D_DISABLE_SIMD",
-                "-I" + root.resolve("vendor/box3d/include"), "-I" + root.resolve("vendor/box3d/src"),
-                "-I" + root.resolve("vendor/box3d/test")));
-        try (java.util.stream.Stream<Path> files = Files.list(root.resolve("vendor/box3d/src"))) {
-            files.filter((java.nio.file.Path path) -> path.getFileName().toString().endsWith(".c"))
-                    .sorted().map(Path::toString).forEach(command::add);
-        }
-        command.add(root.resolve("tools/parity/box3d_large_world_probe.c").toString());
-        command.addAll(Arrays.asList("-pthread", "-lm", "-o", executable.toString()));
-        Process process = new ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true)
-                .start();
-        String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        assertEquals(0, process.waitFor(), text);
-        process = new ProcessBuilder(executable.toString()).directory(root.toFile()).redirectErrorStream(true)
-                .start();
-        text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+        NativeProbe.compile(root, "box3d_large_world_probe.c", executable);
+        Process process = new ProcessBuilder(executable.toString()).directory(root.toFile())
+                .redirectErrorStream(true).start();
+        String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
         assertEquals(0, process.waitFor(), text);
         return text;
     }

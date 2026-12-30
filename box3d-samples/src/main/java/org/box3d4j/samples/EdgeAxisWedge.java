@@ -95,11 +95,11 @@ public final class EdgeAxisWedge {
                 SampleControl.choice("hull", "Hull", new String[] { "Slab", "Tetrahedron", "Complex Hull" },
                         () -> state.type, state::setHull));
         controls.add(SampleControl.action("search", "Find Example", state::search));
-        controls.add(SampleControl.decimal("bx", "Shape B X", () -> state.transformB.p.x,
+        controls.add(SampleControl.decimal("bx", "Shape B X", () -> (float) state.transformB.p.x,
                 (Float v) -> state.transformB.p.x = v, -8, 8, 0.1f, 2));
-        controls.add(SampleControl.decimal("by", "Shape B Y", () -> state.transformB.p.y,
+        controls.add(SampleControl.decimal("by", "Shape B Y", () -> (float) state.transformB.p.y,
                 (Float v) -> state.transformB.p.y = v, -8, 8, 0.1f, 2));
-        controls.add(SampleControl.decimal("bz", "Shape B Z", () -> state.transformB.p.z,
+        controls.add(SampleControl.decimal("bz", "Shape B Z", () -> (float) state.transformB.p.z,
                 (Float v) -> state.transformB.p.z = v, -8, 8, 0.1f, 2));
         for (int i = 0; i < 3; ++i) {
             int axis = i;

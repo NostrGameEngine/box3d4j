@@ -90,11 +90,11 @@ final class EdgeAxisWedgeSampleBehaviorTest {
                                 throw new AssertionError(record + " search count " + count + " vs "
                                         + s.searchCount + " seed " + seed + " vs " + s.seed);
                             }
-                            for (float[] v : new float[][] { { pose.p.x, s.transformB.p.x },
+                            for (double[] v : new double[][] { { pose.p.x, s.transformB.p.x },
                                     { pose.p.y, s.transformB.p.y }, { pose.p.z, s.transformB.p.z },
                                     { pose.q.v.x, s.transformB.q.v.x }, { pose.q.v.y, s.transformB.q.v.y },
                                     { pose.q.v.z, s.transformB.q.v.z }, { pose.q.s, s.transformB.q.s } }) {
-                                if (Float.floatToRawIntBits(v[0]) != Float.floatToRawIntBits(v[1])) {
+                                if (Double.doubleToRawLongBits(v[0]) != Double.doubleToRawLongBits(v[1])) {
                                     throw new AssertionError(record + " pose " + v[0] + " vs " + v[1]);
                                 }
                             }

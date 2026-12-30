@@ -268,7 +268,7 @@ final class RigidBodyCharacterController {
         if (trace.hit) {
             b3Pos target = new b3Pos(trace.endPosition.x,
                     trace.endPosition.y + 0.01f, trace.endPosition.z);
-            float deltaY = target.y - position.y;
+            float deltaY = (float) (target.y - position.y);
             b3Body_SetTransform(bodyId, target, b3Body_GetRotation(bodyId));
             if (deltaY > 0.01f) {
                 b3Vec3 velocity = b3Body_GetLinearVelocity(bodyId);

@@ -83,9 +83,9 @@ def check_api(source, java):
             raise SystemExit(f"Missing {label}: {sorted(missing)}")
 
 
-def compile_reference(source, build):
+def compile_reference(source, build, extra_flags=()):
     build.mkdir()
-    flags = ["clang", "-std=c17", "-O2", "-ffp-contract=off", "-DNDEBUG",
+    flags = ["clang", "-std=c17", "-O2", "-ffp-contract=off", "-DNDEBUG", *extra_flags,
              "-I", source / "include", "-I", source / "src"]
     subprocess.run([*flags, "-c", *sorted((source / "src").glob("*.c"))], cwd=build, check=True)
     return flags, sorted(build.glob("*.o"))

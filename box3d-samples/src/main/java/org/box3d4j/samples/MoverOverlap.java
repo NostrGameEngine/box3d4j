@@ -79,11 +79,11 @@ public final class MoverOverlap {
         State state = new State();
         SampleScene.StepHook beforeStep = (float timeStep) -> state.query(world);
         List<SampleControl> controls = List.of(
-                SampleControl.decimal("x", "Mover X", () -> state.position.x,
+                SampleControl.decimal("x", "Mover X", () -> (float) state.position.x,
                         (Float value) -> state.position.x = value, -5.0f, 5.0f, 0.25f, 2),
-                SampleControl.decimal("y", "Mover Y", () -> state.position.y,
+                SampleControl.decimal("y", "Mover Y", () -> (float) state.position.y,
                         (Float value) -> state.position.y = value, -1.0f, 5.0f, 0.25f, 2),
-                SampleControl.decimal("z", "Mover Z", () -> state.position.z,
+                SampleControl.decimal("z", "Mover Z", () -> (float) state.position.z,
                         (Float value) -> state.position.z = value, -3.0f, 3.0f, 0.25f, 2),
                 SampleControl.action("sphere", "Move into sphere",
                         () -> state.position.set(-3.0f, 1.0f, 0.0f)),

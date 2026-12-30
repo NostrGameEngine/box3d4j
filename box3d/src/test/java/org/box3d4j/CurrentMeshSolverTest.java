@@ -209,14 +209,21 @@ final class CurrentMeshSolverTest {
                 b3DestroyWorld(world);
             }
         }
-        assertEquals(mixed ? 2630 : 21914, manifolds);
-        assertEquals(mixed ? 6637 : 63707, points);
+        if (B3.b3IsDoublePrecision()) {
+            assertEquals(mixed ? 2630 : 21936, manifolds);
+            assertEquals(mixed ? 6634 : 63741, points);
+        } else {
+            assertEquals(mixed ? 2630 : 21914, manifolds);
+            assertEquals(mixed ? 6637 : 63707, points);
+        }
         assertEquals(mixed ? 126 : 142, maximumCache);
         assertFalse(bytes.hasRemaining());
     }
 
     private static void transform(ByteBuffer bytes, b3BodyDef body) {
-        body.position = new b3Pos(vector(bytes));
+        body.position = B3.b3IsDoublePrecision()
+                ? new b3Pos(bytes.getDouble(), bytes.getDouble(), bytes.getDouble())
+                : new b3Pos(vector(bytes));
         body.rotation = new b3Quat(vector(bytes), bytes.getFloat());
     }
 

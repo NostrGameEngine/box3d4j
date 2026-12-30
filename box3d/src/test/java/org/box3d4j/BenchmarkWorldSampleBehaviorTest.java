@@ -33,7 +33,7 @@ final class BenchmarkWorldSampleBehaviorTest {
             assertTopology(scene, 100, 200, 0);
             scene.step();
             assertTopology(scene, 460, 620, 420);
-            assertTrue(Float.isFinite(scene.result().position.x));
+            assertTrue(Double.isFinite(scene.result().position.x));
         }
     }
 
@@ -47,7 +47,7 @@ final class BenchmarkWorldSampleBehaviorTest {
             scene.controls().get(0).adjust(1);
             assertEquals("50cm", scene.controls().get(0).valueLabel());
             assertTopology(scene, 51, 1101, 0);
-            assertTrue(Float.isFinite(scene.result().position.z));
+            assertTrue(Double.isFinite(scene.result().position.z));
         }
     }
 
@@ -55,7 +55,7 @@ final class BenchmarkWorldSampleBehaviorTest {
     void washerRetainsTheReleaseTwentyCubedPayload() {
         try (SampleScene scene = BenchmarkWasher.createScene()) {
             assertTopology(scene, 8002, 8041, 0);
-            assertTrue(Float.isFinite(scene.result().position.y));
+            assertTrue(Double.isFinite(scene.result().position.y));
         }
     }
 

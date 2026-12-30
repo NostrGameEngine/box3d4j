@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -22,12 +23,30 @@ import org.junit.jupiter.api.Test;
  * and after one and two steps to cover warm starts and recycled contacts.
  */
 final class Recording911ParityTest {
+    private static byte[] nativeProbe(String... arguments) throws IOException, InterruptedException {
+        Path root = Path.of("").toRealPath();
+        Path output = Files.createDirectories(root.resolve("build/mixed/parity"));
+        Path probe = output.resolve("box3d_recording911_probe");
+        NativeProbe.compile(root, "box3d_recording911_probe.c", probe);
+        List<String> command = new ArrayList<>();
+        command.add(probe.toString());
+        command.addAll(List.of(arguments));
+        Process process = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        byte[] data = process.getInputStream().readAllBytes();
+        assertEquals(0, process.waitFor());
+        return data;
+    }
+
     @Test
-    void replayNativeAndCompareCapture() throws IOException {
+    void replayNativeAndCompareCapture() throws IOException, InterruptedException {
         ByteBuffer fixture;
-        try (InputStream input = getClass().getResourceAsStream("recordings911-804557e.bin.gz");
-                GZIPInputStream gzip = new GZIPInputStream(input)) {
-            fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
+        if (B3.b3IsDoublePrecision()) {
+            fixture = ByteBuffer.wrap(nativeProbe()).order(ByteOrder.LITTLE_ENDIAN);
+        } else {
+            try (InputStream input = getClass().getResourceAsStream("recordings911-804557e.bin.gz");
+                    GZIPInputStream gzip = new GZIPInputStream(input)) {
+                fixture = ByteBuffer.wrap(gzip.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
+            }
         }
         for (int scene = 0; scene < 68; ++scene) {
             byte[] expected = new byte[fixture.getInt()];
@@ -100,8 +119,10 @@ final class Recording911ParityTest {
     }
 
     @Test
-    void extendedJointDebugDrawMatchesNativeCallbacks() throws IOException {
-        List<String> expected = Files.readAllLines(Path.of("tools/parity/box3d_joint_draw_804557e.txt"));
+    void extendedJointDebugDrawMatchesNativeCallbacks() throws IOException, InterruptedException {
+        List<String> expected = B3.b3IsDoublePrecision()
+                ? List.of(new String(nativeProbe("--draw"), StandardCharsets.UTF_8).trim().split("\\R"))
+                : Files.readAllLines(Path.of("tools/parity/box3d_joint_draw_804557e.txt"));
         List<String> actual = new ArrayList<>();
         b3DebugDraw draw = B3.b3DefaultDebugDraw();
         draw.drawJoints = true;
@@ -125,8 +146,8 @@ final class Recording911ParityTest {
     }
 
     private static String position(b3Pos p) {
-        return String.format(Locale.ROOT, "%08x %08x %08x", Float.floatToRawIntBits(p.x),
-                Float.floatToRawIntBits(p.y), Float.floatToRawIntBits(p.z));
+        return String.format(Locale.ROOT, "%08x %08x %08x", Float.floatToRawIntBits((float) p.x),
+                Float.floatToRawIntBits((float) p.y), Float.floatToRawIntBits((float) p.z));
     }
 
     private static byte[] capture(int seed, int kind, b3DebugDraw draw) {

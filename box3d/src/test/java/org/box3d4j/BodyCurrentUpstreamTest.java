@@ -94,7 +94,7 @@ final class BodyCurrentUpstreamTest {
             b3Matrix3 inverseWorld = b3Body_GetWorldInverseRotationalInertia(body);
             assertDiagonal(inverseWorld, 0.5f, 0.25f, 0.125f, 1e-5f);
             assertOffDiagonalZero(inverseWorld, 1e-5f);
-            assertVec(new b3Vec3(5.1f, -2.8f, 2.3f), new b3Vec3(b3Body_GetWorldCenter(body)), 1e-5f);
+            assertVec(new b3Vec3(5.1f, -2.8f, 2.3f), B3.b3ToVec3(b3Body_GetWorldCenter(body)), 1e-5f);
         } finally {
             b3DestroyWorld(world);
         }

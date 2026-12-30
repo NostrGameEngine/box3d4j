@@ -94,7 +94,7 @@ final class GyroscopicSolverTest {
                     }
                 }
                 for (int body = 0; body < bodyCount; body++) {
-                    b3Pos position = b3Body_GetPosition(bodies[body]);
+                    b3Vec3 position = B3.b3ToVec3(b3Body_GetPosition(bodies[body]));
                     b3Quat rotation = b3Body_GetRotation(bodies[body]);
                     b3Vec3 linear = b3Body_GetLinearVelocity(bodies[body]);
                     b3Vec3 angular = b3Body_GetAngularVelocity(bodies[body]);

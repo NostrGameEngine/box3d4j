@@ -31,7 +31,7 @@ import static org.box3d4j.B3.b3_dynamicBody;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.FloatBuffer;
+import java.nio.DoubleBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -47,7 +47,7 @@ final class ThreadedWaterTest {
     private static final int TASK_COUNT = 4;
     @Test
     void threadedBuoyancy() {
-        float[] reference = run(null);
+        double[] reference = run(null);
         ExecutorService pool = Executors.newFixedThreadPool(TASK_COUNT);
         try {
             for (int i = 0; i < 4; i++) {
@@ -64,7 +64,7 @@ final class ThreadedWaterTest {
         }
     }
 
-    private static float[] run(ExecutorService pool) {
+    private static double[] run(ExecutorService pool) {
         b3Recording rec = b3CreateRecording(0);
 
         b3WorldDef worldDef = b3DefaultWorldDef();
@@ -131,7 +131,7 @@ final class ThreadedWaterTest {
                 }
                 b3World_Step(worldId, 1.0f / 60, 4);
             }
-            FloatBuffer result = FloatBuffer.allocate(7 * BODY_COUNT);
+            DoubleBuffer result = DoubleBuffer.allocate(7 * BODY_COUNT);
             for (b3BodyId id : bodyIds) {
                 b3WorldTransform t = b3Body_GetTransform(id);
                 result.put(t.p.x).put(t.p.y).put(t.p.z).put(t.q.v.x).put(t.q.v.y).put(t.q.v.z).put(t.q.s);

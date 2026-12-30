@@ -830,7 +830,7 @@ final class B3RecPlayerPort {
         if (opcode == 0xE8) {
             parsed.info.aabb = new b3AABB(r.vec3(), r.vec3());
         } else {
-            parsed.info.origin = new b3Pos(r.vec3());
+            parsed.info.origin = r.pos();
             if (opcode == 0xE9 || opcode == 0xEB) {
                 proxy = readProxy(r);
             }
@@ -859,7 +859,7 @@ final class B3RecPlayerPort {
             for (int i = 0; i < count && r.ok; ++i) {
                 b3RecQueryHit hit = new b3RecQueryHit();
                 hit.shape = mapShape(player, r.u64());
-                hit.point = new b3Pos(r.vec3());
+                hit.point = r.pos();
                 hit.normal = r.vec3();
                 hit.fraction = r.f32();
                 r.u64();
@@ -871,7 +871,7 @@ final class B3RecPlayerPort {
         } else if (opcode == 0xEC) {
             b3RecQueryHit hit = new b3RecQueryHit();
             hit.shape = mapShape(player, r.u64());
-            hit.point = new b3Pos(r.vec3());
+            hit.point = r.pos();
             hit.normal = r.vec3();
             r.u64();
             hit.fraction = r.f32();

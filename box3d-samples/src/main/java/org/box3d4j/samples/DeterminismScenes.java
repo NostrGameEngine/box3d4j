@@ -22,6 +22,7 @@ import static org.box3d4j.B3.b3DestroyHull;
 import static org.box3d4j.B3.b3DestroyMesh;
 import static org.box3d4j.B3.b3DestroyWorld;
 import static org.box3d4j.B3.b3Hash;
+import static org.box3d4j.B3.b3IsDoublePrecision;
 import static org.box3d4j.B3.b3MakeBoxHull;
 import static org.box3d4j.B3.b3MulSV;
 import static org.box3d4j.B3.b3OffsetPos;
@@ -65,6 +66,21 @@ public final class DeterminismScenes {
     }
 
     private DeterminismScenes() {
+    }
+
+    static ByteBuffer transformBuffer() {
+        return ByteBuffer.allocate(b3IsDoublePrecision() ? 40 : 28).order(ByteOrder.LITTLE_ENDIAN);
+    }
+
+    static int hashTransform(int hash, ByteBuffer bytes, b3WorldTransform xf) {
+        bytes.clear();
+        if (b3IsDoublePrecision()) {
+            bytes.putDouble(xf.p.x).putDouble(xf.p.y).putDouble(xf.p.z);
+        } else {
+            bytes.putFloat((float) xf.p.x).putFloat((float) xf.p.y).putFloat((float) xf.p.z);
+        }
+        bytes.putFloat(xf.q.v.x).putFloat(xf.q.v.y).putFloat(xf.q.v.z).putFloat(xf.q.s);
+        return b3Hash(hash, bytes.array(), bytes.position());
     }
 
     public static SampleScene createScene(Scenario scenario, WorldDebugHooks hooks) {
@@ -129,7 +145,7 @@ public final class DeterminismScenes {
         final Scenario scenario;
         final b3BodyId focus = new b3BodyId();
         final b3BodyId[] bodies;
-        final ByteBuffer bytes = ByteBuffer.allocate(28).order(ByteOrder.LITTLE_ENDIAN);
+        final ByteBuffer bytes = DeterminismScenes.transformBuffer();
         SampleRandom random;
         b3HeightFieldData field;
         b3MeshData mesh;
@@ -239,10 +255,7 @@ public final class DeterminismScenes {
                 hash = B3_HASH_INIT;
                 for (b3BodyId body : bodies) {
                     b3WorldTransform xf = b3Body_GetTransform(body);
-                    bytes.clear();
-                    bytes.putFloat(xf.p.x).putFloat(xf.p.y).putFloat(xf.p.z)
-                            .putFloat(xf.q.v.x).putFloat(xf.q.v.y).putFloat(xf.q.v.z).putFloat(xf.q.s);
-                    hash = b3Hash(hash, bytes.array(), 28);
+                    hash = DeterminismScenes.hashTransform(hash, bytes, xf);
                 }
                 sleepStep = steps;
             }

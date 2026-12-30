@@ -79,16 +79,16 @@ public final class BodyCast {
         QueryResult[] result = { query(body, queryTransform) };
         SampleScene.StepHook queryStep = (float timeStep) -> result[0] = query(body, queryTransform);
         List<SampleControl> controls = List.of(
-                SampleControl.decimal("query-x", "Query X", () -> queryTransform.p.x,
+                SampleControl.decimal("query-x", "Query X", () -> (float) queryTransform.p.x,
                         (Float value) -> queryTransform.p.x = value, -20.0f, 20.0f, 0.5f, 1),
-                SampleControl.decimal("query-y", "Query Y", () -> queryTransform.p.y,
+                SampleControl.decimal("query-y", "Query Y", () -> (float) queryTransform.p.y,
                         (Float value) -> queryTransform.p.y = value, -5.0f, 20.0f, 0.5f, 1),
-                SampleControl.decimal("query-z", "Query Z", () -> queryTransform.p.z,
+                SampleControl.decimal("query-z", "Query Z", () -> (float) queryTransform.p.z,
                         (Float value) -> queryTransform.p.z = value, -20.0f, 20.0f, 0.5f, 1));
         SampleOverlay overlay = (SampleOverlay.Sink sink) -> drawOverlay(sink, cylinder, queryTransform,
                 result[0]);
         SampleScene.BoundsHook viewBounds = () -> new b3AABB(
-                new b3Pos(-16.0f, -1.0f, -5.0f), new b3Pos(8.0f, 8.0f, 5.0f));
+                new b3Vec3(-16.0f, -1.0f, -5.0f), new b3Vec3(8.0f, 8.0f, 5.0f));
         return new SampleScene("body-cast", world, body, queryStep, null, controls, false,
                 () -> b3DestroyHull(cylinder), overlay, viewBounds);
     }

@@ -226,7 +226,7 @@ final class CurrentWorldPairsTest {
                 for (int i = 0; i < bodies.length; i++) {
                     b3Pos position = b3Body_GetPosition(bodies[i]);
                     List<Integer> found = new ArrayList<>();
-                    b3World_OverlapAABB(world, new b3AABB(new b3Vec3(position), new b3Vec3(position)),
+                    b3World_OverlapAABB(world, new b3AABB(B3.b3ToVec3(position), B3.b3ToVec3(position)),
                             b3DefaultQueryFilter(),
                             (b3ShapeId shape, Object context) -> found.add(shape.index1), null);
                     assertEquals(List.of(shapes[i].index1), found);

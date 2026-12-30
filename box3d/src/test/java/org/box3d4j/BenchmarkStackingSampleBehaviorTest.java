@@ -31,7 +31,7 @@ final class BenchmarkStackingSampleBehaviorTest {
                 assertEquals(expected[i][0], counters.bodyCount, scene.name());
                 assertEquals(expected[i][1], counters.shapeCount, scene.name());
                 assertEquals(expected[i][2], counters.jointCount, scene.name());
-                assertTrue(Float.isFinite(scene.result().position.x), scene.name());
+                assertTrue(Double.isFinite(scene.result().position.x), scene.name());
             }
         }
     }

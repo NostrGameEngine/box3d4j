@@ -468,8 +468,14 @@ public final class B3 {
         return new b3Version(0, 2, 0);
     }
 
+    /**
+     * Reports whether this build stores world positions in double precision.
+     * Local vectors, rotations and solver inputs use floats in both builds.
+     *
+     * @return true for a mixed-precision build
+     */
     public static boolean b3IsDoublePrecision() {
-        return false;
+        return b3Pos.DOUBLE_PRECISION;
     }
 
     /**
@@ -590,7 +596,7 @@ public final class B3 {
     }
 
     public static float B3_HUGE() {
-        return 1.0e5f * lengthUnitsPerMeter;
+        return (b3IsDoublePrecision() ? 1.0e9f : 1.0e5f) * lengthUnitsPerMeter;
     }
 
     public static float B3_LINEAR_SLOP() {
@@ -1465,19 +1471,32 @@ public final class B3 {
     }
 
     public static b3Vec3 b3ToVec3(b3Pos p) {
-        return new b3Vec3(p);
+        return new b3Vec3((float) p.x, (float) p.y, (float) p.z);
     }
 
     public static float b3RoundDownFloat(double x) {
-        return (float) x;
+        float rounded = (float) x;
+        return b3IsDoublePrecision() && rounded > x ? Math.nextDown(rounded) : rounded;
     }
 
     public static float b3RoundUpFloat(double x) {
-        return (float) x;
+        float rounded = (float) x;
+        return b3IsDoublePrecision() && rounded < x ? Math.nextUp(rounded) : rounded;
     }
 
+    /**
+     * Subtracts world coordinates before narrowing the local displacement to float.
+     *
+     * @param a the destination
+     * @param b the origin
+     * @return the displacement from b to a
+     */
     public static b3Vec3 b3SubPos(b3Pos a, b3Pos b) {
-        return new b3Vec3(a.x - b.x, a.y - b.y, a.z - b.z);
+        return subtractPositionsInto(new b3Vec3(), a, b);
+    }
+
+    static b3Vec3 subtractPositionsInto(b3Vec3 out, b3Pos a, b3Pos b) {
+        return out.set((float) (a.x - b.x), (float) (a.y - b.y), (float) (a.z - b.z));
     }
 
     public static b3Pos b3OffsetPos(b3Pos p, b3Vec3 d) {
@@ -1495,12 +1514,12 @@ public final class B3 {
     }
 
     public static b3Vec3 b3InvTransformWorldPoint(b3WorldTransform t, b3Pos p) {
-        return b3InvRotateVector(t.q, new b3Vec3(p.x - t.p.x, p.y - t.p.y, p.z - t.p.z));
+        return b3InvRotateVector(t.q, b3SubPos(p, t.p));
     }
 
     public static b3Transform b3InvMulWorldTransforms(b3WorldTransform a, b3WorldTransform b) {
         return new b3Transform(
-                b3InvRotateVector(a.q, new b3Vec3(b.p.x - a.p.x, b.p.y - a.p.y, b.p.z - a.p.z)),
+                b3InvRotateVector(a.q, b3SubPos(b.p, a.p)),
                 b3InvMulQuat(a.q, b.q));
     }
 
@@ -1510,7 +1529,7 @@ public final class B3 {
     }
 
     public static b3Transform b3ToRelativeTransform(b3WorldTransform t, b3Pos base) {
-        return new b3Transform(new b3Vec3(t.p.x - base.x, t.p.y - base.y, t.p.z - base.z), t.q);
+        return new b3Transform(b3SubPos(t.p, base), t.q);
     }
 
     public static b3WorldTransform b3MakeWorldTransform(b3Transform t) {
@@ -1518,13 +1537,18 @@ public final class B3 {
     }
 
     public static b3AABB b3OffsetAABB(b3AABB localBox, b3Pos origin) {
-        return new b3AABB(
-                new b3Vec3(b3RoundDownFloat(origin.x + localBox.lowerBound.x),
-                        b3RoundDownFloat(origin.y + localBox.lowerBound.y),
-                        b3RoundDownFloat(origin.z + localBox.lowerBound.z)),
-                new b3Vec3(b3RoundUpFloat(origin.x + localBox.upperBound.x),
-                        b3RoundUpFloat(origin.y + localBox.upperBound.y),
-                        b3RoundUpFloat(origin.z + localBox.upperBound.z)));
+        b3AABB result = new b3AABB();
+        offsetAabbInto(result, localBox, origin);
+        return result;
+    }
+
+    static void offsetAabbInto(b3AABB out, b3AABB localBox, b3Pos origin) {
+        out.lowerBound.set(b3RoundDownFloat(origin.x + localBox.lowerBound.x),
+                b3RoundDownFloat(origin.y + localBox.lowerBound.y),
+                b3RoundDownFloat(origin.z + localBox.lowerBound.z));
+        out.upperBound.set(b3RoundUpFloat(origin.x + localBox.upperBound.x),
+                b3RoundUpFloat(origin.y + localBox.upperBound.y),
+                b3RoundUpFloat(origin.z + localBox.upperBound.z));
     }
 
     public static float b3Det(b3Matrix3 m) {
@@ -5957,7 +5981,7 @@ public final class B3 {
     }
 
     public static boolean b3IsValidPosition(b3Pos p) {
-        return b3IsValidVec3(p);
+        return Double.isFinite(p.x) && Double.isFinite(p.y) && Double.isFinite(p.z);
     }
 
     public static boolean b3IsValidWorldTransform(b3WorldTransform t) {

@@ -23,7 +23,7 @@ import static org.box3d4j.B3.b3DefaultWorldDef;
 import static org.box3d4j.B3.b3DestroyHeightField;
 import static org.box3d4j.B3.b3DestroyHull;
 import static org.box3d4j.B3.b3DestroyMesh;
-import static org.box3d4j.B3.b3Distance;
+import static org.box3d4j.B3.b3Length;
 import static org.box3d4j.B3.b3MakeBoxHull;
 import static org.box3d4j.B3.b3MakeQuatFromAxisAngle;
 import static org.box3d4j.B3.b3MakeTransformedBoxHull;
@@ -34,6 +34,7 @@ import static org.box3d4j.B3.b3Pos_zero;
 import static org.box3d4j.B3.b3Quat_identity;
 import static org.box3d4j.B3.b3RotateVector;
 import static org.box3d4j.B3.b3Shape_SetMesh;
+import static org.box3d4j.B3.b3SubPos;
 import static org.box3d4j.B3.b3Vec3_axisX;
 import static org.box3d4j.B3.b3Vec3_axisY;
 import static org.box3d4j.B3.b3Vec3_axisZ;
@@ -142,9 +143,9 @@ final class CollisionWorldSampleSupport {
                 SampleControl.decimal("scale-z", "Scale Z", () -> state.scale.z,
                         (Float value) -> state.setScale(state.scale.x, state.scale.y, value),
                         -2.0f, 2.0f, 0.1f, 1),
-                SampleControl.decimal("start-y", "Start Y", () -> state.start.y,
+                SampleControl.decimal("start-y", "Start Y", () -> (float) state.start.y,
                         (Float value) -> state.start.y = value, -2.0f, 2.0f, 0.1f, 1),
-                SampleControl.decimal("start-z", "Start Z", () -> state.start.z,
+                SampleControl.decimal("start-z", "Start Z", () -> (float) state.start.z,
                         (Float value) -> state.start.z = value, -2.0f, 2.0f, 0.1f, 1),
                 SampleControl.toggle("sphere-cast", "Sphere cast", () -> state.sphereCast,
                         (Boolean value) -> state.sphereCast = value));
@@ -633,7 +634,7 @@ final class CollisionWorldSampleSupport {
                 CastHit cast = casts[i];
                 CastHit truth = truths[i];
                 if (cast.hit) {
-                    float error = truth.hit ? b3Distance(cast.point, truth.point) : 0.0f;
+                    float error = truth.hit ? b3Length(b3SubPos(cast.point, truth.point)) : 0.0f;
                     sink.line(b3OffsetPos(cast.point, b3MulSV(3.0f, coneDirection)),
                             cast.point, b3_colorAqua);
                     sink.line(cast.point,

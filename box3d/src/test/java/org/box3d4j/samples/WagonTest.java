@@ -274,7 +274,7 @@ final class WagonTest {
         b3CreateHullShape(bodyId, shapeDef, box.base);
     }
 
-    private List<Float> runDeterminismScene(int workerCount) {
+    private List<Number> runDeterminismScene(int workerCount) {
         b3WorldId worldId = createVehicleWorld(workerCount);
         createGround(worldId, 0.0f);
 
@@ -303,7 +303,7 @@ final class WagonTest {
         Wagon wagon = createTestWagon(worldId, 0.0f);
 
         WagonInput input = new WagonInput(TROT, 0.0f, false);
-        List<Float> trace = new ArrayList<>();
+        List<Number> trace = new ArrayList<>();
         int horseContactSteps = 0;
         for (int i = 0; i < 8 * 60; ++i) {
             input.steer = i < 240 ? 0.05f : -0.05f;
@@ -518,7 +518,7 @@ final class WagonTest {
 
     @Test
     void multithreadedDeterminism() {
-        List<Float> reference = runDeterminismScene(1);
+        List<Number> reference = runDeterminismScene(1);
         for (int workers = 4; workers >= 1; workers--) {
             assertEquals(reference, runDeterminismScene(workers));
         }

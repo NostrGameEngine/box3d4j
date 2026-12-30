@@ -12,13 +12,11 @@ import static org.box3d4j.B3.b3DefaultBodyDef;
 import static org.box3d4j.B3.b3DefaultShapeDef;
 import static org.box3d4j.B3.b3DefaultWorldDef;
 import static org.box3d4j.B3.b3DestroyMesh;
-import static org.box3d4j.B3.b3Hash;
 import static org.box3d4j.B3.b3Vec3_one;
 import static org.box3d4j.B3.b3World_GetAwakeBodyCount;
 import static org.box3d4j.B3.b3World_GetBodyEvents;
 
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.List;
 import org.box3d4j.b3BodyDef;
 import org.box3d4j.b3BodyId;
@@ -156,7 +154,7 @@ public final class FallingRagdolls {
                     throw new IllegalStateException("zero move events with awake bodies");
                 }
                 hash = B3_HASH_INIT;
-                ByteBuffer bytes = ByteBuffer.allocate(28).order(ByteOrder.LITTLE_ENDIAN);
+                ByteBuffer bytes = DeterminismScenes.transformBuffer();
                 for (int i = 0; i < RAGDOLL_GRID_COUNT; ++i) {
                     for (int j = 0; j < RAGDOLL_GRID_COUNT; ++j) {
                         int groupIndex = i * RAGDOLL_GRID_COUNT + j;
@@ -165,12 +163,7 @@ public final class FallingRagdolls {
                             for (int b = 0; b < Human.BONE_COUNT; ++b) {
                                 b3WorldTransform transform = b3Body_GetTransform(
                                         human.bones[b].bodyId);
-                                bytes.clear();
-                                bytes.putFloat(transform.p.x).putFloat(transform.p.y)
-                                        .putFloat(transform.p.z).putFloat(transform.q.v.x)
-                                        .putFloat(transform.q.v.y).putFloat(transform.q.v.z)
-                                        .putFloat(transform.q.s);
-                                hash = b3Hash(hash, bytes.array(), 28);
+                                hash = DeterminismScenes.hashTransform(hash, bytes, transform);
                             }
                         }
                     }

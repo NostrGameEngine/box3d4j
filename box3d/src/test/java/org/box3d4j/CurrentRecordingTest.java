@@ -196,7 +196,7 @@ final class CurrentRecordingTest {
                     break;
                 case 0xEE:
                     bytes.putInt(start, 0);
-                    bytes.position(start + 60);
+                    bytes.position(start + (B3.b3IsDoublePrecision() ? 72 : 60));
                     int groups = bytes.getInt();
                     for (int i = 0; i < groups; i++) {
                         int offset = bytes.position();
