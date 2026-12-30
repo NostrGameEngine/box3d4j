@@ -44,7 +44,7 @@ final class MouseDragControllerTest {
             for (int i = 0; i < 30; ++i) {
                 b3World_Step(world, 1.0f / 60.0f, 4);
             }
-            float movedY = b3Body_GetPosition(body).y;
+            double movedY = b3Body_GetPosition(body).y;
             assertTrue(movedY > 0.2f, "body y=" + movedY);
 
             controller.end();

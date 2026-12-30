@@ -272,11 +272,11 @@ final class CollisionQuerySampleSupport {
                         (Float value) -> state.simplexIndex = clamp(Math.round(value), 0,
                                 Math.max(0, state.output.simplexCount - 1)),
                         0.0f, 19.0f, 1.0f),
-                SampleControl.decimal("shape-b-x", "Shape B X", () -> state.transformB.p.x,
+                SampleControl.decimal("shape-b-x", "Shape B X", () -> (float) state.transformB.p.x,
                         (Float value) -> state.transformB.p.x = value, -4.0f, 4.0f, 0.1f, 1),
-                SampleControl.decimal("shape-b-y", "Shape B Y", () -> state.transformB.p.y,
+                SampleControl.decimal("shape-b-y", "Shape B Y", () -> (float) state.transformB.p.y,
                         (Float value) -> state.transformB.p.y = value, -4.0f, 4.0f, 0.1f, 1),
-                SampleControl.decimal("shape-b-z", "Shape B Z", () -> state.transformB.p.z,
+                SampleControl.decimal("shape-b-z", "Shape B Z", () -> (float) state.transformB.p.z,
                         (Float value) -> state.transformB.p.z = value, -4.0f, 4.0f, 0.1f, 1));
         SampleOverlay overlay = (SampleOverlay.Sink sink) -> state.draw(sink);
         return new SampleScene("shape-distance", world, new b3BodyId(),

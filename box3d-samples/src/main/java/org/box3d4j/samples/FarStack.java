@@ -21,7 +21,7 @@ import org.box3d4j.b3WorldDef;
 import org.box3d4j.b3WorldId;
 
 /**
- * Direct float-build port of World / Far Stack.
+ * Direct port of World / Far Stack.
  */
 public final class FarStack {
     static final float MAX_OFFSET_KILOMETERS = 10000.0f;

@@ -10,7 +10,13 @@ static float randomFloat(float extent){return extent*(float)((int)(rng()%2049)-1
 static void w32(uint32_t v){uint8_t b[4]={(uint8_t)v,(uint8_t)(v>>8),(uint8_t)(v>>16),(uint8_t)(v>>24)};fwrite(b,1,4,stdout);}
 static void wf(float v){union{float f;uint32_t u;}x={v};w32(x.u);}
 static void wv(b3Vec3 v){wf(v.x);wf(v.y);wf(v.z);}
-static void wx(b3WorldTransform x){wv((b3Vec3){x.p.x,x.p.y,x.p.z});wv(x.q.v);wf(x.q.s);}
+static void wx(b3WorldTransform x)
+{
+    // Keep the entire input position. Rounding here changes the first contact on rotated terrain.
+    fwrite(&x.p, sizeof(x.p), 1, stdout);
+    wv(x.q.v);
+    wf(x.q.s);
+}
 static void blob(const void* p,int count){w32((uint32_t)count);fwrite(p,1,(size_t)count,stdout);}
 static void dump(b3WorldId id,int kind){
  b3World* w=b3GetWorldFromId(id);int count=0;for(int i=0;i<w->contacts.count;i++)if(w->contacts.data[i].contactId!=-1)count++;

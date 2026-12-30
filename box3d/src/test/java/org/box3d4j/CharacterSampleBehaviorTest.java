@@ -33,9 +33,9 @@ final class CharacterSampleBehaviorTest {
             }
             b3Pos position = b3Body_GetPosition(scene.focusBody());
             b3Vec3 velocity = b3Body_GetLinearVelocity(scene.focusBody());
-            assertTrue(Float.isFinite(position.x));
-            assertTrue(Float.isFinite(position.y));
-            assertTrue(Float.isFinite(position.z));
+            assertTrue(Double.isFinite(position.x));
+            assertTrue(Double.isFinite(position.y));
+            assertTrue(Double.isFinite(position.z));
             assertTrue(Float.isFinite(velocity.y));
         }
     }
@@ -62,7 +62,7 @@ final class CharacterSampleBehaviorTest {
             control(scene, "clip-velocity").activate();
             scene.step();
             scene.step();
-            assertTrue(Float.isFinite(scene.result().position.x));
+            assertTrue(Double.isFinite(scene.result().position.x));
         }
     }
 

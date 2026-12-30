@@ -18,7 +18,7 @@ import org.box3d4j.b3WorldDef;
 import org.box3d4j.b3WorldId;
 
 /**
- * Direct float-build port of World / Far Pyramid.
+ * Direct port of World / Far Pyramid.
  */
 public final class FarPyramid {
     static final float OFFSET_KILOMETERS = 10000.0f;

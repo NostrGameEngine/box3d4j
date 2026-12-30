@@ -137,7 +137,7 @@ final class BodyMoverTOITest {
                 String context = "sample=" + sample;
                 assertEquals(Float.floatToRawIntBits(fraction), Float.floatToRawIntBits(result.fraction),
                         context);
-                assertVec(point, new b3Vec3(result.point), context + " point");
+                assertVec(point, B3.b3ToVec3(result.point), context + " point");
                 assertVec(normal, result.normal, context + " normal");
                 if (hit < 0) {
                     assertEquals(0, result.shapeId.index1, context);

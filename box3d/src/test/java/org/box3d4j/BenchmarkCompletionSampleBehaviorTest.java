@@ -10,8 +10,9 @@ import static org.box3d4j.B3.b3DefaultBodyDef;
 import static org.box3d4j.B3.b3DefaultShapeDef;
 import static org.box3d4j.B3.b3DefaultWorldDef;
 import static org.box3d4j.B3.b3DestroyWorld;
-import static org.box3d4j.B3.b3Distance;
+import static org.box3d4j.B3.b3Length;
 import static org.box3d4j.B3.b3MakeCubeHull;
+import static org.box3d4j.B3.b3SubPos;
 import static org.box3d4j.B3.b3Vec3_zero;
 import static org.box3d4j.B3.b3World_GetCounters;
 import static org.box3d4j.B3.b3World_GetSensorEvents;
@@ -54,7 +55,7 @@ final class BenchmarkCompletionSampleBehaviorTest {
         try (SampleScene scene = BenchmarkChains.createScene()) {
             assertTopology(scene, 2501, 2501, 1875);
             scene.step();
-            assertTrue(Float.isFinite(scene.result().position.x));
+            assertTrue(Double.isFinite(scene.result().position.x));
         }
     }
 
@@ -80,7 +81,7 @@ final class BenchmarkCompletionSampleBehaviorTest {
             b3Pos before = b3Body_GetPosition(scene.focusBody());
             scene.step();
             b3Pos after = b3Body_GetPosition(scene.focusBody());
-            assertTrue(b3Distance(before, after) > 0.0f);
+            assertTrue(b3Length(b3SubPos(before, after)) > 0.0f);
         }
     }
 

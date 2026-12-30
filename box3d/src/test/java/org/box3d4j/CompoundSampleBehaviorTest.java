@@ -50,7 +50,7 @@ final class CompoundSampleBehaviorTest {
             assertEquals(4, data.get().meshes.length);
             assertEquals(8, data.get().spheres.length);
             scene.step();
-            assertTrue(Float.isFinite(scene.result().position.x));
+            assertTrue(Double.isFinite(scene.result().position.x));
             assertEquals(4, scene.controls().size());
             scene.controls().stream().filter(control -> control.id.equals("forward"))
                     .findFirst().orElseThrow().adjust(1);
@@ -97,7 +97,7 @@ final class CompoundSampleBehaviorTest {
             assertEquals(bodies, counters.bodyCount);
             assertEquals(shapes, counters.shapeCount);
             closeable.step();
-            assertTrue(Float.isFinite(closeable.result().position.x));
+            assertTrue(Double.isFinite(closeable.result().position.x));
         }
     }
 }

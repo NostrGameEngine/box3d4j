@@ -352,8 +352,8 @@ final class DebugSceneRenderer {
     }
 
     Vector3f worldToView(b3Pos position) {
-        return new Vector3f(position.x - renderOrigin.x, position.y - renderOrigin.y,
-                position.z - renderOrigin.z);
+        return new Vector3f((float) (position.x - renderOrigin.x), (float) (position.y - renderOrigin.y),
+                (float) (position.z - renderOrigin.z));
     }
 
     b3Pos viewToWorld(Vector3f position) {
@@ -978,15 +978,15 @@ final class DebugSceneRenderer {
         }
     }
 
-    private void line(b3Vec3 a, b3Vec3 b, int color) {
+    private void line(b3Pos a, b3Pos b, int color) {
         addLineVertex(a, color);
         addLineVertex(b, color);
     }
 
-    private void addLineVertex(b3Vec3 point, int rgb) {
-        linePositions.add(point.x - renderOrigin.x);
-        linePositions.add(point.y - renderOrigin.y);
-        linePositions.add(point.z - renderOrigin.z);
+    private void addLineVertex(b3Pos point, int rgb) {
+        linePositions.add((float) (point.x - renderOrigin.x));
+        linePositions.add((float) (point.y - renderOrigin.y));
+        linePositions.add((float) (point.z - renderOrigin.z));
         ColorRGBA color = color(rgb, 1.0f);
         lineColors.add(color.r);
         lineColors.add(color.g);
@@ -1081,8 +1081,8 @@ final class DebugSceneRenderer {
                     previousPosition.y + alpha * (currentPosition.y - previousPosition.y),
                     previousPosition.z + alpha * (currentPosition.z - previousPosition.z));
             presentedRotation.slerp(previousRotation, currentRotation, alpha);
-            node.setLocalTranslation(presentedPosition.x - origin.x,
-                    presentedPosition.y - origin.y, presentedPosition.z - origin.z);
+            node.setLocalTranslation((float) (presentedPosition.x - origin.x),
+                    (float) (presentedPosition.y - origin.y), (float) (presentedPosition.z - origin.z));
             node.setLocalRotation(presentedRotation);
         }
 

@@ -19,7 +19,7 @@ import static org.box3d4j.B3.b3MakeBoxHull;
 import static org.box3d4j.B3.b3MakeTransformedBoxHull;
 import static org.box3d4j.B3.b3MulSV;
 import static org.box3d4j.B3.b3Quat_identity;
-import static org.box3d4j.B3.b3Sub;
+import static org.box3d4j.B3.b3SubPos;
 import static org.box3d4j.B3.b3World_GetBodyEvents;
 import static org.box3d4j.B3.b3_dynamicBody;
 
@@ -68,7 +68,7 @@ public final class MoveEvent {
         b3CreateHullShape(body, shapeDef, dynamicBox.base);
 
         b3Pos center = b3Body_GetWorldCenterOfMass(body);
-        b3Vec3 r = b3Sub(pivot, center);
+        b3Vec3 r = b3SubPos(pivot, center);
         float rr = b3LengthSquared(r);
         if (rr > 0.0f) {
             b3Vec3 velocity = new b3Vec3(-10.0f, 0.0f, 0.0f);

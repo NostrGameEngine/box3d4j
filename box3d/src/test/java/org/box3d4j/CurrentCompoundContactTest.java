@@ -76,8 +76,9 @@ final class CurrentCompoundContactTest {
                 b3World_SetContactRecycleDistance(world, 0);
                 b3World_SetPreSolveCallback(world,
                         (b3ShapeId a, b3ShapeId b, b3Pos p, b3Vec3 n, Object c) -> {
-                            push(2, a.index1, b.index1, bits(p.x), bits(p.y), bits(p.z), bits(n.x), bits(n.y),
-                                    bits(n.z));
+                            b3Vec3 point = B3.b3ToVec3(p);
+                            push(2, a.index1, b.index1, bits(point.x), bits(point.y), bits(point.z),
+                                    bits(n.x), bits(n.y), bits(n.z));
                             return !(reject != 0 && frame == 0);
                         }, null);
                 b3BodyDef ad = body(bytes);

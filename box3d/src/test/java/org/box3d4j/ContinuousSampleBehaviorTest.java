@@ -83,7 +83,7 @@ final class ContinuousSampleBehaviorTest {
             assertEquals(bodies, counters.bodyCount);
             assertEquals(shapes, counters.shapeCount);
             closeable.step();
-            assertTrue(Float.isFinite(closeable.result().position.x));
+            assertTrue(Double.isFinite(closeable.result().position.x));
         }
     }
 

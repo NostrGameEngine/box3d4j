@@ -185,7 +185,7 @@ final class CurrentRestitutionTest {
             assertEquals(bytes.getInt(), worlds);
             assertEquals(bytes.getInt(), steps);
             assertEquals(137, worlds);
-            assertEquals(29990, steps);
+            assertEquals(B3.b3IsDoublePrecision() ? 29989 : 29990, steps);
             assertFalse(bytes.hasRemaining());
         } finally {
             if (world != null) {

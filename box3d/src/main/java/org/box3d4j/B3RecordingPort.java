@@ -239,7 +239,10 @@ final class B3RecordingPort {
     static final int B3_REC_HEADER_SIZE = 48;
     static final int B3_REC_VERSION_MAJOR = 9;
     static final int B3_REC_VERSION_MINOR = 11;
-    static final int SNAPSHOT_12_LAYOUT = 0xe5101bc8;
+    // Native layout fingerprints and flags from Box3D snapshot version 12 (64-bit ABI).
+    static final int SNAPSHOT_12_LAYOUT = B3.b3IsDoublePrecision() ? 0x54e8330c : 0xe5101bc8;
+    static final int SNAPSHOT_FLAGS = B3.b3IsDoublePrecision() ? 2 : 0;
+    private static final int BODY_SIM_BYTES = B3.b3IsDoublePrecision() ? 296 : 252;
 
     private B3RecordingPort() {
     }
@@ -482,7 +485,7 @@ final class B3RecordingPort {
             b3ShapeProxy proxy, b3QueryFilter filter) {
         QueryCapture q = new QueryCapture(recording, filter);
         q.writer.u32(b3StoreWorldId(world));
-        q.writer.vec3(origin);
+        q.writer.pos(origin);
         q.writer.shapeProxy(proxy);
         q.writer.queryFilter(filter);
         q.reserveCount();
@@ -493,7 +496,7 @@ final class B3RecordingPort {
             b3Vec3 translation, b3QueryFilter filter) {
         QueryCapture q = new QueryCapture(recording, filter);
         q.writer.u32(b3StoreWorldId(world));
-        q.writer.vec3(origin);
+        q.writer.pos(origin);
         q.writer.vec3(translation);
         q.writer.queryFilter(filter);
         q.reserveCount();
@@ -504,7 +507,7 @@ final class B3RecordingPort {
             b3ShapeProxy proxy, b3Vec3 translation, b3QueryFilter filter) {
         QueryCapture q = new QueryCapture(recording, filter);
         q.writer.u32(b3StoreWorldId(world));
-        q.writer.vec3(origin);
+        q.writer.pos(origin);
         q.writer.shapeProxy(proxy);
         q.writer.vec3(translation);
         q.writer.queryFilter(filter);
@@ -516,7 +519,7 @@ final class B3RecordingPort {
             b3Vec3 translation, b3QueryFilter filter) {
         QueryCapture q = new QueryCapture(recording, filter);
         q.writer.u32(b3StoreWorldId(world));
-        q.writer.vec3(origin);
+        q.writer.pos(origin);
         q.writer.vec3(translation);
         q.writer.queryFilter(filter);
         return q;
@@ -526,7 +529,7 @@ final class B3RecordingPort {
             b3Capsule mover, b3Vec3 translation, b3QueryFilter filter) {
         QueryCapture q = new QueryCapture(recording, filter);
         q.writer.u32(b3StoreWorldId(world));
-        q.writer.vec3(origin);
+        q.writer.pos(origin);
         q.writer.vec3(mover.center1);
         q.writer.vec3(mover.center2);
         q.writer.f32(mover.radius);
@@ -540,7 +543,7 @@ final class B3RecordingPort {
             b3Capsule mover, b3QueryFilter filter) {
         QueryCapture q = new QueryCapture(recording, filter);
         q.writer.u32(b3StoreWorldId(world));
-        q.writer.vec3(origin);
+        q.writer.pos(origin);
         q.writer.vec3(mover.center1);
         q.writer.vec3(mover.center2);
         q.writer.f32(mover.radius);
@@ -558,7 +561,7 @@ final class B3RecordingPort {
     static void captureCast(QueryCapture q, b3ShapeId id, b3Pos point, b3Vec3 normal, float fraction,
             long material, int triangle, int child, float result) {
         q.writer.u64(b3StoreShapeId(id));
-        q.writer.vec3(point);
+        q.writer.pos(point);
         q.writer.vec3(normal);
         q.writer.f32(fraction);
         q.writer.u64(material);
@@ -593,7 +596,7 @@ final class B3RecordingPort {
 
     static void finishQueryRayClosest(QueryCapture q, b3RayResult result) {
         q.writer.u64(b3StoreShapeId(result.shapeId));
-        q.writer.vec3(result.point);
+        q.writer.pos(result.point);
         q.writer.vec3(result.normal);
         q.writer.u64(result.userMaterialId);
         q.writer.f32(result.fraction);
@@ -937,7 +940,7 @@ final class B3RecordingPort {
         record(recording, 0x60, (WireWriter w) -> {
             w.u64(b3StoreShapeId(id));
             w.vec3(normal);
-            w.vec3(point);
+            w.pos(point);
             w.f32(density);
             w.vec3(velocity);
             w.f32(linearDrag);
@@ -1798,7 +1801,7 @@ final class B3RecordingPort {
             b3Quat rotation) {
         record(recording, 0x20, (B3RecordingPort.WireWriter w) -> {
             w.u64(b3StoreBodyId(body));
-            w.vec3(position);
+            w.pos(position);
             w.quat(rotation);
         });
     }
@@ -1828,7 +1831,7 @@ final class B3RecordingPort {
             float timeStep, boolean wake) {
         record(recording, 0x25, (B3RecordingPort.WireWriter w) -> {
             w.u64(b3StoreBodyId(body));
-            w.vec3(target.p);
+            w.pos(target.p);
             w.quat(target.q);
             w.f32(timeStep);
             w.bool(wake);
@@ -1840,7 +1843,7 @@ final class B3RecordingPort {
         record(recording, 0x26, (B3RecordingPort.WireWriter w) -> {
             w.u64(b3StoreBodyId(body));
             w.vec3(force);
-            w.vec3(point);
+            w.pos(point);
             w.bool(wake);
         });
     }
@@ -1867,7 +1870,7 @@ final class B3RecordingPort {
         record(recording, 0x29, (B3RecordingPort.WireWriter w) -> {
             w.u64(b3StoreBodyId(body));
             w.vec3(impulse);
-            w.vec3(point);
+            w.pos(point);
             w.bool(wake);
         });
     }
@@ -2005,7 +2008,7 @@ final class B3RecordingPort {
             return false;
         }
         int version = r.u32();
-        if (version != 12 || r.u32() != SNAPSHOT_12_LAYOUT || r.u32() != 0) {
+        if (version != 12 || r.u32() != SNAPSHOT_12_LAYOUT || r.u32() != SNAPSHOT_FLAGS) {
             return false;
         }
         int stepOffset = 64;
@@ -2058,35 +2061,39 @@ final class B3RecordingPort {
             int setIndex = r.i32();
             int simCount = r.i32();
             setIndices[set] = setIndex;
-            if (simCount < 0 || simCount > (end - r.cursor) / 252) {
+            if (simCount < 0 || simCount > (end - r.cursor) / BODY_SIM_BYTES) {
                 return false;
             }
             SeedBodySim[] ordered = new SeedBodySim[simCount];
             setBodyIds[set] = new int[simCount];
             for (int i = 0; i < simCount; ++i) {
-                int offset = take(r, 252);
+                int offset = take(r, BODY_SIM_BYTES);
                 if (offset < 0) {
                     return false;
                 }
                 SeedBodySim sim = new SeedBodySim();
                 sim.setIndex = setIndex;
-                sim.position = new b3Pos(vecAt(data, offset));
-                sim.rotation = quatAt(data, offset + 12);
-                sim.linearDamping = floatAt(data, offset + 236);
-                sim.angularDamping = floatAt(data, offset + 240);
-                sim.gravityScale = floatAt(data, offset + 244);
-                sim.bodyId = intAt(data, offset + 248);
-                sim.flags = intAt(data, offset + 40);
-                sim.worldCenter = new b3Pos(vecAt(data, offset + 28));
-                sim.minExtent = floatAt(data, offset + 44);
-                sim.maxExtent = vecAt(data, offset + 48);
-                sim.localCenter = vecAt(data, offset + 88);
-                sim.force = vecAt(data, offset + 100);
-                sim.torque = vecAt(data, offset + 112);
-                sim.inverseMass = floatAt(data, offset + 124);
-                sim.inertia = matrixAt(data, offset + 128);
-                sim.localInverseInertia = matrixAt(data, offset + 164);
-                sim.worldInverseInertia = matrixAt(data, offset + 200);
+                // The native struct aligns center0 to eight bytes after rotation0 in mixed mode.
+                int center = offset + (B3.b3IsDoublePrecision() ? 40 : 28);
+                int flags = center + (B3.b3IsDoublePrecision() ? 24 : 12);
+                int local = offset + (B3.b3IsDoublePrecision() ? 128 : 88);
+                sim.position = posAt(data, offset);
+                sim.rotation = quatAt(data, center - 16);
+                sim.worldCenter = posAt(data, center);
+                sim.flags = intAt(data, flags);
+                sim.minExtent = floatAt(data, flags + 4);
+                sim.maxExtent = vecAt(data, flags + 8);
+                sim.localCenter = vecAt(data, local);
+                sim.force = vecAt(data, local + 12);
+                sim.torque = vecAt(data, local + 24);
+                sim.inverseMass = floatAt(data, local + 36);
+                sim.inertia = matrixAt(data, local + 40);
+                sim.localInverseInertia = matrixAt(data, local + 76);
+                sim.worldInverseInertia = matrixAt(data, local + 112);
+                sim.linearDamping = floatAt(data, local + 148);
+                sim.angularDamping = floatAt(data, local + 152);
+                sim.gravityScale = floatAt(data, local + 156);
+                sim.bodyId = intAt(data, local + 160);
                 ordered[i] = sim;
                 setBodyIds[set][i] = sim.bodyId;
                 if (sims.put(sim.bodyId, sim) != null) {
@@ -3627,7 +3634,7 @@ final class B3RecordingPort {
                 r.u32();
                 b3ExplosionDef explosion = b3DefaultExplosionDef();
                 explosion.maskBits = r.u64();
-                explosion.position = new b3Pos(r.vec3());
+                explosion.position = r.pos();
                 explosion.radius = r.f32();
                 explosion.falloff = r.f32();
                 explosion.impulsePerArea = r.f32();
@@ -3687,7 +3694,7 @@ final class B3RecordingPort {
                 if (body == null) {
                     return false;
                 }
-                b3Body_SetTransform(body, new b3Pos(r.vec3()), r.quat());
+                b3Body_SetTransform(body, r.pos(), r.quat());
                 break;
             }
             case 0x22: {
@@ -3719,7 +3726,7 @@ final class B3RecordingPort {
                 if (body == null) {
                     return false;
                 }
-                b3WorldTransform target = new b3WorldTransform(new b3Pos(r.vec3()), r.quat());
+                b3WorldTransform target = new b3WorldTransform(r.pos(), r.quat());
                 b3Body_SetTargetTransform(body, target, r.f32(), r.bool());
                 break;
             }
@@ -3728,7 +3735,7 @@ final class B3RecordingPort {
                 if (body == null) {
                     return false;
                 }
-                b3Body_ApplyForce(body, r.vec3(), new b3Pos(r.vec3()), r.bool());
+                b3Body_ApplyForce(body, r.vec3(), r.pos(), r.bool());
                 break;
             }
             case 0x27: {
@@ -3752,7 +3759,7 @@ final class B3RecordingPort {
                 if (body == null) {
                     return false;
                 }
-                b3Body_ApplyLinearImpulse(body, r.vec3(), new b3Pos(r.vec3()), r.bool());
+                b3Body_ApplyLinearImpulse(body, r.vec3(), r.pos(), r.bool());
                 break;
             }
             case 0x2A: {
@@ -4140,7 +4147,7 @@ final class B3RecordingPort {
                 if (shape == null) {
                     return false;
                 }
-                B3.b3Shape_ApplyBuoyancy(shape, r.vec3(), new b3Pos(r.vec3()), r.f32(), r.vec3(),
+                B3.b3Shape_ApplyBuoyancy(shape, r.vec3(), r.pos(), r.f32(), r.vec3(),
                         r.f32(), r.f32(), r.bool());
                 break;
             }
@@ -5255,7 +5262,7 @@ final class B3RecordingPort {
             throw unsupportedSnapshot(version);
         }
         SnapshotConfig result = new SnapshotConfig();
-        if (r.u32() != SNAPSHOT_12_LAYOUT || r.u32() != 0) {
+        if (r.u32() != SNAPSHOT_12_LAYOUT || r.u32() != SNAPSHOT_FLAGS) {
             return null;
         }
         b3WorldDef def = result.def;
@@ -5440,6 +5447,15 @@ final class B3RecordingPort {
 
     private static float floatAt(byte[] d, int o) {
         return Float.intBitsToFloat(intAt(d, o));
+    }
+
+    private static b3Pos posAt(byte[] data, int offset) {
+        if (B3.b3IsDoublePrecision()) {
+            return new b3Pos(Double.longBitsToDouble(longAt(data, offset)),
+                    Double.longBitsToDouble(longAt(data, offset + 8)),
+                    Double.longBitsToDouble(longAt(data, offset + 16)));
+        }
+        return new b3Pos(vecAt(data, offset));
     }
 
     private static b3Vec3 vecAt(byte[] d, int o) {
@@ -5905,7 +5921,7 @@ final class B3RecordingPort {
         for (int i = 0; i < count; ++i) {
             RecordedCast h = new RecordedCast();
             h.shape = r.u64();
-            h.point = new b3Pos(r.vec3());
+            h.point = r.pos();
             h.normal = r.vec3();
             h.fraction = r.f32();
             h.material = r.u64();
@@ -5926,8 +5942,8 @@ final class B3RecordingPort {
     }
 
     private static boolean samePosition(b3Pos a, b3Pos b) {
-        return Float.floatToRawIntBits(a.x - b.x) == 0 && Float.floatToRawIntBits(a.y - b.y) == 0
-                && Float.floatToRawIntBits(a.z - b.z) == 0;
+        return Double.doubleToRawLongBits(a.x - b.x) == 0 && Double.doubleToRawLongBits(a.y - b.y) == 0
+                && Double.doubleToRawLongBits(a.z - b.z) == 0;
     }
 
     private static boolean replayQueryOverlapAabb(WireReader r, b3WorldId world) {
@@ -5958,7 +5974,7 @@ final class B3RecordingPort {
 
     private static boolean replayQueryOverlapShape(WireReader r, b3WorldId world) {
         r.u32();
-        b3Pos origin = new b3Pos(r.vec3());
+        b3Pos origin = r.pos();
         b3ShapeProxy proxy = readShapeProxy(r);
         b3QueryFilter filter = readQueryFilter(r);
         RecordedOverlap[] hits = readOverlapTail(r);
@@ -6006,7 +6022,7 @@ final class B3RecordingPort {
 
     private static boolean replayQueryCastRay(WireReader r, b3WorldId world) {
         r.u32();
-        b3Pos origin = new b3Pos(r.vec3());
+        b3Pos origin = r.pos();
         b3Vec3 translation = r.vec3();
         b3QueryFilter filter = readQueryFilter(r);
         RecordedCast[] hits = readCastTail(r);
@@ -6019,7 +6035,7 @@ final class B3RecordingPort {
 
     private static boolean replayQueryCastShape(WireReader r, b3WorldId world) {
         r.u32();
-        b3Pos origin = new b3Pos(r.vec3());
+        b3Pos origin = r.pos();
         b3ShapeProxy proxy = readShapeProxy(r);
         b3Vec3 translation = r.vec3();
         b3QueryFilter filter = readQueryFilter(r);
@@ -6033,11 +6049,11 @@ final class B3RecordingPort {
 
     private static boolean replayQueryCastRayClosest(WireReader r, b3WorldId world) {
         r.u32();
-        b3Pos origin = new b3Pos(r.vec3());
+        b3Pos origin = r.pos();
         b3Vec3 translation = r.vec3();
         b3QueryFilter filter = readQueryFilter(r);
         long shape = r.u64();
-        b3Pos point = new b3Pos(r.vec3());
+        b3Pos point = r.pos();
         b3Vec3 normal = r.vec3();
         long material = r.u64();
         float fraction = r.f32();
@@ -6055,7 +6071,7 @@ final class B3RecordingPort {
 
     private static boolean replayQueryCastMover(WireReader r, b3WorldId world) {
         r.u32();
-        b3Pos origin = new b3Pos(r.vec3());
+        b3Pos origin = r.pos();
         b3Capsule mover = new b3Capsule(r.vec3(), r.vec3(), r.f32());
         b3Vec3 translation = r.vec3();
         b3QueryFilter filter = readQueryFilter(r);
@@ -6083,7 +6099,7 @@ final class B3RecordingPort {
 
     private static boolean replayQueryCollideMover(WireReader r, b3WorldId world) {
         r.u32();
-        b3Pos origin = new b3Pos(r.vec3());
+        b3Pos origin = r.pos();
         b3Capsule mover = new b3Capsule(r.vec3(), r.vec3(), r.f32());
         b3QueryFilter filter = readQueryFilter(r);
         int count = r.i32();
@@ -6289,6 +6305,18 @@ final class B3RecordingPort {
             u32(Float.floatToRawIntBits(value));
         }
 
+        void pos(b3Pos value) {
+            if (B3.b3IsDoublePrecision()) {
+                u64(Double.doubleToRawLongBits(value.x));
+                u64(Double.doubleToRawLongBits(value.y));
+                u64(Double.doubleToRawLongBits(value.z));
+            } else {
+                f32((float) value.x);
+                f32((float) value.y);
+                f32((float) value.z);
+            }
+        }
+
         void vec3(b3Vec3 value) {
             f32(value.x);
             f32(value.y);
@@ -6371,7 +6399,7 @@ final class B3RecordingPort {
 
         void explosionDef(b3ExplosionDef value) {
             u64(value.maskBits);
-            vec3(value.position);
+            pos(value.position);
             f32(value.radius);
             f32(value.falloff);
             f32(value.impulsePerArea);
@@ -6379,7 +6407,7 @@ final class B3RecordingPort {
 
         void bodyDef(b3BodyDef value) {
             u32(value.type);
-            vec3(value.position);
+            pos(value.position);
             quat(value.rotation);
             vec3(value.linearVelocity);
             vec3(value.fixedRotation ? new b3Vec3() : value.angularVelocity);
@@ -6598,6 +6626,11 @@ final class B3RecordingPort {
             return u8() != 0;
         }
 
+        b3Pos pos() {
+            int offset = take(this, B3.b3IsDoublePrecision() ? 24 : 12);
+            return offset < 0 ? new b3Pos() : posAt(data, offset);
+        }
+
         b3Vec3 vec3() {
             return new b3Vec3(f32(), f32(), f32());
         }
@@ -6658,7 +6691,7 @@ final class B3RecordingPort {
         b3BodyDef bodyDef() {
             b3BodyDef value = b3DefaultBodyDef();
             value.type = i32();
-            value.position = new b3Pos(vec3());
+            value.position = pos();
             value.rotation = quat();
             value.linearVelocity = vec3();
             value.angularVelocity = vec3();

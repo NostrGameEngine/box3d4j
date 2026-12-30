@@ -105,14 +105,17 @@ final class ManifoldSampleSupport {
                 SampleControl.choice("feature", "Feature",
                         new String[] { "auto", "faceA", "faceB", "edgePair" },
                         () -> state.manualFeature, state::setManualFeature),
-                slider("bx", "Shape B X", () -> state.transformB.p.x,
-                        (Float value) -> state.setPosition(value, state.transformB.p.y, state.transformB.p.z),
+                slider("bx", "Shape B X", () -> (float) state.transformB.p.x,
+                        (Float value) -> state.setPosition(
+                                value, (float) state.transformB.p.y, (float) state.transformB.p.z),
                         -6.0f, 6.0f, 0.1f),
-                slider("by", "Shape B Y", () -> state.transformB.p.y,
-                        (Float value) -> state.setPosition(state.transformB.p.x, value, state.transformB.p.z),
+                slider("by", "Shape B Y", () -> (float) state.transformB.p.y,
+                        (Float value) -> state.setPosition(
+                                (float) state.transformB.p.x, value, (float) state.transformB.p.z),
                         -3.0f, 6.0f, 0.1f),
-                slider("bz", "Shape B Z", () -> state.transformB.p.z,
-                        (Float value) -> state.setPosition(state.transformB.p.x, state.transformB.p.y, value),
+                slider("bz", "Shape B Z", () -> (float) state.transformB.p.z,
+                        (Float value) -> state.setPosition(
+                                (float) state.transformB.p.x, (float) state.transformB.p.y, value),
                         -6.0f, 6.0f, 0.1f),
                 slider("rx", "Shape B rotation X", () -> state.rotation.x,
                         (Float value) -> state.setRotation(value, state.rotation.y, state.rotation.z),

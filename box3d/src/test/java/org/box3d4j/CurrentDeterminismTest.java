@@ -10,22 +10,24 @@ import org.box3d4j.samples.DeterminismScenes;
 import org.junit.jupiter.api.Test;
 
 /**
- * Exact single-precision goldens from current native test_determinism.c, for every worker count.
+ * Exact goldens from current native test_determinism.c, for every worker count.
  */
 final class CurrentDeterminismTest {
+    private static final boolean MIXED = B3.b3IsDoublePrecision();
+
     @Test
     void WavePileTest() {
-        check(WAVE_PILE, 300, 0x3155da54, 0, 0);
+        check(WAVE_PILE, MIXED ? 316 : 300, MIXED ? 0x7cb7d931 : 0x3155da54, 0, 0);
     }
 
     @Test
     void QuerySpawnTest() {
-        check(QUERY_SPAWN, 242, 0xf3ad9ba6, 59, 0xe3271f3d);
+        check(QUERY_SPAWN, 242, MIXED ? 0x489585e6 : 0xf3ad9ba6, 59, MIXED ? 0x5b4429dc : 0xe3271f3d);
     }
 
     @Test
     void MeshDropTest() {
-        check(MESH_DROP, 221, 0xd1421fcf, 0, 0);
+        check(MESH_DROP, 221, MIXED ? 0x33954b85 : 0xd1421fcf, 0, 0);
     }
 
     private static void check(DeterminismScenes.Scenario scenario, int sleepStep, int hash,

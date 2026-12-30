@@ -1,5 +1,6 @@
-// Build with Box3D 804557e, single precision, 64-bit pointers and validation disabled.
+// Build with Box3D 804557e, 64-bit pointers and validation disabled.
 #include "box3d/box3d.h"
+#include "body.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -255,10 +256,10 @@ int main(int argc, char** argv)
             memcpy(bytes, b3Recording_GetData(rec), size);
             if (seed != 0 && (kind == 7 || kind == 8 || kind == 16))
             {
-                // In these two-body snapshots the first shape starts at byte 1057. The raw
+                // The two body sims precede the first shape in these snapshots. The raw
                 // geometry union includes a process address. The registry follows the shape
                 // and carries the portable geometry ID and mesh scale used for replay.
-                const size_t geometry = 1057 + 176;
+                const size_t geometry = 553 + 2 * sizeof(b3BodySim) + 176;
                 const void* pointer = mesh != NULL ? (const void*)mesh : (const void*)field;
                 if (compound != NULL)
                 {

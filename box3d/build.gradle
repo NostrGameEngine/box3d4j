@@ -18,6 +18,43 @@ java {
     withJavadocJar()
 }
 
+if (rootProject.mixedPrecision) {
+    File singlePosition = file('src/main/java/org/box3d4j/b3Pos.java')
+    sourceSets.main.java.srcDir 'src/mixed/java'
+    sourceSets.main.java.exclude { FileTreeElement entry -> entry.file == singlePosition }
+    sourceSets.test.java.srcDir 'src/mixedTest/java'
+
+    // Build the native traces at the same precision as the engine and leave the checked-in
+    // single-precision fixtures unchanged.
+    Provider<Directory> traces = layout.buildDirectory.dir('native-fixtures')
+    TaskProvider<Exec> generateMixedFixtures = tasks.register('generateMixedFixtures', Exec) {
+        workingDir rootProject.projectDir
+        inputs.files(rootProject.fileTree('tools/parity') {
+            include '*.py', '*.h', '*.c', '*.cpp'
+        }, rootProject.fileTree('vendor/box3d') {
+            include 'include/**', 'src/**', 'shared/**', 'test/**'
+        })
+        outputs.dir traces
+        commandLine 'python3', '-B', 'tools/parity/mixed_fixtures.py', traces.get().asFile
+    }
+    sourceSets.test.resources.setSrcDirs([generateMixedFixtures, 'src/test/resources'])
+    tasks.named('processTestResources') {
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+
+    // Only probes whose input and output formats support both ABIs can run in this build.
+    List<String> mixedProbes = [
+        'BodyMutatorRecording', 'BroadPhase', 'Distance', 'DynamicTree', 'EmptySnapshot', 'HeightField',
+        'Hull', 'LargeWorld', 'Manifold', 'Math', 'Mesh', 'MoverPlane', 'NarrowPhase', 'QueryRecording',
+        'Recording911', 'Shape', 'SingleBuoyancy', 'SphereCapsule', 'WorldAdvancedRecording',
+        'WorldConfigRecording', 'WorldIsland', 'WorldStateHash'
+    ]
+    Set<String> supported = mixedProbes.collect { String name -> name + 'ParityTest.java' }.toSet()
+    sourceSets.test.java.exclude { FileTreeElement entry ->
+        entry.name.endsWith('ParityTest.java') && !supported.contains(entry.name)
+    }
+}
+
 def scalarSolverRuntime = configurations.create('scalarSolverRuntime') {
     canBeConsumed = false
     canBeResolved = true
@@ -55,6 +92,7 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    systemProperty 'box3d4j.test.mixedPrecision', rootProject.mixedPrecision
     workingDir = rootProject.projectDir
 }
 

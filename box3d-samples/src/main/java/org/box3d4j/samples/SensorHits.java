@@ -135,7 +135,7 @@ public final class SensorHits {
                 SampleControl.action("launch", "Launch", launch));
 
         SampleScene.StepHook beforeStep = (float timeStep) -> {
-            float x = b3Body_GetPosition(kinematicBody).x;
+            float x = (float) b3Body_GetPosition(kinematicBody).x;
             if (x > 1.0f) {
                 b3Body_SetLinearVelocity(kinematicBody,
                         new b3Vec3(-0.5f, 0.0f, 0.0f));

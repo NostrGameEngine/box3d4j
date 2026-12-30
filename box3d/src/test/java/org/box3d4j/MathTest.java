@@ -134,7 +134,7 @@ final class MathTest {
 
     @Test
     void worldBoundaryAndAabbHelpersRoundTrip() {
-        assertFalse(b3IsDoublePrecision());
+        assertEquals(Boolean.getBoolean("box3d4j.test.mixedPrecision"), b3IsDoublePrecision());
         b3Vec3 a = new b3Vec3(3.0f, -5.0f, 2.0f);
         b3Vec3 b = new b3Vec3(1.0f, 4.0f, -6.0f);
         b3Pos pa = b3ToPos(a);

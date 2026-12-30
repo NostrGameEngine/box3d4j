@@ -191,7 +191,9 @@ final class CurrentMeshContactTest {
     }
 
     private static void transform(ByteBuffer bytes, b3BodyDef body) {
-        body.position = new b3Pos(vector(bytes));
+        body.position = B3.b3IsDoublePrecision()
+                ? new b3Pos(bytes.getDouble(), bytes.getDouble(), bytes.getDouble())
+                : new b3Pos(vector(bytes));
         body.rotation = new b3Quat(vector(bytes), bytes.getFloat());
     }
 

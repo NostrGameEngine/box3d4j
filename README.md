@@ -92,6 +92,47 @@ install CMake and run `./gradlew solverBenchmarkAll -PbenchmarkArgs=1,90,150,2,l
 The harness checks the final state hashes. See the
 [benchmark results](BENCHMARK_RESULTS.md) for the workloads and hardware.
 
+## Mixed precision for large worlds
+
+The default build uses `float` throughout. Enable the equivalent of Box3D's
+`BOX3D_DOUBLE_PRECISION` at build time to keep small movements visible far
+from the origin.
+
+```bash
+./gradlew -Pbox3dDoublePrecision=true assemble
+./gradlew -Pbox3dDoublePrecision=true runDebugger -Psolver=simd
+```
+
+In this build, `b3Pos` stores three `double` coordinates. Body positions,
+world centers, world translations and world hit points use this type.
+Local geometry, rotations, velocities and both solvers still use `float`.
+`B3.b3IsDoublePrecision()` reports the active build. To see the difference
+in the debugger, select **World / Far Stack** and the **10000km** preset.
+
+```java
+b3Pos base = new b3Pos(10_000_000.0, 0.0, 0.0);
+b3Pos point = B3.b3OffsetPos(base, new b3Vec3(0.125f, 0, 0));
+b3Vec3 delta = B3.b3SubPos(point, base); // delta.x is 0.125f
+```
+
+Subtract positions before converting the result to a vector. At this
+distance a `float` coordinate is spaced one meter from the next. Calling
+`b3ToVec3` on both positions first would lose the entire displacement.
+
+Use the same flag for every Gradle invocation that should use mixed
+precision. Its JARs have a `-mixed` version suffix before any `-SNAPSHOT`
+and live under each module's `build/mixed/libs/`. Recompile your application
+with matching JARs. The field types differ, and `b3Pos` is independent of
+`b3Vec3` in this build. Record and replay with the same precision.
+
+The mixed test tasks use Python 3, Clang and Clang++ to regenerate native
+reference data from the submodule. The runtime has no native dependency.
+
+```bash
+./gradlew -Pbox3dDoublePrecision=true unitTest :box3d:coreUnitTest debuggerTest parityTest
+./gradlew -Pbox3dDoublePrecision=true simdUnitTest simdParityTest -PsimdVectorWide=true
+```
+
 ## Samples and debugger
 
 ```bash
@@ -171,8 +212,8 @@ manifolds.
 Regenerate older recordings and rebuild cooked meshes, height fields and
 compounds from their source geometry. Use `toBytes()` on meshes and height
 fields. For compounds, `b3ConvertCompoundToBytes` invalidates the original
-tree. Native comparisons use 64-bit release builds with single-precision
-floats. See the [migration notes](UPSTREAM_REVIEW.md).
+tree. Native comparisons use 64-bit builds with matching world precision.
+See the [migration notes](UPSTREAM_REVIEW.md).
 
 ## Documentation
 

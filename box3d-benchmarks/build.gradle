@@ -192,10 +192,12 @@ def nativeScalarDir = layout.buildDirectory.dir('native/c-scalar')
 def nativeAutovecDir = layout.buildDirectory.dir('native/c-scalar-autovec')
 def nativeSimdDir = layout.buildDirectory.dir('native/c-simd')
 
+String nativePrecision = '-DBOX3D_DOUBLE_PRECISION=' + (rootProject.mixedPrecision ? 'ON' : 'OFF')
+
 tasks.register('configureNativeScalar', Exec) {
     group = 'build'
     commandLine 'cmake', '-S', nativeSourceDir.asFile, '-B', nativeScalarDir.get().asFile,
-        '-DCMAKE_BUILD_TYPE=Release', '-DBOX3D4J_NATIVE_DISABLE_SIMD=ON',
+        '-DCMAKE_BUILD_TYPE=Release', nativePrecision, '-DBOX3D4J_NATIVE_DISABLE_SIMD=ON',
         '-DBOX3D4J_NATIVE_DISABLE_AUTOVECTORIZE=ON'
 }
 
@@ -209,7 +211,7 @@ tasks.register('buildNativeScalar', Exec) {
 tasks.register('configureNativeAutovec', Exec) {
     group = 'build'
     commandLine 'cmake', '-S', nativeSourceDir.asFile, '-B', nativeAutovecDir.get().asFile,
-        '-DCMAKE_BUILD_TYPE=Release', '-DBOX3D4J_NATIVE_DISABLE_SIMD=ON',
+        '-DCMAKE_BUILD_TYPE=Release', nativePrecision, '-DBOX3D4J_NATIVE_DISABLE_SIMD=ON',
         '-DBOX3D4J_NATIVE_DISABLE_AUTOVECTORIZE=OFF'
 }
 
@@ -223,7 +225,7 @@ tasks.register('buildNativeAutovec', Exec) {
 tasks.register('configureNativeSimd', Exec) {
     group = 'build'
     commandLine 'cmake', '-S', nativeSourceDir.asFile, '-B', nativeSimdDir.get().asFile,
-        '-DCMAKE_BUILD_TYPE=Release', '-DBOX3D4J_NATIVE_DISABLE_SIMD=OFF'
+        '-DCMAKE_BUILD_TYPE=Release', nativePrecision, '-DBOX3D4J_NATIVE_DISABLE_SIMD=OFF'
 }
 
 tasks.register('buildNativeSimd', Exec) {

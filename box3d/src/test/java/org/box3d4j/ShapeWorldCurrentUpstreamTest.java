@@ -132,7 +132,7 @@ final class ShapeWorldCurrentUpstreamTest {
                 }
             }
             assertTrue(haveMove);
-            float finalX = b3Body_GetPosition(ball).x;
+            double finalX = b3Body_GetPosition(ball).x;
             assertTrue(0.2f < finalX && finalX < 0.8f, "final x=" + finalX);
         } finally {
             b3DestroyWorld(world);

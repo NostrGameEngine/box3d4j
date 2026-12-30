@@ -38,9 +38,13 @@ final class NativeProbe {
     }
 
     private static List<String> compiler(Path root) {
-        return new ArrayList<>(List.of("clang", "-std=c17", "-O2", "-ffp-contract=off",
+        List<String> command = new ArrayList<>(List.of("clang", "-std=c17", "-O2", "-ffp-contract=off",
                 "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
                 "-I" + root.resolve("vendor/box3d/src"), "-pthread"));
+        if (B3.b3IsDoublePrecision()) {
+            command.add("-DBOX3D_DOUBLE_PRECISION");
+        }
+        return command;
     }
 
     private static synchronized List<String> engineObjects(Path root)

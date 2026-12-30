@@ -101,7 +101,7 @@ final class CurrentContinuousCollisionTest {
                     b3BodyEvents events = b3World_GetBodyEvents(world);
                     assertEquals(bytes.getInt(), events.moveCount);
                     b3WorldTransform transform = events.moveEvents[0].transform;
-                    assertVector(bytes, transform.p);
+                    assertVector(bytes, B3.b3ToVec3(transform.p));
                     assertVector(bytes, transform.q.v);
                     assertEquals(bytes.getInt(), Float.floatToRawIntBits(transform.q.s));
                     if (frame == 0) {

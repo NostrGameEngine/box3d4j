@@ -19,7 +19,7 @@ static b3WorldId Populate(int workerCount)
 	{
 		b3BodyDef bodyDef = b3DefaultBodyDef();
 		bodyDef.type = b3_dynamicBody;
-		bodyDef.position = (b3Vec3){4.0f * (i % 20), 10.0f + 4.0f * (i / 20), 0.0f};
+		bodyDef.position = (b3Pos){4.0f * (i % 20), 10.0f + 4.0f * (i / 20), 0.0f};
 		b3BodyId bodyId = b3CreateBody(worldId, &bodyDef);
 		b3CreateSphereShape(bodyId, &shapeDef, &sphere);
 	}
@@ -46,7 +46,7 @@ static void RunSensorTasks(int workerCount)
 	for (int i = 0; i < 33; ++i)
 	{
 		b3BodyDef bodyDef = b3DefaultBodyDef();
-		bodyDef.position = (b3Vec3){10.0f * i, 0.0f, 0.0f};
+		bodyDef.position = (b3Pos){10.0f * i, 0.0f, 0.0f};
 		b3BodyId bodyId = b3CreateBody(worldId, &bodyDef);
 		b3CreateSphereShape(bodyId, &shapeDef, &sphere);
 	}
@@ -66,7 +66,7 @@ static void RunCollideTasks(int workerCount)
 	for (int i = 0; i < 41; ++i)
 	{
 		b3BodyDef staticDef = b3DefaultBodyDef();
-		staticDef.position = (b3Vec3){10.0f * i, 0.0f, 0.0f};
+		staticDef.position = (b3Pos){10.0f * i, 0.0f, 0.0f};
 		b3BodyId staticBody = b3CreateBody(worldId, &staticDef);
 		b3CreateSphereShape(staticBody, &shapeDef, &sphere);
 
@@ -106,13 +106,13 @@ static void RunColoredContacts(int workerCount)
 	for (int i = 0; i < 65; ++i)
 	{
 		b3BodyDef staticDef = b3DefaultBodyDef();
-		staticDef.position = (b3Vec3){4.0f * i, 0.0f, 0.0f};
+		staticDef.position = (b3Pos){4.0f * i, 0.0f, 0.0f};
 		b3BodyId staticBody = b3CreateBody(worldId, &staticDef);
 		b3CreateSphereShape(staticBody, &shapeDef, &sphere);
 
 		b3BodyDef dynamicDef = b3DefaultBodyDef();
 		dynamicDef.type = b3_dynamicBody;
-		dynamicDef.position = (b3Vec3){4.0f * i + 1.5f, 0.0f, 0.0f};
+		dynamicDef.position = (b3Pos){4.0f * i + 1.5f, 0.0f, 0.0f};
 		b3BodyId dynamicBody = b3CreateBody(worldId, &dynamicDef);
 		b3CreateSphereShape(dynamicBody, &shapeDef, &sphere);
 	}

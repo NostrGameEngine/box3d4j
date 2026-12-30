@@ -1,14 +1,21 @@
 package org.box3d4j;
 
 /**
- * World position. The pinned single-precision build aliases this to {@code b3Vec3}.
+ * World position. The default build aliases this to {@code b3Vec3}.
  */
 public class b3Pos extends b3Vec3 {
+    static final boolean DOUBLE_PRECISION = false;
+
     public b3Pos() {
     }
 
     public b3Pos(float x, float y, float z) {
         super(x, y, z);
+    }
+
+    // Shared snapshot and recording readers decode full-width coordinates in the mixed build.
+    b3Pos(double x, double y, double z) {
+        this((float) x, (float) y, (float) z);
     }
 
     public b3Pos(b3Vec3 other) {
