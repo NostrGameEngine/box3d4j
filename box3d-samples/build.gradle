@@ -93,6 +93,8 @@ tasks.register('runSamples', JavaExec) {
     description = 'Runs the headless Box3D sample suite on Java 26.'
     classpath = sourceSets.main.runtimeClasspath + selectedSolverRuntime
     mainClass = 'org.box3d4j.samples.SampleRunner'
+    // Large World creates one million static bodies.
+    maxHeapSize = '6g'
     configureSolverRuntime(delegate)
 }
 
