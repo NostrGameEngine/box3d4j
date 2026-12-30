@@ -149,7 +149,7 @@ final class WorldDistanceJointParityTest {
     }
 
     private static void print(List<String> lines, String name, b3JointId j, b3BodyId b) {
-        b3Pos p = b3Body_GetPosition(b);
+        b3Vec3 p = B3.b3ToVec3(b3Body_GetPosition(b));
         b3Quat q = b3Body_GetRotation(b);
         b3Vec3 v = b3Body_GetLinearVelocity(b);
         b3Vec3 w = b3Body_GetAngularVelocity(b);

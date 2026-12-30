@@ -75,8 +75,8 @@ final class DebugDrawParityTest {
         return body;
     }
 
-    private static int bits(float value) {
-        return Float.floatToRawIntBits(value);
+    private static int bits(double value) {
+        return Float.floatToRawIntBits((float) value);
     }
 
     private static String runProbe() throws Exception {

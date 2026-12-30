@@ -173,7 +173,7 @@ final class WorldCcdParityTest {
     }
 
     private static void P(List<String> l, String n, b3BodyId b) {
-        b3Pos p = b3Body_GetPosition(b);
+        b3Vec3 p = B3.b3ToVec3(b3Body_GetPosition(b));
         b3Vec3 v = b3Body_GetLinearVelocity(b);
         b3AABB a = b3Body_ComputeAABB(b);
         l.add(f("%s %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x %08x", n, B(p.x), B(p.y), B(p.z),

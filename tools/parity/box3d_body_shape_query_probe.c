@@ -27,7 +27,7 @@ static void cast(const char* label, b3BodyCastResult result)
 	printf("%s %d %u %d %08x %d %llu %d", label, result.shapeId.index1, result.shapeId.generation,
 		result.hit ? 1 : 0, bits(result.fraction), result.triangleIndex,
 		(unsigned long long)result.userMaterialId, result.iterations);
-	vec(result.point);
+	vec(b3ToVec3(result.point));
 	vec(result.normal);
 	printf("\n");
 }
@@ -86,7 +86,7 @@ int main(void)
 	b3WorldCastOutput shapeRay = b3Shape_RayCast(sphereId, rayOrigin, rayTranslation);
 	printf("shape-ray %d %08x %d %d %d %d", shapeRay.hit ? 1 : 0, bits(shapeRay.fraction),
 		shapeRay.iterations, shapeRay.triangleIndex, shapeRay.childIndex, shapeRay.materialIndex);
-	vec(shapeRay.point);
+	vec(b3ToVec3(shapeRay.point));
 	vec(shapeRay.normal);
 	printf("\n");
 	printf("shape-closest");

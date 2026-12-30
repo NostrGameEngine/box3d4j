@@ -20,7 +20,7 @@ static int Write(const char* path)
 	b3WorldId worldId = b3CreateWorld(&worldDef);
 	b3BodyDef bodyDef = b3DefaultBodyDef();
 	bodyDef.type = b3_dynamicBody;
-	bodyDef.position = (b3Vec3){1.0f, 2.0f, 3.0f};
+	bodyDef.position = (b3Pos){1.0f, 2.0f, 3.0f};
 	b3BodyId bodyId = b3CreateBody(worldId, &bodyDef);
 	b3ShapeDef shapeDef = b3DefaultShapeDef();
 	b3Sphere sphere = {.center = {0.0f, 0.0f, 0.0f}, .radius = 0.5f};

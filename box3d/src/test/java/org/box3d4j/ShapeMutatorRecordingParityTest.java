@@ -87,7 +87,7 @@ final class ShapeMutatorRecordingParityTest {
 
             byte[] nativeBytes = Files.readAllBytes(nativeFile);
             byte[] javaBytes = b3Recording_GetData(recording);
-            b3Pos position = b3Body_GetPosition(body);
+            b3Vec3 position = B3.b3ToVec3(b3Body_GetPosition(body));
             b3Vec3 linearVelocity = b3Body_GetLinearVelocity(body);
             b3Vec3 angularVelocity = b3Body_GetAngularVelocity(body);
             String javaSummary = String.format(Locale.ROOT,

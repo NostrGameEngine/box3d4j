@@ -257,7 +257,7 @@ int main(int argc, char** argv)
 	b3BodyDef bodyDef = b3DefaultBodyDef();
 	bodyDef.type = b3_dynamicBody;
 	b3BodyId bodyA = b3CreateBody(world, &bodyDef);
-	bodyDef.position = (b3Vec3){2.0f, 0.5f, -1.0f};
+	bodyDef.position = (b3Pos){2.0f, 0.5f, -1.0f};
 	b3BodyId bodyB = b3CreateBody(world, &bodyDef);
 	b3Recording* recording = b3CreateRecording(64);
 	b3World_StartRecording(world, recording);

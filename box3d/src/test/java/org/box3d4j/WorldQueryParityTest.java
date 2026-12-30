@@ -112,8 +112,8 @@ final class WorldQueryParityTest {
         b3CreateSphereShape(b, sd, new b3Sphere(new b3Vec3(), radius));
     }
 
-    private static int q(float x) {
-        return Float.floatToRawIntBits(x);
+    private static int q(double x) {
+        return Float.floatToRawIntBits((float) x);
     }
 
     private static String f(String p, Object... x) {

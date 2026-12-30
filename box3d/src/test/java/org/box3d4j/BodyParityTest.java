@@ -175,7 +175,7 @@ final class BodyParityTest {
     }
 
     private static void pos(List<String> l, String n, b3Pos v) {
-        vec(l, n, v);
+        vec(l, n, B3.b3ToVec3(v));
     }
 
     private static String runProbe() throws Exception {

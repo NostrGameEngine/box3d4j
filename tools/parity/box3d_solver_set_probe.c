@@ -11,7 +11,7 @@ static b3BodyId SleepingBody(b3WorldId worldId, float x)
 {
 	b3BodyDef def = b3DefaultBodyDef();
 	def.type = b3_dynamicBody;
-	def.position = (b3Vec3){ x, 0.0f, 0.0f };
+	def.position = (b3Pos){ x, 0.0f, 0.0f };
 	def.isAwake = false;
 	return b3CreateBody(worldId, &def);
 }

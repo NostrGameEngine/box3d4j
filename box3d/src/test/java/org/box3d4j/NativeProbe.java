@@ -41,10 +41,14 @@ final class NativeProbe {
         List<String> command = new ArrayList<>(List.of("clang", "-std=c17", "-O2", "-ffp-contract=off",
                 "-DBOX3D_DISABLE_SIMD", "-I" + root.resolve("vendor/box3d/include"),
                 "-I" + root.resolve("vendor/box3d/src"), "-pthread"));
+        addPrecisionFlag(command);
+        return command;
+    }
+
+    static void addPrecisionFlag(List<String> command) {
         if (B3.b3IsDoublePrecision()) {
             command.add("-DBOX3D_DOUBLE_PRECISION");
         }
-        return command;
     }
 
     private static synchronized List<String> engineObjects(Path root)

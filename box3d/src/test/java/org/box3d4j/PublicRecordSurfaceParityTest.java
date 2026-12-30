@@ -32,12 +32,14 @@ final class PublicRecordSurfaceParityTest {
         List<String> command = new ArrayList<>(Arrays.asList("clang", "-x", "c", "-std=c17",
                 "-I" + new File(root, "vendor/box3d/include"), "-Xclang", "-ast-dump", "-fsyntax-only",
                 "-include", "box3d/box3d.h", "/dev/null"));
+        NativeProbe.addPrecisionFlag(command);
         Process process = new ProcessBuilder(command).directory(root).redirectErrorStream(true).start();
         String ast = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), ast);
 
         Map<String, Set<String>> records = parseRecords(ast);
-        assertEquals(115, records.size(), "unexpected public C record inventory");
+        assertEquals(B3.b3IsDoublePrecision() ? 118 : 115, records.size(),
+                "unexpected public C record inventory");
         for (Map.Entry<String, Set<String>> entry : records.entrySet()) {
             Class<?> javaType = Class.forName("org.box3d4j." + entry.getKey());
             Set<String> javaFields = new TreeSet<>();
