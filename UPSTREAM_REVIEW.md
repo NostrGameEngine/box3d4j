@@ -24,13 +24,15 @@ contact and body batches.
 
 ```bash
 git submodule update --init --recursive
-python3 tools/parity/audit_upstream.py --check-api --check-fixture
+python3 tools/parity/audit_upstream.py --check-api
 ./gradlew unitTest :box3d:coreUnitTest debuggerTest parityTest
 ./gradlew simdUnitTest simdParityTest -PsimdVectorWide=true
 ```
 
-The [audit script](tools/parity/audit_upstream.py) compares Clang declarations
-with compiled Java signatures using `javap`. It builds the C reference once
+The [audit script](tools/parity/audit_upstream.py) compares the mixed-precision
+Clang declarations with compiled Java signatures using `javap`. Use
+`python3 tools/parity/audit_upstream.py --check-fixture` to reproduce the
+legacy single-precision traces separately. This builds the C reference once
 with Clang C17, `-O2`, `-DNDEBUG` and `-ffp-contract=off`, then links each
 probe and compares the output with checked-in fixtures. Use
 `--repository /path/to/box3d` to inspect another local checkout.

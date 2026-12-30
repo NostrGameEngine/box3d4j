@@ -8,7 +8,7 @@ def requestedVersion = System.getenv('VERSION') ?: '0.1.0-SNAPSHOT'
 version = requestedVersion.startsWith('v') ? requestedVersion.substring(1) : requestedVersion
 description = 'Pure Java Box3D port with scalar and Java Vector API solver backends'
 
-String precision = providers.gradleProperty('box3dDoublePrecision').orElse('false').get()
+String precision = providers.gradleProperty('box3dDoublePrecision').orElse('true').get()
 if (!(precision in ['', 'true', 'false'])) {
     throw new GradleException('box3dDoublePrecision must be true or false')
 }

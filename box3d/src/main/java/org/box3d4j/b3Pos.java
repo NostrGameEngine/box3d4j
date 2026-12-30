@@ -1,7 +1,7 @@
 package org.box3d4j;
 
 /**
- * World position. The default build aliases this to {@code b3Vec3}.
+ * Single-precision world position backed by {@code b3Vec3}.
  */
 public class b3Pos extends b3Vec3 {
     static final boolean DOUBLE_PRECISION = false;

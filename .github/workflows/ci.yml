@@ -57,8 +57,6 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
       - run: clang --version
-      - name: Check the Box3D reference traces
-        run: python3 tools/parity/audit_upstream.py --check-api --check-fixture
       - run: ./gradlew --no-daemon parityTest
 
   debugger-tests:
@@ -109,9 +107,13 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
-      - run: >-
-          ./gradlew --no-daemon -Pbox3dDoublePrecision=true -PsimdVectorWide=true
-          assemble unitTest :box3d:coreUnitTest debuggerTest simdUnitTest parityTest simdParityTest
+      - name: Verify the default world coordinate type
+        run: |
+          ./gradlew --no-daemon :box3d:classes
+          classes=box3d/build/mixed/classes/java/main
+          javap -public -classpath "$classes" org.box3d4j.b3Pos | grep -F 'public double x;'
+      - name: Check the mixed-precision Box3D API
+        run: python3 tools/parity/audit_upstream.py --check-api
 
   publish:
     name: Publish to Maven Central

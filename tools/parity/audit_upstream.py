@@ -32,7 +32,8 @@ def inventory(include, java):
 
 
 def java_api(classes):
-    sources = sorted(FACADE.parent.glob("*.java"))
+    sources = sorted(path for path in FACADE.parent.glob("*.java") if path.name != "b3Pos.java")
+    sources.append(ROOT / "box3d/src/mixed/java/org/box3d4j/b3Pos.java")
     subprocess.run(["javac", "-proc:none", "--release", "11", "-encoding", "UTF-8", "-d", classes,
                     *sources], check=True)
     names = ["org.box3d4j.B3"]
@@ -59,8 +60,8 @@ def java_api(classes):
 
 def check_api(source, java):
     ast = subprocess.check_output([
-        "clang", "-std=c17", "-x", "c", "-I", source / "include", "-Xclang", "-ast-dump=json",
-        "-fsyntax-only", "-"
+        "clang", "-std=c17", "-x", "c", "-DBOX3D_DOUBLE_PRECISION", "-I", source / "include",
+        "-Xclang", "-ast-dump=json", "-fsyntax-only", "-"
     ], input=b'#include "box3d/box3d.h"\n')
     methods = set()
     fields = set()
@@ -70,6 +71,9 @@ def check_api(source, java):
             continue
         members = node.get("inner", [])
         if node["kind"] == "FunctionDecl":
+            # box3d.h renames the linker symbol to detect mismatched builds. Callers use b3CreateWorld.
+            if name == "b3CreateWorldDoublePrecision":
+                name = "b3CreateWorld"
             methods.add((name, sum(m["kind"] == "ParmVarDecl" for m in members)))
         if node["kind"] == "RecordDecl" and node.get("completeDefinition"):
             fields.update((name, m["name"]) for m in members if m["kind"] == "FieldDecl" and m.get("name"))
