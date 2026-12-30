@@ -16,11 +16,23 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: NostrGameEngine/mokavm
+          ref: e47cf1d7a866af3eae2fbf27a1bda3f89fad539a
+          path: .gradle/web/mokavm
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Install the MokaVM snapshot
+        run: bash box3d-samples/web/install-mokavm.sh .gradle/web/mokavm
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v6
       - name: Compile the examples to WebAssembly
         run: bash box3d-samples/web/build.sh -PwebBuildNumber="$GITHUB_RUN_ID"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
@@ -29,7 +41,9 @@ jobs:
 
   deploy:
     needs: build
-    if: github.event_name == 'release' && !github.event.repository.private
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name == 'release' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
     concurrency: github-pages
     permissions:

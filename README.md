@@ -79,14 +79,15 @@ at the origin and 10,000 km away.
 | Left drag | Grab a dynamic body |
 | Middle click | Launch a sphere |
 
-### Web demo
+### [Web demo](https://ngengine.org/box3d4j/)
 
-Browser timings do not predict native performance. The build downloads
-[jMonkeyEngine PR #3132](https://github.com/jMonkeyEngine/jmonkeyengine/pull/3132)
-and compiles the examples to WebAssembly with [MokaVM](https://github.com/NostrGameEngine/mokavm)
-`0.18.0-SNAPSHOT`. Local Maven snapshots take precedence over Maven Central.
+The examples run in WebAssembly. Browser timings do not predict native performance.
+To build locally, install the [MokaVM snapshot](https://github.com/NostrGameEngine/mokavm/commit/e47cf1d7a866af3eae2fbf27a1bda3f89fad539a)
+with JDK 25. The web build uses JDK 21 and downloads
+[jMonkeyEngine PR #3132](https://github.com/jMonkeyEngine/jmonkeyengine/pull/3132).
 
 ```bash
+bash box3d-samples/web/install-mokavm.sh ../mokavm
 bash box3d-samples/web/build.sh
 python3 -m http.server 8080 --bind 127.0.0.1 --directory box3d-samples/web/build/mixed/site
 ```
@@ -100,7 +101,7 @@ rotations and both solvers use `float`. For single precision throughout,
 build with `-Pbox3dDoublePrecision=false`. Recompile your application when
 switching precision and use matching JARs and recordings.
 
-**Solvers.** The Java 11 core works on its own. For SIMD, add the scalar
+**Solvers.** The core and scalar solver run on Java 11. For SIMD, add the scalar
 and SIMD provider JARs and launch Java 26 with
 `--add-modules jdk.incubator.vector -Dbox3d4j.solver=simd`.
 Try it in the viewer with `./gradlew runDebugger -Psolver=simd`.
