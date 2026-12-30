@@ -61,13 +61,13 @@ git submodule update --init --recursive
 Both run on Java 26.
 
 ```bash
-./gradlew runSamples     # Run all 224 samples without graphics
+./gradlew runSamples     # Run 224 samples without graphics (6 GiB heap limit)
 ./gradlew runDebugger    # Open the jMonkeyEngine viewer
 ```
 
 In [Shapes / Single Buoyancy](box3d-samples/src/main/java/org/box3d4j/samples/SingleBuoyancy.java),
-the box has half the density of water, so it floats half submerged. Try a
-sphere or capsule, too. In **World / Far Stack**, compare the same stack
+the box floats half submerged because its density is half that of water.
+Switch to a sphere or capsule. **World / Far Stack** compares stacks
 at the origin and 10,000 km away.
 
 | Control | Action |
