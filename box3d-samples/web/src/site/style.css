@@ -1,0 +1,81 @@
+:root {
+    color-scheme: dark;
+    --accent: #73f5c2;
+    --line: #2a3338;
+    background: #0c1115;
+    color: #f3f6f7;
+    font: 16px/1.5 system-ui, sans-serif;
+}
+body { margin: 0; }
+#home {
+    width: min(1180px, 86%);
+    margin: auto;
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+}
+header, footer, .brand, .source, button, .label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+header, footer { justify-content: space-between; }
+header { padding: 28px 0; border-bottom: 1px solid var(--line); }
+footer { padding: 22px 0; border-top: 1px solid var(--line); color: #9fadb6; font-size: 14px; }
+.brand { font-weight: 650; letter-spacing: -.03em; }
+.source { gap: 6px; color: #d3dcde; font-size: 15px; }
+.source span { font-size: 20px; }
+a { color: inherit; text-decoration: none; }
+p a { text-decoration: underline #66817e; text-underline-offset: 4px; }
+a:hover, .brand svg, h1 span, .label { color: var(--accent); }
+main {
+    display: grid;
+    grid-template-columns: 45% 55%;
+    align-items: center;
+    padding: 54px 0;
+}
+.label, footer span {
+    font: 600 12px/1.5 ui-monospace, monospace;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+}
+.label::before { content: ''; width: 30px; height: 2px; background: currentColor; }
+h1 {
+    font-size: clamp(72px, 9.4vw, 134px);
+    line-height: 1;
+    letter-spacing: -.035em;
+    margin: 18px 0 26px -.05em;
+    font-weight: 740;
+}
+p { color: #d2dcde; font-size: clamp(19px, 1.65vw, 24px); max-width: 20em; margin: 0; }
+button {
+    background: var(--accent);
+    color: #08251d;
+    font: 700 17px/1.4 system-ui, sans-serif;
+    cursor: pointer;
+    border: 0;
+    border-radius: 9px;
+    padding: 17px 26px;
+    margin: 34px 0 18px;
+}
+button:hover { background: #a4ffda; }
+button:disabled { cursor: progress; }
+:focus-visible { outline: 3px solid white; outline-offset: 5px; }
+.note, [role=alert] { font-size: 15px; max-width: 27em; color: #a2b1b8; }
+[role=alert] { margin-top: 12px; color: #ffb495; }
+.scene { width: 100%; height: auto; }
+#jme { position: fixed; inset: 0; visibility: hidden; outline: none; touch-action: none; }
+body.running { overflow: hidden; }
+.running #home { display: none; }
+@media (max-width: 760px) {
+    #home { width: 89%; }
+    header, footer { font-size: 14px; padding: 18px 0; }
+    .source, .note { font-size: 13px; }
+    .brand { gap: 7px; }
+    .brand svg { width: 24px; }
+    main { grid-template-columns: 1fr; gap: 10px; padding: 40px 0 16px; }
+    .label, footer span { font-size: 10px; }
+    h1 { font-size: clamp(70px, 20vw, 96px); margin: 12px 0 18px; }
+    button { margin: 24px 0 14px; padding: 14px 22px; }
+    .scene { max-width: 420px; justify-self: center; }
+}

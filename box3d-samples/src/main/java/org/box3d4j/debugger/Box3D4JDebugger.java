@@ -33,6 +33,8 @@ import com.jme3.scene.Spatial;
 import com.jme3.scene.debug.Grid;
 import com.jme3.scene.shape.Quad;
 import com.jme3.system.AppSettings;
+import com.jme3.system.JmeSystem;
+import com.jme3.system.Platform;
 import com.jme3.texture.Image;
 import com.jme3.texture.Texture;
 import com.jme3.texture.Texture2D;
@@ -168,11 +170,17 @@ public final class Box3D4JDebugger extends SimpleApplication {
         renderer = new DebugSceneRenderer(assetManager, rootNode, meshInstancing);
         System.out.println("box3d4j viewer: renderer=" + settings.getRenderer()
                 + ", meshInstancing=" + meshInstancing);
+        boolean browser = JmeSystem.getPlatform() == Platform.Web;
         workerCount = configuredWorkerCount(Runtime.getRuntime().availableProcessors());
         taskScheduler = new ViewerTaskScheduler(workerCount);
         physicsLoop = new ViewerPhysicsLoop();
         for (SampleCatalog.Entry entry : SampleCatalog.entries()) {
-            if (entry.hasLiveScene()) {
+            if (!entry.hasLiveScene()) {
+                continue;
+            }
+            if (browser && "Shapes / Single Buoyancy".equals(entry.qualifiedName())) {
+                liveSamples.add(0, entry);
+            } else {
                 liveSamples.add(entry);
             }
         }
@@ -764,7 +772,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
         addText(Math.round(targetHz) + " Hz", 255.0f, toolbarY + 19.0f, 15.0f, TEXT, 20.0f);
         addText(liveSamples.get(sampleIndex).qualifiedName(), 368.0f, toolbarY + 20.0f,
                 17.0f, TEXT, 20.0f);
-        tooltipText = addText("", Math.max(650.0f, content - 255.0f), toolbarY + 20.0f,
+        tooltipText = addText("", Math.max(626.0f, content - 282.0f), toolbarY + 20.0f,
                 13.0f, MUTED, 20.0f);
 
         stateText = addText("", 14.0f, 8.0f, 14.0f, GREEN, 20.0f);
@@ -1202,7 +1210,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
         Vector2f cursor = inputManager.getCursorPosition();
         HitTarget target = targetAt(cursor.x, cursor.y);
         tooltipText.setText(target == null
-                ? (cursor.x < contentWidth() ? "LMB grab   MMB shoot   RMB orbit   wheel zoom" : "")
+                ? (cursor.x < contentWidth() ? "LMB grab  MMB shoot  RMB orbit  Wheel zoom" : "")
                 : target.tooltip);
     }
 

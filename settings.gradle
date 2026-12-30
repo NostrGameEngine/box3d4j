@@ -23,3 +23,16 @@ include 'box3d-solver-scalar'
 include 'box3d-solver-simd'
 include 'box3d-samples'
 include 'box3d-benchmarks'
+
+if (providers.gradleProperty('webEngine').isPresent()) {
+    File engine = file(providers.gradleProperty('webEngine').get())
+    pluginManagement.includeBuild(new File(engine, 'jme3-webimage-plugin').absolutePath)
+    includeBuild(engine) {
+        dependencySubstitution {
+            ['core', 'effects', 'webgl2', 'plugins', 'plugins-json', 'plugins-json-gson'].each { String name ->
+                substitute module("org.jmonkeyengine:jme3-${name}:3.10.0-SNAPSHOT") using project(":jme3-${name}")
+            }
+        }
+    }
+    include ':box3d-samples:web'
+}

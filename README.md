@@ -1,12 +1,13 @@
 # box3d4j
 
 An experimental Java 11 port of [Box3D](https://github.com/erincatto/box3d/tree/804557eb957ae77454c33f09b34a23bd4ffb0708),
-Erin Catto's 3D physics engine. The core uses no JNI and keeps Box3D's
+Erin Catto's 3D physics engine, for [Nostr Game Engine](https://ngengine.org/)
+and [jMonkeyEngine](https://jmonkeyengine.org/). The core uses no JNI and keeps Box3D's
 `b3...` names. Most functions are static methods on `org.box3d4j.B3`.
 
 > [!WARNING]
 > **box3d4j is an experimental, AI-assisted port with limited human review.**
-> Test your scenes and recordings on your target hardware before shipping.
+> For a more stable option, consider [the original Box3D](https://github.com/erincatto/box3d).
 
 ## Quick start
 
@@ -77,6 +78,20 @@ at the origin and 10,000 km away.
 | Right drag / wheel | Orbit / zoom |
 | Left drag | Grab a dynamic body |
 | Middle click | Launch a sphere |
+
+### Web demo
+
+Browser timings do not predict native performance. The build downloads
+[jMonkeyEngine PR #3132](https://github.com/jMonkeyEngine/jmonkeyengine/pull/3132)
+and compiles the examples to WebAssembly with [MokaVM](https://github.com/NostrGameEngine/mokavm)
+`0.18.0-SNAPSHOT`. Local Maven snapshots take precedence over Maven Central.
+
+```bash
+bash box3d-samples/web/build.sh
+python3 -m http.server 8080 --bind 127.0.0.1 --directory box3d-samples/web/build/mixed/site
+```
+
+Open [localhost:8080](http://127.0.0.1:8080/) and select **Load examples**.
 
 ## Engine integration
 

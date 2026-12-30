@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>box3d4j · Interactive physics examples</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./start.js"></script>
+</head>
+<body>
+  <div id="home">
+    <header>
+      <a class="brand" href="https://ngengine.org/">
+        <svg width="32" height="34" viewBox="0 0 32 34" fill="none" stroke="currentColor"
+             stroke-linejoin="round" stroke-width="2.4" aria-hidden="true">
+          <path d="M16 2 30 9.5V25L16 32 2 25V9.5Z M2 9.5 16 17 30 9.5 M16 17V32 M9 6 23 13.25V21"/>
+        </svg>
+        Nostr Game Engine
+      </a>
+      <a class="source" href="https://github.com/NostrGameEngine/box3d4j">
+        View on GitHub <span aria-hidden="true">↗</span>
+      </a>
+    </header>
+    <main>
+      <section>
+        <div class="label">Interactive physics examples</div>
+        <h1>box3d<span>4j</span></h1>
+        <p>A Java port of <a href="https://github.com/erincatto/box3d">Box3D</a>
+          for <a href="https://ngengine.org/">Nostr Game Engine</a> and <a href="https://jmonkeyengine.org/">jMonkeyEngine</a>.</p>
+        <button id="open" type="button">
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path d="M3 1 17 9 3 17Z" fill="currentColor"/>
+          </svg>
+          <span aria-live="polite">Load examples</span>
+        </button>
+        <p class="note">These examples run in your browser using WebAssembly.
+          Browser timings do not predict native performance.</p>
+        <p role="alert" hidden></p>
+        <noscript>Enable JavaScript to run the examples.</noscript>
+      </section>
+      <img class="scene" src="./scene.svg" alt="" width="620" height="550">
+    </main>
+    <footer>
+      <span>WebAssembly GC &nbsp; / &nbsp; WebGL 2</span>
+      <a href="https://github.com/NostrGameEngine/box3d4j#samples-and-debugger">Controls ↗</a>
+    </footer>
+  </div>
+  <canvas id="jme" tabindex="0" aria-label="Interactive Box3D sample browser"></canvas>
+</body>
+</html>

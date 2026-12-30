@@ -1,0 +1,36 @@
+// The engine and the Web Image plugin are independent Gradle builds.
+// Resolve their compiler, plugin and class library from the same MokaVM snapshot.
+String snapshot = '0.18.0-SNAPSHOT'
+
+Closure addSnapshots = { RepositoryHandler repositories ->
+    repositories.mavenLocal {
+        mavenContent { snapshotsOnly() }
+        content { includeModuleByRegex 'org.ngengine', 'mokavm-.*' }
+    }
+    repositories.maven {
+        url = 'https://central.sonatype.com/repository/maven-snapshots/'
+        mavenContent { snapshotsOnly() }
+        content { includeModuleByRegex 'org.ngengine', 'mokavm-.*' }
+    }
+}
+
+settingsEvaluated { Settings settings ->
+    if (settings.pluginManagement.repositories.empty) {
+        settings.pluginManagement.repositories.gradlePluginPortal()
+    }
+    addSnapshots(settings.pluginManagement.repositories)
+    addSnapshots(settings.dependencyResolutionManagement.repositories)
+}
+
+beforeProject { Project project ->
+    if (project.rootProject.name != 'box3d4j') {
+        addSnapshots(project.repositories)
+    }
+    project.configurations.configureEach { Configuration configuration ->
+        configuration.resolutionStrategy.eachDependency { DependencyResolveDetails dependency ->
+            if (dependency.requested.group == 'org.ngengine' && dependency.requested.name.startsWith('mokavm-')) {
+                dependency.useVersion(snapshot)
+            }
+        }
+    }
+}

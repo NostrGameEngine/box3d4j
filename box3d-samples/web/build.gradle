@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+    id 'org.jmonkeyengine.webimage'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+}
+
+dependencies {
+    implementation(project(':box3d-samples')) {
+        exclude group: 'org.jmonkeyengine'
+    }
+    implementation project(':box3d-solver-scalar')
+    implementation 'org.jmonkeyengine:jme3-webgl2:3.10.0-SNAPSHOT'
+    implementation 'org.jmonkeyengine:jme3-effects:3.10.0-SNAPSHOT'
+}
+
+jmeWebImage {
+    mainClass = 'org.box3d4j.debugger.Box3D4JDebugger'
+    title = 'box3d4j'
+    debug = providers.gradleProperty('webDebug').isPresent()
+}
+
+tasks.register('site', Sync) {
+    group = 'distribution'
+    description = 'Assemble the static sample browser for GitHub Pages.'
+    into layout.buildDirectory.dir('site')
+    from(tasks.named('buildWebBundle')) {
+        exclude 'index.html', 'start.js'
+    }
+    from 'src/site'
+    from(rootProject.file('LICENSE')) { into 'licenses' }
+    from(rootProject.file('box3d/src/main/resources/META-INF')) {
+        include 'LICENSE-*.txt'
+        into 'licenses'
+    }
+    from(new File(providers.gradleProperty('webEngine').get(), 'LICENSE.md')) {
+        rename { 'jMonkeyEngine.md' }
+        into 'licenses'
+    }
+}
+
+// The metadata scanner reads project JARs before the Wasm compiler runs.
+tasks.named { String name -> name == 'generateNativeImageMetadata' }.configureEach {
+    dependsOn configurations.runtimeClasspath
+}
