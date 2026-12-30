@@ -1,47 +1,52 @@
 # Porting status
 
-Box3D4J follows the [Box3D source in vendor/box3d](https://github.com/erincatto/box3d/tree/804557eb957ae77454c33f09b34a23bd4ffb0708).
-The core and scalar provider target Java 11. The SIMD provider uses the
-Java 26 Vector API. All three share world management, joints, geometry,
-recording and replay. Native code is used for testing.
+The reference is [Box3D `804557e`](https://github.com/erincatto/box3d/tree/804557eb957ae77454c33f09b34a23bd4ffb0708)
+in `vendor/box3d`. The core, scalar provider and SIMD provider share the
+same geometry, joints, world state and replay code.
 
 ## Coverage
 
 | Check | Scope |
 | --- | --- |
-| Public API | 651 exported and 126 inline C functions checked by name and arity, plus 759 public fields checked by name in mixed precision. |
-| Upstream tests | Of 390 subtests and measurements across 30 suites, 380 have Java tests or comparison probes. The other 10 cover the private C allocator and container macros. |
-| Samples | The [catalog test](box3d/src/test/java/org/box3d4j/SampleCatalogCoverageTest.java) matches all 215 active upstream registrations by category and name. The Java catalog also contains nine additional entries, for a total of 224. |
-| Binary data | Recording 9.11 and snapshot 12 on 64-bit hosts. The snapshot layout and flags identify the world precision. |
-| Solver | Core fallback, scalar and SIMD tests cover contact impulses, body states, events, queries and replay across selected worker counts. |
+| [Public API](tools/parity/audit_upstream.py) | 777 C functions checked by name and argument count, 759 public fields by name in mixed precision. |
+| [Upstream tests](box3d/src/test/java/org/box3d4j/UpstreamUnitInventoryParityTest.java) | 380 of 390 cases map to Java tests or comparisons. The other ten exercise private C allocation and container code. |
+| [Samples](box3d/src/test/java/org/box3d4j/SampleCatalogCoverageTest.java) | All 215 active Box3D examples matched by category and name, plus nine Java entries. |
 
-The [test inventory](box3d/src/test/java/org/box3d4j/UpstreamUnitInventoryParityTest.java)
-identifies Java coverage by method name or by a named test for the same
-behavior. Some tests exercise related cases together. Run the
-[native comparisons](UPSTREAM_REVIEW.md) to check numerical behavior.
-Some comparisons use raw bits or complete byte streams and others allow
-floating-point tolerances. Inventory counts alone cannot establish
-identical behavior for all inputs.
+Numerical tests compare raw bits, state hashes or values within a tolerance.
+Some traces round positions to `float`. State hashes and recordings retain
+the full coordinate precision.
 
-## Large worlds
+## Compatibility
 
-The C single-precision build runs 389 of the 390 cases. Its mixed build
-also runs `TestMotionLockJointFar` at 10,000,000 m. Java tests both anchor
-configurations at that distance by default and at 4,096 m with
-`-Pbox3dDoublePrecision=false`. Both use a 1 mm separation limit.
+- **Upgrading.** Remove `useCurrentRevision` from world setup. Rebuild saved
+  meshes, height fields and compounds from the original geometry. Calling
+  `b3ConvertCompoundToBytes` invalidates the original tree.
+- **Large worlds.** Use `B3.b3SubPos` for local displacements. At 10,000 km,
+  rounding both positions to `float` first can erase a 12.5 cm difference.
+  [Tests](box3d/src/test/java/org/box3d4j/LargeWorldParityTest.java)
+  compare stacks, fast-moving bodies and queries at the origin and 10,000 km away.
+- **Wind and buoyancy.** Apply forces per shape before each step. Drag uses
+  the previous step duration.
+- **Recordings.** Use recording 9.11 and snapshot 12 with matching precision
+  on 64-bit hosts. Recreate older captures. The [replay tests](box3d/src/test/java/org/box3d4j/Recording911ParityTest.java)
+  compare 68 Java and C recordings byte for byte after normalizing world IDs.
+- **World IDs.** The Java registry grows to 65,535 slots. A slot retires
+  when its generation counter runs out.
 
-The mixed build regenerates precision-dependent unit test traces using
-the [native fixture generator](tools/parity/mixed_fixtures.py). It also
-runs the [large-world scenarios](box3d/src/test/java/org/box3d4j/LargeWorldParityTest.java)
-at the origin and 10,000 km away against the C build with
-`BOX3D_DOUBLE_PRECISION`. The mixed parity suite covers selected native
-probes, including state hashes, recording, queries and buoyancy. The
-complete set of legacy single-precision probes runs with the flag set to `false`.
-Several diagnostic traces compare float projections of positions. The
-determinism tests hash full-width world transforms and the recording
-tests compare full-width position data.
+## Reproducing the checks
 
-Java uses object handles, garbage-collected storage and Java callbacks.
-Thread timing, native stack layout, pointer identity and the native sample
-renderer are outside the comparison. The samples use jMonkeyEngine for
-interactive debugging.
+After [setting up the build](README.md#build-and-test), run the API audit
+and the native comparisons for both solvers.
+
+```bash
+python3 tools/parity/audit_upstream.py --check-api
+./gradlew parityTest simdParityTest -PsimdVectorWide=true
+```
+
+The default build regenerates [mixed-precision fixtures](tools/parity/mixed_fixtures.py)
+from the submodule. Run the legacy single-precision comparisons separately.
+
+```bash
+python3 tools/parity/audit_upstream.py --check-fixture
+./gradlew -Pbox3dDoublePrecision=false parityTest simdParityTest -PsimdVectorWide=true
+```
