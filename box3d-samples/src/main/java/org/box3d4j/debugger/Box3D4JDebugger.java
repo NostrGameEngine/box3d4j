@@ -26,7 +26,9 @@ import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.post.FilterPostProcessor;
 import com.jme3.post.filters.FXAAFilter;
+import com.jme3.renderer.Camera;
 import com.jme3.renderer.Caps;
+import com.jme3.renderer.queue.RenderQueue;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
@@ -35,13 +37,6 @@ import com.jme3.scene.shape.Quad;
 import com.jme3.system.AppSettings;
 import com.jme3.system.JmeSystem;
 import com.jme3.system.Platform;
-import com.jme3.texture.Image;
-import com.jme3.texture.Texture;
-import com.jme3.texture.Texture2D;
-import com.jme3.texture.image.ColorSpace;
-import com.jme3.util.BufferUtils;
-import com.jme3.util.SkyFactory;
-import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -108,7 +103,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
     private float targetHz = 60.0f;
     private float statusElapsed = 1.0f;
     private float drawMilliseconds;
-    private long snapshotNanos;
+    private float snapshotFraction;
     private b3Counters displayedCounters = new b3Counters();
     private b3Profile displayedProfile = new b3Profile();
     private int displayedWorkerCount = 1;
@@ -202,6 +197,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
         if (cam.getWidth() != viewportWidth || cam.getHeight() != viewportHeight) {
             viewportWidth = cam.getWidth();
             viewportHeight = cam.getHeight();
+            updateCameraDepthRange();
             uiDirty = true;
         }
         updateOrbit();
@@ -317,16 +313,19 @@ public final class Box3D4JDebugger extends SimpleApplication {
         displayedCapturing = playback.isCapturing();
         displayedPlayback = playback.isPlayingBack();
         displayedDiverged = playback.hasDiverged();
-        snapshotNanos = System.nanoTime();
+        snapshotFraction = 0.0f;
         snapshotDirty = false;
     }
 
     private float interpolationAlpha() {
-        if (snapshotNanos == 0L || scene == null) {
-            return 1.0f;
+        if (paused || scene == null) {
+            snapshotFraction = 1.0f;
+        } else {
+            // Before scheduling the next batch the accumulator includes the time since
+            // the completed step. Never rewind a pose while waiting for the next snapshot.
+            snapshotFraction = Math.max(snapshotFraction, Math.min(1.0f, accumulator / scene.timeStep()));
         }
-        double elapsed = (System.nanoTime() - snapshotNanos) * 1.0e-9;
-        return (float) Math.min(1.0, elapsed / scene.timeStep());
+        return snapshotFraction;
     }
 
     private void schedulePhysicsBatch() {
@@ -399,32 +398,15 @@ public final class Box3D4JDebugger extends SimpleApplication {
     }
 
     private void configureSky() {
-        int width = 256;
-        int height = 128;
-        ByteBuffer pixels = BufferUtils.createByteBuffer(width * height * 4);
-        ColorRGBA zenith = color(0x08192E);
-        ColorRGBA horizon = color(0x46758C);
-        ColorRGBA ground = color(0x17242A);
-        for (int y = 0; y < height; ++y) {
-            float latitude = y / (float) (height - 1);
-            ColorRGBA row = latitude < 0.5f
-                    ? zenith.clone().interpolateLocal(horizon, latitude * 2.0f)
-                    : horizon.clone().interpolateLocal(ground, (latitude - 0.5f) * 2.0f);
-            for (int x = 0; x < width; ++x) {
-                pixels.put((byte) Math.round(255.0f * row.r));
-                pixels.put((byte) Math.round(255.0f * row.g));
-                pixels.put((byte) Math.round(255.0f * row.b));
-                pixels.put((byte) 0xFF);
-            }
-        }
-        pixels.flip();
-        Texture2D texture = new Texture2D(new Image(Image.Format.RGBA8, width, height,
-                pixels, ColorSpace.Linear));
-        texture.setMagFilter(Texture.MagFilter.Bilinear);
-        texture.setMinFilter(Texture.MinFilter.BilinearNoMipMaps);
-        Spatial sky = SkyFactory.createSky(assetManager, texture, Vector3f.UNIT_XYZ,
-                SkyFactory.EnvMapType.EquirectMap);
-        sky.setName("viewer-sky");
+        Geometry sky = new Geometry("viewer-sky", new Quad(1.0f, 1.0f));
+        sky.setQueueBucket(RenderQueue.Bucket.Sky);
+        sky.setCullHint(Spatial.CullHint.Never);
+        sky.setShadowMode(RenderQueue.ShadowMode.Off);
+        Material gradient = new Material(assetManager, "Box3D/Sky.j3md");
+        gradient.setColor("Zenith", color(0x08192E));
+        gradient.setColor("Horizon", color(0x46758C));
+        gradient.setColor("Ground", color(0x17242A));
+        sky.setMaterial(gradient);
         rootNode.attachChild(sky);
     }
 
@@ -709,7 +691,7 @@ public final class Box3D4JDebugger extends SimpleApplication {
                 bounds.upperBound.y - bounds.lowerBound.y,
                 bounds.upperBound.z - bounds.lowerBound.z);
         cameraSceneRadius = Math.max(1.0f, 0.5f * extent.length());
-        float distance = Math.max(7.0f, 1.45f * extent.length());
+        float distance = Math.max(10.0f, 1.45f * extent.length());
         Vector3f direction = fitDirection(extent);
         cam.setLocation(cameraTarget.add(direction.mult(distance)));
         cam.lookAt(cameraTarget, Vector3f.UNIT_Y);
@@ -719,14 +701,24 @@ public final class Box3D4JDebugger extends SimpleApplication {
     private void updateCameraDepthRange() {
         float distance = cam.getLocation().distance(cameraTarget);
         Vector2f range = depthRange(distance, cameraSceneRadius);
-        cam.setFrustumPerspective(45.0f, cam.getWidth() / (float) cam.getHeight(),
-                range.x, range.y);
+        configureProjection(cam, contentWidth(), range);
+    }
+
+    static void configureProjection(Camera camera, float visibleWidth, Vector2f range) {
+        // Keep the optical axis in the visible area without changing picking coordinates.
+        float width = Math.max(1, camera.getWidth());
+        float height = Math.max(1, camera.getHeight());
+        float top = range.x * (float) Math.tan(Math.toRadians(22.5));
+        float halfWidth = top * width / height;
+        float shift = top * (width - Math.min(width, visibleWidth)) / height;
+        camera.setFrustum(range.x, range.y, shift - halfWidth, shift + halfWidth, top, -top);
     }
 
     static Vector2f depthRange(float cameraDistance, float sceneRadius) {
-        float radius = Math.max(1.0f, sceneRadius);
-        float near = Math.max(0.1f, cameraDistance - 1.35f * radius);
-        float far = Math.max(near + 10.0f, cameraDistance + 1.35f * radius);
+        // The fit uses moving bodies only. Leave room for the floor, grid and moving objects.
+        float margin = Math.max(30.0f, Math.max(1.35f * sceneRadius, 0.45f * cameraDistance));
+        float near = Math.max(0.1f, cameraDistance - margin);
+        float far = cameraDistance + Math.max(100.0f, margin);
         return new Vector2f(near, far);
     }
 
@@ -772,8 +764,8 @@ public final class Box3D4JDebugger extends SimpleApplication {
         addText(Math.round(targetHz) + " Hz", 255.0f, toolbarY + 19.0f, 15.0f, TEXT, 20.0f);
         addText(liveSamples.get(sampleIndex).qualifiedName(), 368.0f, toolbarY + 20.0f,
                 17.0f, TEXT, 20.0f);
-        tooltipText = addText("", Math.max(626.0f, content - 282.0f), toolbarY + 20.0f,
-                13.0f, MUTED, 20.0f);
+        tooltipText = content >= 908.0f
+                ? addText("", content - 282.0f, toolbarY + 20.0f, 13.0f, MUTED, 20.0f) : null;
 
         stateText = addText("", 14.0f, 8.0f, 14.0f, GREEN, 20.0f);
         statsText = addText("", 126.0f, 8.0f, 14.0f, TEXT, 20.0f);
@@ -899,6 +891,14 @@ public final class Box3D4JDebugger extends SimpleApplication {
                 : displayedCapturing ? "RECORDING" : paused ? "PAUSED" : "RUNNING";
         stateText.setText(mode);
         stateText.setColor(displayedCapturing ? AMBER : paused ? AMBER : GREEN);
+        if (contentWidth() < 940.0f) {
+            statsText.setText(String.format(Locale.ROOT,
+                    "Step %,d   Bodies %d   Contacts %d   Physics %.1f ms   FPS %d%s%s",
+                    stepCount, displayedCounters.bodyCount, displayedCounters.contactCount,
+                    displayedProfile.step, Math.round(timer.getFrameRate()),
+                    displayedDragging ? "   GRABBING" : "", displayedDiverged ? "   DIVERGED" : ""));
+            return;
+        }
         statsText.setText(String.format(Locale.ROOT,
                 "Step %,d   Bodies %d   Shapes %d   Contacts %d   Joints %d   Physics %.1f ms   Solve"
                         + " %.1f ms   Draw %.1f ms   FPS %d   Substeps %d   Workers %d%s%s",

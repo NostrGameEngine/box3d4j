@@ -1,0 +1,19 @@
+MaterialDef Debugger Sky {
+    MaterialParameters {
+        Color Zenith
+        Color Horizon
+        Color Ground
+    }
+    Technique {
+        VertexShader GLSL300 GLSL150 GLSL100: Common/MatDefs/Post/Post.vert
+        FragmentShader GLSL300 GLSL150 GLSL100: Box3D/Sky.frag
+        WorldParameters {
+            ProjectionMatrixInverse
+            ViewMatrixInverse
+        }
+        RenderState {
+            DepthWrite Off
+            DepthFunc Equal
+        }
+    }
+}

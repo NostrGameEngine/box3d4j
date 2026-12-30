@@ -34,6 +34,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Triangle;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
+import com.jme3.renderer.Camera;
 import com.jme3.renderer.queue.RenderQueue;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Mesh;
@@ -61,6 +62,7 @@ import org.box3d4j.samples.IssueHullCrash;
 import org.box3d4j.samples.MeshViewer;
 import org.box3d4j.samples.MoverOverlap;
 import org.box3d4j.samples.RayCurtain;
+import org.box3d4j.samples.SampleOverlay;
 import org.box3d4j.samples.SampleScene;
 import org.box3d4j.samples.SimpleCompound;
 import org.box3d4j.samples.TriangleAndHull;
@@ -86,9 +88,18 @@ final class DebugSceneRendererTest {
             assertEquals(0.0f, shape.getLocalTranslation().x, 1.0e-6f);
 
             b3Body_SetTransform(body, new b3Pos(10.0f, 0.0f, 0.0f), b3Quat_identity);
-            renderer.capture(world, org.box3d4j.samples.SampleOverlay.EMPTY);
+            renderer.capture(world, SampleOverlay.EMPTY);
             renderer.present(0.5f);
             assertEquals(5.0f, shape.getLocalTranslation().x, 1.0e-5f);
+
+            for (int step = 2; step <= 6; step++) {
+                b3Body_SetTransform(body, new b3Pos(10.0f * step, 0.0f, 0.0f), b3Quat_identity);
+                renderer.capture(world, SampleOverlay.EMPTY);
+                renderer.present(0.0f);
+                assertEquals(10.0f * (step - 1), shape.getLocalTranslation().x, 1.0e-5f);
+            }
+            renderer.present(1.0f);
+            assertEquals(60.0f, shape.getLocalTranslation().x, 1.0e-5f);
         } finally {
             b3DestroyWorld(world);
             renderer.present(1.0f);
@@ -180,6 +191,21 @@ final class DebugSceneRendererTest {
     }
 
     @Test
+    void projectionCentersTheSceneBesideTheSidebarAndKeepsTheGridVisible() {
+        Camera camera = new Camera(1280, 800);
+        camera.setParallelProjection(false);
+        camera.setLocation(new Vector3f(0, 0, 10));
+        camera.lookAt(Vector3f.ZERO, Vector3f.UNIT_Y);
+        Vector2f range = Box3D4JDebugger.depthRange(10.0f, 1.0f);
+        Box3D4JDebugger.configureProjection(camera, 920.0f, range);
+        Vector3f center = camera.getScreenCoordinates(Vector3f.ZERO);
+        assertEquals(460.0f, center.x, 0.001f);
+        assertEquals(400.0f, center.y, 0.001f);
+        assertTrue(range.x < 1.0f);
+        assertTrue(range.y > 10.0f + (float) Math.sqrt(20 * 20 + 20 * 20));
+    }
+
+    @Test
     void largePyramidSharesMeshesAndUsesHardwareInstancing() {
         Node root = new Node("root");
         DebugSceneRenderer renderer = new DebugSceneRenderer(new DesktopAssetManager(true), root);
@@ -202,6 +228,7 @@ final class DebugSceneRendererTest {
             b3AABB bounds = renderer.recommendedViewBounds(scene.worldId(), scene.viewBounds());
             assertTrue(bounds.upperBound.x - bounds.lowerBound.x < 5.0f,
                     "camera fitting must ignore the large static tutorial floor");
+            assertEquals(0.0f, bounds.lowerBound.y, 0.001f, "the landing must stay in view");
         }
     }
 

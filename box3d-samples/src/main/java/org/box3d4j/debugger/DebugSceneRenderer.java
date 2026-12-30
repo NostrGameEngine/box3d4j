@@ -582,6 +582,11 @@ final class DebugSceneRenderer {
             }
             movingBounds = movingBounds == null ? bounds.copy() : b3AABB_Union(movingBounds, bounds);
         }
+        // Include the landing height of falling bodies without fitting the entire static floor.
+        if (movingBounds != null && movingBounds.lowerBound.y > 0.0f
+                && movingBounds.lowerBound.y < 10.0f && fallback != null && fallback.lowerBound.y <= 0.0f) {
+            movingBounds.lowerBound.y = 0.0f;
+        }
         return movingBounds == null ? fallback : movingBounds;
     }
 
@@ -1059,15 +1064,14 @@ final class DebugSceneRenderer {
             if (!initialized) {
                 previousPosition.set(transform.p);
                 currentPosition.set(transform.p);
-                presentedPosition.set(transform.p);
                 set(previousRotation, transform);
                 set(currentRotation, transform);
-                set(presentedRotation, transform);
                 initialized = true;
                 return;
             }
-            previousPosition.set(presentedPosition);
-            previousRotation.set(presentedRotation);
+            // The last presentation may have been at alpha zero, even for many frames in a row.
+            previousPosition.set(currentPosition);
+            previousRotation.set(currentRotation);
             currentPosition.set(transform.p);
             set(currentRotation, transform);
         }
