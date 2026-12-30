@@ -3,10 +3,11 @@
 An experimental Java 11 port of [Box3D](https://github.com/erincatto/box3d/tree/804557eb957ae77454c33f09b34a23bd4ffb0708),
 Erin Catto's 3D physics engine, for [Nostr Game Engine](https://ngengine.org/)
 and [jMonkeyEngine](https://jmonkeyengine.org/). The core uses no JNI and keeps Box3D's
-`b3...` names. Most functions are static methods on `org.box3d4j.B3`.
+`b3...` names. Most functions are static methods on `org.ngengine.box3d4j.B3`.
 
 > [!WARNING]
-> **box3d4j is an experimental, AI-assisted port with limited human review.**
+> **box3d4j is experimental.** This port was built with GPT-6.1 Sol and GPT-6.3 Astra
+> and has had limited human review.
 > For a more stable option, consider [the original Box3D](https://github.com/erincatto/box3d).
 
 ## Quick start
@@ -16,11 +17,11 @@ Run `./gradlew :box3d:jar` with JDK 21. Add the core JAR from
 `HelloBox3D.java`.
 
 ```java
-import org.box3d4j.B3;
-import org.box3d4j.b3BodyDef;
-import org.box3d4j.b3BodyId;
-import org.box3d4j.b3Pos;
-import org.box3d4j.b3WorldId;
+import org.ngengine.box3d4j.B3;
+import org.ngengine.box3d4j.b3BodyDef;
+import org.ngengine.box3d4j.b3BodyId;
+import org.ngengine.box3d4j.b3Pos;
+import org.ngengine.box3d4j.b3WorldId;
 
 public class HelloBox3D {
     public static void main(String[] args) {
@@ -41,7 +42,7 @@ public class HelloBox3D {
 }
 ```
 
-See the [HelloWorld sample](box3d-samples/src/main/java/org/box3d4j/samples/HelloWorld.java)
+See the [HelloWorld sample](box3d-samples/src/main/java/org/ngengine/box3d4j/samples/HelloWorld.java)
 for a falling box with a ground collider.
 
 ## Build and test
@@ -66,7 +67,7 @@ Both run on Java 26.
 ./gradlew runDebugger    # Open the jMonkeyEngine viewer
 ```
 
-In [Shapes / Single Buoyancy](box3d-samples/src/main/java/org/box3d4j/samples/SingleBuoyancy.java),
+In [Shapes / Single Buoyancy](box3d-samples/src/main/java/org/ngengine/box3d4j/samples/SingleBuoyancy.java),
 the box floats half submerged because its density is half that of water.
 Switch to a sphere or capsule. **World / Far Stack** compares stacks
 at the origin and 10,000 km away.

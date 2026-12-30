@@ -55,7 +55,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 application {
-    mainClass = 'org.box3d4j.benchmarks.SolverBenchmark'
+    mainClass = 'org.ngengine.box3d4j.benchmarks.SolverBenchmark'
     applicationDefaultJvmArgs = selectedSolver == 'simd'
         ? ['--add-modules', 'jdk.incubator.vector'] : []
 }
@@ -84,7 +84,7 @@ tasks.register('benchmarkScalar', JavaExec) {
     group = 'verification'
     description = 'Runs the repeatable Large Pyramid benchmark with the scalar backend.'
     classpath = sourceSets.main.runtimeClasspath + scalarBenchmarkRuntime
-    mainClass = 'org.box3d4j.benchmarks.SolverBenchmark'
+    mainClass = 'org.ngengine.box3d4j.benchmarks.SolverBenchmark'
     if (benchmarkJavaExecutable.isPresent()) {
         executable = benchmarkJavaExecutable.get()
     } else {
@@ -112,7 +112,7 @@ tasks.register('benchmarkSimd', JavaExec) {
     group = 'verification'
     description = 'Runs the repeatable Large Pyramid benchmark with the Java 26 SIMD backend.'
     classpath = sourceSets.main.runtimeClasspath + simdBenchmarkRuntime
-    mainClass = 'org.box3d4j.benchmarks.SolverBenchmark'
+    mainClass = 'org.ngengine.box3d4j.benchmarks.SolverBenchmark'
     if (benchmarkJavaExecutable.isPresent()) {
         executable = benchmarkJavaExecutable.get()
     } else {

@@ -68,7 +68,7 @@ tasks.withType(Test).configureEach {
 }
 
 application {
-    mainClass = 'org.box3d4j.samples.HelloWorld'
+    mainClass = 'org.ngengine.box3d4j.samples.HelloWorld'
 }
 
 def java26 = javaToolchains.launcherFor {
@@ -92,7 +92,7 @@ tasks.register('runSamples', JavaExec) {
     group = 'application'
     description = 'Runs the headless Box3D sample suite on Java 26.'
     classpath = sourceSets.main.runtimeClasspath + selectedSolverRuntime
-    mainClass = 'org.box3d4j.samples.SampleRunner'
+    mainClass = 'org.ngengine.box3d4j.samples.SampleRunner'
     // Large World creates one million static bodies.
     maxHeapSize = '6g'
     configureSolverRuntime(delegate)
@@ -102,7 +102,7 @@ tasks.register('runDebugger', JavaExec) {
     group = 'application'
     description = "Runs the jMonkeyEngine viewer on Java 26 with the ${selectedSolver} solver."
     classpath = sourceSets.main.runtimeClasspath + selectedSolverRuntime
-    mainClass = 'org.box3d4j.debugger.Box3D4JDebugger'
+    mainClass = 'org.ngengine.box3d4j.debugger.Box3D4JDebugger'
     configureSolverRuntime(delegate)
     def configuredWorkers = System.getProperty('box3d4j.debugger.workers')
     if (configuredWorkers != null) {
@@ -117,7 +117,7 @@ tasks.register('profileLargePyramid', JavaExec) {
     group = 'verification'
     description = "Profiles Large Pyramid without renderer overhead using the ${selectedSolver} solver."
     classpath = sourceSets.main.runtimeClasspath + selectedSolverRuntime
-    mainClass = 'org.box3d4j.debugger.LargePyramidProfiler'
+    mainClass = 'org.ngengine.box3d4j.debugger.LargePyramidProfiler'
     configureSolverRuntime(delegate)
     if (rootProject.hasProperty('profileArgs')) {
         args rootProject.property('profileArgs').toString().split(',')

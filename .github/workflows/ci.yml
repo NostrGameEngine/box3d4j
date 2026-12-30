@@ -111,7 +111,7 @@ jobs:
         run: |
           ./gradlew --no-daemon :box3d:classes
           classes=box3d/build/mixed/classes/java/main
-          javap -public -classpath "$classes" org.box3d4j.b3Pos | grep -F 'public double x;'
+          javap -public -classpath "$classes" org.ngengine.box3d4j.b3Pos | grep -F 'public double x;'
       - name: Check the mixed-precision Box3D API
         run: python3 tools/parity/audit_upstream.py --check-api
 

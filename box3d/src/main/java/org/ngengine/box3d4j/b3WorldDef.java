@@ -1,0 +1,69 @@
+package org.ngengine.box3d4j;
+
+/**
+ * World creation parameters. Initialize with {@link B3#b3DefaultWorldDef()}.
+ */
+public class b3WorldDef {
+    public b3Vec3 gravity = new b3Vec3();
+    public float restitutionThreshold;
+    /**
+     * Restitution passes per world step, clamped to [0, 63].
+     */
+    public int restitutionIterations;
+    /**
+     * Allows restitution impulses to propagate through touching contacts.
+     */
+    public boolean enableRestitutionPropagation;
+    public float hitEventThreshold;
+    public float contactHertz;
+    public float contactDampingRatio;
+    public float contactSpeed;
+    public float maximumLinearSpeed;
+    /**
+     * Principal inertia deviation below which gyroscopic torque is skipped, clamped to [0, 1].
+     * A changed tolerance takes effect when body mass data is next computed.
+     */
+    public float isotropicInertiaTolerance;
+    public b3FrictionCallback frictionCallback;
+    public b3RestitutionCallback restitutionCallback;
+    public boolean enableSleep;
+    public boolean enableContinuous;
+    /**
+     * Optional typed enqueue hook. This takes precedence over the string callback.
+     * The finish hook is optional with this callback.
+     */
+    public b3EnqueueTypedTaskCallback enqueueTypedTask;
+    public int workerCount;
+    public b3EnqueueTaskCallback enqueueTask;
+    public b3FinishTaskCallback finishTask;
+    public Object userTaskContext;
+    public Object userData;
+    public b3CreateDebugShapeCallback createDebugShape;
+    public b3DestroyDebugShapeCallback destroyDebugShape;
+    public Object userDebugShapeContext;
+    public b3Capacity capacity = new b3Capacity();
+    public int internalValue;
+
+    /**
+     * Installs an owner-neutral Java scheduler through the native-shaped callbacks.
+     *
+     * @param scheduler scheduler that owns task execution and joining
+     */
+    public void setTaskScheduler(B3TaskScheduler scheduler) {
+        if (scheduler == null) {
+            throw new NullPointerException("scheduler");
+        }
+        int count = scheduler.workerCount();
+        if (count < 1 || count > B3.B3_MAX_WORKERS) {
+            throw new IllegalArgumentException(
+                    "scheduler workerCount must be in [1, " + B3.B3_MAX_WORKERS + "]");
+        }
+        workerCount = count;
+        enqueueTask = (b3TaskCallback task, Object taskContext, Object userContext,
+                String taskName) -> ((B3TaskScheduler) userContext)
+                        .enqueue(task, taskContext, taskName);
+        finishTask = (Object taskHandle, Object userContext) -> ((B3TaskScheduler) userContext)
+                .finish(taskHandle);
+        userTaskContext = scheduler;
+    }
+}

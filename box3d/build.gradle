@@ -19,7 +19,7 @@ java {
 }
 
 if (rootProject.mixedPrecision) {
-    File singlePosition = file('src/main/java/org/box3d4j/b3Pos.java')
+    File singlePosition = file('src/main/java/org/ngengine/box3d4j/b3Pos.java')
     sourceSets.main.java.srcDir 'src/mixed/java'
     sourceSets.main.java.exclude { FileTreeElement entry -> entry.file == singlePosition }
     sourceSets.test.java.srcDir 'src/mixedTest/java'
@@ -98,10 +98,10 @@ tasks.withType(Test).configureEach {
 }
 
 def parityTestClassPatterns = [
-    'org.box3d4j.*ParityTest',
-    'org.box3d4j.samples.*ParityTest',
-    'org.box3d4j.*SampleTest',
-    'org.box3d4j.MultithreadingTest'
+    'org.ngengine.box3d4j.*ParityTest',
+    'org.ngengine.box3d4j.samples.*ParityTest',
+    'org.ngengine.box3d4j.*SampleTest',
+    'org.ngengine.box3d4j.MultithreadingTest'
 ]
 
 tasks.register('unitTest', Test) {
@@ -111,7 +111,7 @@ tasks.register('unitTest', Test) {
     classpath = sourceSets.test.runtimeClasspath + scalarSolverRuntime
     systemProperty 'box3d4j.solver', 'scalar'
     filter {
-        includeTestsMatching('org.box3d4j.*')
+        includeTestsMatching('org.ngengine.box3d4j.*')
         parityTestClassPatterns.each { excludeTestsMatching(it) }
         failOnNoMatchingTests = true
     }
@@ -124,7 +124,7 @@ tasks.register('coreUnitTest', Test) {
     classpath = sourceSets.test.runtimeClasspath
     systemProperty 'box3d4j.solver', 'scalar'
     filter {
-        includeTestsMatching('org.box3d4j.*')
+        includeTestsMatching('org.ngengine.box3d4j.*')
         parityTestClassPatterns.each { excludeTestsMatching(it) }
         failOnNoMatchingTests = true
     }
@@ -160,7 +160,7 @@ tasks.register('simdUnitTest', Test) {
     systemProperty 'box3d4j.simd.unsafeBodyAccess',providers.gradleProperty('simdUnsafeBodyAccess')
         .orElse('false').get()
     filter {
-        includeTestsMatching('org.box3d4j.*')
+        includeTestsMatching('org.ngengine.box3d4j.*')
         parityTestClassPatterns.each { excludeTestsMatching(it) }
         failOnNoMatchingTests = true
     }

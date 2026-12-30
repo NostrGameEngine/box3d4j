@@ -21,7 +21,7 @@ dependencies {
 }
 
 jmeWebImage {
-    mainClass = 'org.box3d4j.debugger.Box3D4JDebugger'
+    mainClass = 'org.ngengine.box3d4j.debugger.Box3D4JDebugger'
     title = 'box3d4j'
     debug = providers.gradleProperty('webDebug').isPresent()
 }

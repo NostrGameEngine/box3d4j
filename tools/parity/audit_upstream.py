@@ -12,7 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 PARITY = ROOT / "tools/parity"
-FACADE = ROOT / "box3d/src/main/java/org/box3d4j/B3.java"
+FACADE = ROOT / "box3d/src/main/java/org/ngengine/box3d4j/B3.java"
 
 
 def inventory(include, java):
@@ -33,11 +33,11 @@ def inventory(include, java):
 
 def java_api(classes):
     sources = sorted(path for path in FACADE.parent.glob("*.java") if path.name != "b3Pos.java")
-    sources.append(ROOT / "box3d/src/mixed/java/org/box3d4j/b3Pos.java")
+    sources.append(ROOT / "box3d/src/mixed/java/org/ngengine/box3d4j/b3Pos.java")
     subprocess.run(["javac", "-proc:none", "--release", "11", "-encoding", "UTF-8", "-d", classes,
                     *sources], check=True)
-    names = ["org.box3d4j.B3"]
-    names.extend("org.box3d4j." + file.stem for file in sorted((classes / "org/box3d4j").glob("b3*.class"))
+    names = ["org.ngengine.box3d4j.B3"]
+    names.extend("org.ngengine.box3d4j." + file.stem for file in sorted((classes / "org/ngengine/box3d4j").glob("b3*.class"))
                  if "$" not in file.stem)
     listing = subprocess.check_output(["javap", "-public", "-classpath", classes, *names], text=True)
     methods = set()
@@ -45,7 +45,7 @@ def java_api(classes):
     owner = None
     for line in listing.splitlines():
         if line.startswith("public "):
-            name = re.search(r"\bclass org\.box3d4j\.(\w+)", line)
+            name = re.search(r"\bclass org\.ngengine\.box3d4j\.(\w+)", line)
             owner = name[1] if name else None
         if owner == "B3":
             method = re.fullmatch(r"  public static .+? (b3\w+)\((.*)\);", line)
@@ -101,7 +101,7 @@ def check_fixture(reference, output, stem):
     flags, objects = reference
     subprocess.run([*flags, probe, *objects, "-lm", "-pthread", "-o", output], check=True)
     if stem == "box3d_recording911":
-        resource = ROOT / "box3d/src/test/resources/org/box3d4j/recordings911-804557e.bin.gz"
+        resource = ROOT / "box3d/src/test/resources/org/ngengine/box3d4j/recordings911-804557e.bin.gz"
         if subprocess.check_output([output]) != gzip.decompress(resource.read_bytes()):
             raise SystemExit(f"Recording stream differs from {resource}")
         compare(PARITY / "box3d_joint_draw_804557e.txt",

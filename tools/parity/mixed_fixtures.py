@@ -59,4 +59,4 @@ def generate(output, build):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as work:
-        generate(Path(sys.argv[1]) / "org/box3d4j", Path(work) / "objects")
+        generate(Path(sys.argv[1]) / "org/ngengine/box3d4j", Path(work) / "objects")
