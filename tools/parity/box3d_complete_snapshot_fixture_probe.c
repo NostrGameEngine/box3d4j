@@ -1,6 +1,10 @@
 // Generate with the pinned 804557e release library and -ffp-contract=off.
 #include "box3d/box3d.h"
+#include "contact.h"
 #include "recording.h"
+#include "physics_world.h"
+#include "sensor.h"
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -60,6 +64,19 @@ static int meshSnapshotScene(int scene){
   b3Vec3 local={randomSnapshotFloat(dense?.25f:.5f),.125f+randomSnapshotFloat(.25f),randomSnapshotFloat(.5f)};
   b3Pos position=b3TransformWorldPoint((b3WorldTransform){b3Body_GetPosition(ground),b3Body_GetRotation(ground)},local);
   b3Body_SetTransform(moving,position,b3MakeQuatFromAxisAngle(b3Vec3_axisZ,.0625f*((sample+phase)%7)));b3World_Step(world,0,1);
+ }
+ // The solver only uses the active member of each contact cache union.
+ // Fill the remaining bytes to exercise replay independently of the native allocator.
+ b3World* source = b3GetWorldFromId(world);
+ for (int i = 0; i < source->contacts.count; ++i) {
+  b3Contact* contact = source->contacts.data + i;
+  if (contact->contactId < 0 || !(contact->flags & b3_simMeshContact)) continue;
+  for (int j = 0; j < contact->meshContact.triangleCache.count; ++j) {
+   b3ContactCache* cache = &contact->meshContact.triangleCache.data[j].cache;
+   size_t used = kind == 2 ? sizeof(b3SATCache)
+                           : offsetof(b3SimplexCache, indexB) + sizeof(cache->simplexCache.indexB);
+   memset((unsigned char*)cache + used, 0xa5, sizeof(*cache) - used);
+  }
  }
  b3Recording*rec=b3CreateRecording(64);b3World_StartRecording(world,rec);
  for(int i=0;i<12;i++)b3World_Step(world,1.f/60,4);b3World_StopRecording(world);
@@ -148,6 +165,14 @@ int main(int argc,char**argv){
   b3DestroyBody(removed);
   if(variant==1){bd.position=(b3Pos){20,20,20};b3BodyId reuse=b3CreateBody(world,&bd);b3CreateSphereShape(reuse,&sd,&sphere);b3World_Step(world,1.f/60,4);b3DestroyBody(reuse);}
   if(variant==3){b3Body_SetTransform(body,(b3Pos){20,20,20},b3Quat_identity);b3World_Step(world,1.f/60,4);}
+  if (scene == 42) {
+   // A native snapshot copies b3Visitor verbatim, including unspecified tail padding.
+   b3Sensor* sensor = b3GetWorldFromId(world)->sensors.data;
+   if (sensor->overlaps2.count != 1) return 7;
+   b3Visitor* visitor = sensor->overlaps2.data;
+   size_t end = offsetof(b3Visitor, generation) + sizeof(visitor->generation);
+   memset((unsigned char*)visitor + end, 0xa5, sizeof(*visitor) - end);
+  }
   b3World_StartRecording(world,rec);
   for(int i=0;i<12;i++){if(i==3)b3Body_ApplyLinearImpulseToCenter(body,(b3Vec3){.1f,.2f,-.1f},true);b3World_Step(world,1.f/60,4);}
   b3World_StopRecording(world);
