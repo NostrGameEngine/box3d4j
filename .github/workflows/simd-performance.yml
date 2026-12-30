@@ -96,10 +96,10 @@ jobs:
         if: always()
         shell: bash
         run: |
-          if compgen -G 'box3d-benchmarks/build/benchmarks/*.txt' > /dev/null; then
+          if compgen -G 'box3d-benchmarks/build/mixed/benchmarks/*.txt' > /dev/null; then
             {
               echo '```text'
-              cat box3d-benchmarks/build/benchmarks/*.txt
+              cat box3d-benchmarks/build/mixed/benchmarks/*.txt
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -107,7 +107,7 @@ jobs:
         if: always()
         with:
           name: simd-results-linux-x86-64-${{ matrix.runtime }}
-          path: box3d-benchmarks/build/benchmarks/*.txt
+          path: box3d-benchmarks/build/mixed/benchmarks/*.txt
           if-no-files-found: warn
 
   graal-simd-profile:
@@ -151,26 +151,26 @@ jobs:
           -PsimdVectorWide=true
           -PsimdUnsafeBodyAccess=${{ inputs.unsafe_body_access }}
           -PbenchmarkJavaExecutable="$JAVA_HOME/bin/java"
-          -PbenchmarkJfr="$GITHUB_WORKSPACE/box3d-benchmarks/build/benchmarks/simd-profile.jfr"
+          -PbenchmarkJfr="$GITHUB_WORKSPACE/box3d-benchmarks/build/mixed/benchmarks/simd-profile.jfr"
       - name: Extract profile summaries
         if: always()
         shell: bash
         run: |
-          recording=box3d-benchmarks/build/benchmarks/simd-profile.jfr
+          recording=box3d-benchmarks/build/mixed/benchmarks/simd-profile.jfr
           if [[ -f "$recording" ]]; then
             jfr view --width 180 --cell-height 30 hot-methods "$recording" \
-              > box3d-benchmarks/build/benchmarks/hot-methods.txt
+              > box3d-benchmarks/build/mixed/benchmarks/hot-methods.txt
             jfr view --width 180 --cell-height 30 allocation-by-site "$recording" \
-              > box3d-benchmarks/build/benchmarks/allocation-by-site.txt
+              > box3d-benchmarks/build/mixed/benchmarks/allocation-by-site.txt
             jfr view --width 180 --cell-height 30 longest-compilations "$recording" \
-              > box3d-benchmarks/build/benchmarks/longest-compilations.txt
+              > box3d-benchmarks/build/mixed/benchmarks/longest-compilations.txt
             jfr view --width 180 --cell-height 30 deoptimizations-by-site "$recording" \
-              > box3d-benchmarks/build/benchmarks/deoptimizations-by-site.txt
-            cat box3d-benchmarks/build/benchmarks/hot-methods.txt >> "$GITHUB_STEP_SUMMARY"
+              > box3d-benchmarks/build/mixed/benchmarks/deoptimizations-by-site.txt
+            cat box3d-benchmarks/build/mixed/benchmarks/hot-methods.txt >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: simd-profile-linux-x86-64-graal-ea13
-          path: box3d-benchmarks/build/benchmarks/*
+          path: box3d-benchmarks/build/mixed/benchmarks/*
           if-no-files-found: warn

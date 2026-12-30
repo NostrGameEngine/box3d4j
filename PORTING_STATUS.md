@@ -9,7 +9,7 @@ recording and replay. Native code is used for testing.
 
 | Check | Scope |
 | --- | --- |
-| Public API | 651 exported and 126 inline C functions checked by name and arity, plus 746 public fields checked by name. |
+| Public API | 651 exported and 126 inline C functions checked by name and arity, plus 759 public fields checked by name in mixed precision. |
 | Upstream tests | Of 390 subtests and measurements across 30 suites, 380 have Java tests or comparison probes. The other 10 cover the private C allocator and container macros. |
 | Samples | The [catalog test](box3d/src/test/java/org/box3d4j/SampleCatalogCoverageTest.java) matches all 215 active upstream registrations by category and name. The Java catalog also contains nine additional entries, for a total of 224. |
 | Binary data | Recording 9.11 and snapshot 12 on 64-bit hosts. The snapshot layout and flags identify the world precision. |
@@ -27,8 +27,8 @@ identical behavior for all inputs.
 
 The C single-precision build runs 389 of the 390 cases. Its mixed build
 also runs `TestMotionLockJointFar` at 10,000,000 m. Java tests both anchor
-configurations at that distance with `-Pbox3dDoublePrecision=true` and at
-4,096 m in the default build. Both use a 1 mm separation limit.
+configurations at that distance by default and at 4,096 m with
+`-Pbox3dDoublePrecision=false`. Both use a 1 mm separation limit.
 
 The mixed build regenerates precision-dependent unit test traces using
 the [native fixture generator](tools/parity/mixed_fixtures.py). It also
@@ -36,7 +36,7 @@ runs the [large-world scenarios](box3d/src/test/java/org/box3d4j/LargeWorldParit
 at the origin and 10,000 km away against the C build with
 `BOX3D_DOUBLE_PRECISION`. The mixed parity suite covers selected native
 probes, including state hashes, recording, queries and buoyancy. The
-complete set of legacy single-precision probes runs in the default build.
+complete set of legacy single-precision probes runs with the flag set to `false`.
 Several diagnostic traces compare float projections of positions. The
 determinism tests hash full-width world transforms and the recording
 tests compare full-width position data.

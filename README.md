@@ -14,7 +14,7 @@ Vector API for SIMD.
 ## Quick start
 
 Build the core with `./gradlew :box3d:jar`. Add the runtime JAR from
-`box3d/build/libs/` to your classpath and save this example as `HelloBox3D.java`.
+`box3d/build/mixed/libs/` to your classpath and save this example as `HelloBox3D.java`.
 
 ```java
 import org.box3d4j.B3;
@@ -76,8 +76,9 @@ simulating waves or moving the water surface.
 ## Build and test
 
 Run the Gradle wrapper with JDK 21. Gradle can provision the Java 11 and 26
-toolchains. The native comparisons use the pinned submodule and require
-`clang` and `clang++` on your path. On Windows, use `gradlew.bat`.
+toolchains. The default tests regenerate native reference data from the
+pinned submodule and require Python 3, `clang` and `clang++` on your path.
+The runtime has no native dependency. On Windows, use `gradlew.bat`.
 
 ```bash
 git submodule update --init --recursive
@@ -94,17 +95,11 @@ The harness checks the final state hashes. See the
 
 ## Mixed precision for large worlds
 
-The default build uses `float` throughout. Enable the equivalent of Box3D's
-`BOX3D_DOUBLE_PRECISION` at build time to keep small movements visible far
-from the origin.
-
-```bash
-./gradlew -Pbox3dDoublePrecision=true assemble
-./gradlew -Pbox3dDoublePrecision=true runDebugger -Psolver=simd
-```
-
-In this build, `b3Pos` stores three `double` coordinates. Body positions,
-world centers, world translations and world hit points use this type.
+Mixed precision is enabled by default, matching Box3D's
+`BOX3D_DOUBLE_PRECISION`. The build flag `box3dDoublePrecision` controls
+the representation of `b3Pos`. By default, its three coordinates are
+`double`. Body positions, world centers, world translations and world
+hit points use this type.
 Local geometry, rotations, velocities and both solvers still use `float`.
 `B3.b3IsDoublePrecision()` reports the active build. To see the difference
 in the debugger, select **World / Far Stack** and the **10000km** preset.
@@ -119,19 +114,18 @@ Subtract positions before converting the result to a vector. At this
 distance a `float` coordinate is spaced one meter from the next. Calling
 `b3ToVec3` on both positions first would lose the entire displacement.
 
-Use the same flag for every Gradle invocation that should use mixed
-precision. Its JARs have a `-mixed` version suffix before any `-SNAPSHOT`
-and live under each module's `build/mixed/libs/`. Recompile your application
-with matching JARs. The field types differ, and `b3Pos` is independent of
-`b3Vec3` in this build. Record and replay with the same precision.
-
-The mixed test tasks use Python 3, Clang and Clang++ to regenerate native
-reference data from the submodule. The runtime has no native dependency.
+The default JARs have a `-mixed` version suffix before any `-SNAPSHOT`
+and live under each module's `build/mixed/libs/`. To use single precision,
+pass `-Pbox3dDoublePrecision=false` on each Gradle invocation. This puts
+the single-precision JARs in `build/libs/`.
 
 ```bash
-./gradlew -Pbox3dDoublePrecision=true unitTest :box3d:coreUnitTest debuggerTest parityTest
-./gradlew -Pbox3dDoublePrecision=true simdUnitTest simdParityTest -PsimdVectorWide=true
+./gradlew -Pbox3dDoublePrecision=false assemble
 ```
+
+Recompile your application when switching precision and use matching
+JARs throughout. The field types differ, and `b3Pos` extends `b3Vec3` only
+in single precision. Record and replay with the same precision.
 
 ## Samples and debugger
 
@@ -164,9 +158,9 @@ same profile as a triangle mesh or a height field.
 
 ## Engine integration
 
-**Solvers.** The Java 11 core works on its own. The Gradle dependency
-`org.ngengine:box3d4j-solver-scalar:0.1.0-SNAPSHOT` includes the core
-transitively. For SIMD, build the core and both providers.
+**Solvers.** The Java 11 core works on its own. The scalar provider
+(`org.ngengine:box3d4j-solver-scalar`) depends on the matching core version.
+For SIMD, build the core and both providers.
 
 ```bash
 ./gradlew :box3d:jar :box3d-solver-scalar:jar :box3d-solver-simd:jar
