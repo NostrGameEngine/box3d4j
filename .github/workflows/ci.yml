@@ -119,12 +119,14 @@ jobs:
     name: Publish to Maven Central
     needs: [build, unit-tests, parity-tests, debugger-tests, simd-tests, mixed-precision]
     if: >-
-      github.event_name == 'release' ||
-      (github.event_name == 'push' && github.ref != 'refs/heads/master-clean' &&
-       !startsWith(github.ref, 'refs/tags/'))
+      github.repository == 'NostrGameEngine/box3d4j' &&
+      ((github.event_name == 'release' && !github.event.release.prerelease &&
+        !endsWith(github.event.release.tag_name, '-RC')) ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/master'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      ORG_GRADLE_PROJECT_ngeRegistryToken: ${{ secrets.NGE_MAVEN_PUBLISH_TOKEN }}
       SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
       SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
       GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
@@ -149,13 +151,13 @@ jobs:
             fi
           done
           exit "${missing}"
-      - name: Publish snapshot
-        if: github.event_name == 'push'
-        run: ./gradlew --no-daemon publishToSonatype --stacktrace
-      - name: Publish release
-        if: github.event_name == 'release'
-        run: >-
-          ./gradlew --no-daemon
-          publishToSonatype
-          closeAndReleaseSonatypeStagingRepository
-          --stacktrace
+      - name: Publish to Maven Central and the NGE registry
+        run: |
+          tasks=(publishToSonatype)
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            tasks+=("-PreleaseVersion=${VERSION#v}" closeAndReleaseSonatypeStagingRepository)
+          fi
+          if [[ -n "$ORG_GRADLE_PROJECT_ngeRegistryToken" ]]; then
+            tasks+=(publishAllPublicationsToNgeRegistryRepository)
+          fi
+          ./gradlew --no-daemon "${tasks[@]}" --stacktrace
